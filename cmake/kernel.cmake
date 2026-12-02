@@ -10,7 +10,13 @@ ${MYOS_ROOT}/kernel/kernel_panic.c
 
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap_advanced.c
+
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_interrupts.c
+
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_memory.c
+
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_pmm_advanced.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_pmm_basic.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_pmm_helpers.c
@@ -18,11 +24,24 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_pmm_helpers.c
 ${MYOS_ROOT}/kernel/diagnostics/ui/kernel_test_ui.c
 ${MYOS_ROOT}/kernel/diagnostics/ui/kernel_test_ui_format.c
 
+${MYOS_ROOT}/kernel/interrupts/exception.c
+${MYOS_ROOT}/kernel/interrupts/exception_format.c
+${MYOS_ROOT}/kernel/interrupts/exception_handler.c
+
+${MYOS_ROOT}/kernel/interrupts/idt.c
+${MYOS_ROOT}/kernel/interrupts/irq.c
+${MYOS_ROOT}/kernel/interrupts/isr.asm
+
+${MYOS_ROOT}/kernel/interrupts/pic.c
+${MYOS_ROOT}/kernel/interrupts/pit.c
+
 ${MYOS_ROOT}/kernel/memory/memory.c
 ${MYOS_ROOT}/kernel/memory/memory_bitmap.c
 ${MYOS_ROOT}/kernel/memory/memory_boot.c
 ${MYOS_ROOT}/kernel/memory/memory_pmm.c
 ${MYOS_ROOT}/kernel/memory/memory_region.c
+
+${MYOS_ROOT}/kernel/memory/heap/heap.c
 
 # Hardware------------------------------------------
 ${MYOS_ROOT}/hardware/io/io.c
@@ -60,10 +79,10 @@ add_library(kernel_objects OBJECT
 target_compile_options(
     kernel_objects
     PRIVATE
-        -m32
-        -ffreestanding
-        -fno-stack-protector
-        -fno-pie
+        $<$<COMPILE_LANGUAGE:C>:-m32>
+        $<$<COMPILE_LANGUAGE:C>:-ffreestanding>
+        $<$<COMPILE_LANGUAGE:C>:-fno-stack-protector>
+        $<$<COMPILE_LANGUAGE:C>:-fno-pie>
 )
 
 # --------------------------------------------------

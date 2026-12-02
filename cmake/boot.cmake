@@ -51,6 +51,11 @@ add_custom_command(
 
     DEPENDS
         ${MYOS_ROOT}/boot/stage2.asm
+        ${MYOS_ROOT}/boot/disk.asm
+        ${MYOS_ROOT}/boot/vbe.asm
+        ${MYOS_ROOT}/boot/memory_map.asm
+        ${MYOS_ROOT}/boot/memory.inc
+        ${MYOS_ROOT}/boot/vbe.inc
 
     COMMENT "Building Stage 2..."
 )

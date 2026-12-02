@@ -54,3 +54,20 @@ void kernel_test_format_uint32_hex(
 
     buffer[10] = '\0';
 }
+
+void kernel_test_format_uint64_hex(
+    uint64_t value,
+    char* buffer
+)
+{
+    buffer[0] = '0';
+    buffer[1] = 'x';
+
+    for (int i = 0; i < 16; ++i)
+    {
+        buffer[2 + i] =
+            digits[(value >> (60 - (i * 4))) & 0x0F];
+    }
+
+    buffer[18] = '\0';
+}

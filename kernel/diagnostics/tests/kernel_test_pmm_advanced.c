@@ -126,6 +126,31 @@ int test_page_fragmentation(void)
         return 0;
     }
 
+    for (int i = 0; i < 8; ++i)
+    {
+        int found = 0;
+
+        for (int j = 0; j < 16; j += 2)
+        {
+            if (reused[i] == pages[j])
+            {
+                found = 1;
+                break;
+            }
+        }
+
+        if (!found)
+        {
+            for (int j = 1; j < 16; j += 2)
+            {
+                memory_free_page(pages[j]);
+            }
+
+            pmm_test_free_pages(reused, 8);
+            return 0;
+        }
+    }
+
     for (int i = 1; i < 16; i += 2)
     {
         memory_free_page(pages[i]);

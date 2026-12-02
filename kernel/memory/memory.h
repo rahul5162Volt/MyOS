@@ -7,17 +7,18 @@
 
 #define MEMORY_PAGE_SIZE 4096
 
-void* memory_allocate_page(void);
-void memory_free_page(void* address);
+#define MEMORY_MAX_PHYSICAL_ADDRESS 0xFFFFFFFFULL
+#define MEMORY_MAX_PAGES 1048576
+#define MEMORY_BITMAP_SIZE (MEMORY_MAX_PAGES / 8)
 
 void memory_initialize(
     const memory_region_t* regions,
     uint32_t region_count
 );
 
-void memory_initialize_from_bootloader(void);
+void* memory_allocate_page(void);
+void memory_free_page(void* address);
 
-void* memory_allocate(uint32_t size);
-void memory_free(void* address);
+int memory_is_page_available(void* address);
 
 #endif

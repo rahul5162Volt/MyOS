@@ -13,4 +13,9 @@ void kernel_test_format_uint32_hex(
     char* buffer
 );
 
+void kernel_test_format_uint64_hex(
+    uint64_t value,
+    char* buffer
+);
+
 #endif

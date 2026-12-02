@@ -12,8 +12,10 @@ void font_draw_string_centered(
     uint16_t width =
         font_string_width(text, scale);
 
-    uint16_t x =
-        center_x - (width / 2);
+    uint16_t x = 0;
+
+    if (center_x >= (width / 2))
+        x = center_x - (width / 2);
 
     font_draw_string_scaled(
         x,
@@ -35,8 +37,10 @@ void font_draw_string_right(
     uint16_t width =
         font_string_width(text, scale);
 
-    uint16_t x =
-        right_x - width;
+    uint16_t x = 0;
+
+    if (right_x >= width)
+        x = right_x - width;
 
     font_draw_string_scaled(
         x,

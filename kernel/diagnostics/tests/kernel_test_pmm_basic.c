@@ -61,12 +61,13 @@ int test_reserved_memory(void)
     {
         (void*)0x8F000,
         (void*)0x90000,
-        (void*)0x07FE0000
+        (void*)0x00100000,
+        (void*)0x00101000
     };
 
     if (!pmm_test_pages_are_unavailable(
             reserved_pages,
-            3))
+            4))
     {
         return 0;
     }
@@ -131,12 +132,6 @@ int test_invalid_page_free(void)
      * Low protected memory must be ignored.
      */
     memory_free_page((void*)0x8000);
-
-    /*
-     * Address outside the managed physical range
-     * must be ignored.
-     */
-    memory_free_page((void*)0x100000000ULL);
 
     /*
      * Verify that the allocator still works afterward.

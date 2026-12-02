@@ -23,7 +23,8 @@ static const uint8_t* font_get_glyph(char character)
         character == ':' ||
         character == ';' ||
         character == '-' ||
-        character == '_')
+        character == '_' ||
+        character == '/')
     {
         switch (character)
         {
@@ -35,6 +36,7 @@ static const uint8_t* font_get_glyph(char character)
             case ';': return font_punctuation[5];
             case '-': return font_punctuation[6];
             case '_': return font_punctuation[7];
+            case '/': return font_punctuation[8];
         }
     }
 
@@ -55,11 +57,11 @@ static void font_draw_glyph(
     if (!glyph || scale == 0)
         return;
 
-    for (row = 0; row < 7; row++)
+    for (row = 0; row < 16; row++)
     {
-        for (column = 0; column < 5; column++)
+        for (column = 0; column < 8; column++)
         {
-            if (glyph[row] & (1 << (4 - column)))
+            if (glyph[row] & (1 << (7 - column)))
             {
                 uint8_t sy;
                 uint8_t sx;
@@ -87,7 +89,8 @@ void font_render_char(
     uint32_t color
 )
 {
-    const uint8_t* glyph = font_get_glyph(character);
+    const uint8_t* glyph =
+        font_get_glyph(character);
 
     font_draw_glyph(
         x,
@@ -106,7 +109,8 @@ void font_render_char_scaled(
     uint8_t scale
 )
 {
-    const uint8_t* glyph = font_get_glyph(character);
+    const uint8_t* glyph =
+        font_get_glyph(character);
 
     font_draw_glyph(
         x,

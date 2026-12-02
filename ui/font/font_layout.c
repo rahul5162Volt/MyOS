@@ -3,17 +3,17 @@
 
 static uint16_t font_char_width(uint8_t scale)
 {
-    return 5 * scale;
+    return 8 * scale;
 }
 
 static uint16_t font_char_height(uint8_t scale)
 {
-    return 7 * scale;
+    return 16 * scale;
 }
 
 static uint16_t font_char_spacing(uint8_t scale)
 {
-    return scale;
+    return 2 * scale;
 }
 
 void font_draw_string(

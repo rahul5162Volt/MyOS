@@ -8,15 +8,101 @@
 
 static uint16_t kernel_test_ui_test_y;
 
+static uint16_t kernel_test_ui_current_page;
+static uint16_t kernel_test_ui_total_pages;
+
 void kernel_test_ui_init(void)
 {
     framebuffer_clear(
         KERNEL_TEST_BACKGROUND
     );
 
-    /* Reset test row position. */
     kernel_test_ui_test_y =
         KERNEL_TEST_TEST_START_Y;
+
+    kernel_test_ui_current_page = 1;
+    kernel_test_ui_total_pages = 1;
+}
+
+void kernel_test_ui_set_page(
+    uint16_t current_page,
+    uint16_t total_pages
+)
+{
+    kernel_test_ui_current_page = current_page;
+    kernel_test_ui_total_pages = total_pages;
+}
+
+void kernel_test_ui_page(void)
+{
+    char current_page_text[6];
+    char total_pages_text[6];
+
+    kernel_test_format_uint16(
+        kernel_test_ui_current_page,
+        current_page_text
+    );
+
+    kernel_test_format_uint16(
+        kernel_test_ui_total_pages,
+        total_pages_text
+    );
+
+    font_draw_string_scaled(
+        KERNEL_TEST_PAGE_X,
+        KERNEL_TEST_PAGE_Y,
+        "Page",
+        KERNEL_TEST_PAGE_COLOR,
+        KERNEL_TEST_PAGE_SCALE
+    );
+
+    font_draw_string_scaled(
+        KERNEL_TEST_PAGE_X + 48,
+        KERNEL_TEST_PAGE_Y,
+        current_page_text,
+        KERNEL_TEST_PAGE_COLOR,
+        KERNEL_TEST_PAGE_SCALE
+    );
+
+    font_draw_string_scaled(
+        KERNEL_TEST_PAGE_X + 64,
+        KERNEL_TEST_PAGE_Y,
+        "/",
+        KERNEL_TEST_PAGE_COLOR,
+        KERNEL_TEST_PAGE_SCALE
+    );
+
+    font_draw_string_scaled(
+        KERNEL_TEST_PAGE_X + 80,
+        KERNEL_TEST_PAGE_Y,
+        total_pages_text,
+        KERNEL_TEST_PAGE_COLOR,
+        KERNEL_TEST_PAGE_SCALE
+    );
+}
+
+void kernel_test_ui_render_page(
+    uint16_t page
+)
+{
+    if (page < 1 || page > 3)
+    {
+        return;
+    }
+
+    framebuffer_clear(
+        KERNEL_TEST_BACKGROUND
+    );
+
+    kernel_test_ui_test_y =
+        KERNEL_TEST_TEST_START_Y;
+
+    kernel_test_ui_set_page(
+        page,
+        3
+    );
+
+    kernel_test_ui_page();
 }
 
 void kernel_test_ui_title(
@@ -106,12 +192,13 @@ void kernel_test_ui_count(
 
 void kernel_test_ui_memory_region(
     uint16_t index,
+    uint16_t row,
     const memory_region_t* region
 )
 {
     char index_text[6];
-    char base_text[11];
-    char length_text[11];
+    char base_text[19];
+    char length_text[19];
     char type_text[6];
 
     kernel_test_format_uint16(
@@ -119,13 +206,13 @@ void kernel_test_ui_memory_region(
         index_text
     );
 
-    kernel_test_format_uint32_hex(
-        (uint32_t)region->base,
+    kernel_test_format_uint64_hex(
+        region->base,
         base_text
     );
 
-    kernel_test_format_uint32_hex(
-        (uint32_t)region->length,
+    kernel_test_format_uint64_hex(
+        region->length,
         length_text
     );
 
@@ -136,7 +223,7 @@ void kernel_test_ui_memory_region(
 
     uint16_t y =
         KERNEL_TEST_E820_REGION_Y +
-        (index * KERNEL_TEST_E820_REGION_HEIGHT);
+        (row * KERNEL_TEST_E820_REGION_HEIGHT);
 
     font_draw_string_scaled(
         KERNEL_TEST_MARGIN_X,

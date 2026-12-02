@@ -1,0 +1,20 @@
+#ifndef KERNEL_TEST_RESULTS_H
+#define KERNEL_TEST_RESULTS_H
+
+typedef struct
+{
+    int page_allocation;
+    int reserved_memory;
+    int multiple_page_allocation;
+    int multiple_page_reuse;
+    int invalid_page_free;
+    int page_fragmentation;
+    int pmm_stress;
+    int heap_allocation;
+    int heap_multiple_allocation;
+    int heap_allocation_sizes;
+    int heap_exhaustion;
+    int timer_irq;
+} kernel_test_results_t;
+
+#endif

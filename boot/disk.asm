@@ -1,3 +1,4 @@
+
 bits 16
 
 %include "memory.inc"
@@ -28,11 +29,37 @@ disk_load_kernel:
     jz disk_fail
 
     ; ------------------------------------------------------------
-    ; Extended disk read
-    ; AH = 42h
-    ; DS:SI = Disk Address Packet
+    ; First read: 127 sectors
+    ; Destination: 1000:0000 (physical 0x10000)
     ; ------------------------------------------------------------
 
+    mov word [disk_address_packet + 2], 127
+    mov word [disk_address_packet + 4], 0x0000
+    mov word [disk_address_packet + 6], KERNEL_LOAD_SEGMENT
+
+    mov dword [disk_address_packet + 8], KERNEL_START_SECTOR - 1
+    mov dword [disk_address_packet + 12], 0
+
+    mov dl, [BOOT_DRIVE_ADDRESS]
+    mov si, disk_address_packet
+    mov ah, 0x42
+    int 0x13
+
+    jc disk_fail
+
+    ; ------------------------------------------------------------
+    ; Second read: 1 sector
+    ; Destination: 1FE0:0000 (physical 0x1FE00)
+    ; ------------------------------------------------------------
+
+    mov word [disk_address_packet + 2], 1
+    mov word [disk_address_packet + 4], 0x0000
+    mov word [disk_address_packet + 6], 0x1FE0
+
+    mov dword [disk_address_packet + 8], KERNEL_START_SECTOR - 1 + 127
+    mov dword [disk_address_packet + 12], 0
+
+    mov dl, [BOOT_DRIVE_ADDRESS]
     mov si, disk_address_packet
     mov ah, 0x42
     int 0x13
@@ -49,27 +76,12 @@ disk_load_kernel:
 align 4
 
 disk_address_packet:
-
-    ; DAP size
     db 0x10
-
-    ; Reserved
     db 0x00
-
-    ; Number of sectors
-    dw KERNEL_SECTORS
-
-    ; Destination buffer
-    ; 1000:0000 = physical address 0x10000
-    dw 0x0000
-    dw KERNEL_LOAD_SEGMENT
-
-    ; Zero-based starting LBA
-    ;
-    ; Existing boot layout uses BIOS sector numbering where
-    ; KERNEL_START_SECTOR is the first kernel sector.
-    ; Convert that to zero-based LBA.
-    dq KERNEL_START_SECTOR - 1
+    dw 0
+    dw 0
+    dw 0
+    dq 0
 
 
 ; ================================================================
@@ -82,4 +94,3 @@ disk_fail:
 .hang:
     hlt
     jmp .hang
-    

@@ -31,12 +31,17 @@
 #define KERNEL_TEST_SECTION_Y            72
 
 #define KERNEL_TEST_TEST_START_Y         120
-#define KERNEL_TEST_TEST_ROW_HEIGHT      48
+#define KERNEL_TEST_TEST_ROW_HEIGHT      36
 
-#define KERNEL_TEST_E820_Y               456
-#define KERNEL_TEST_E820_REGION_Y        504
+#define KERNEL_TEST_E820_Y               120
+#define KERNEL_TEST_E820_REGION_Y        156
 #define KERNEL_TEST_E820_REGION_HEIGHT   32
 
 #define KERNEL_TEST_STATUS_Y             704
+
+#define KERNEL_TEST_PAGE_X       820
+#define KERNEL_TEST_PAGE_Y       32
+#define KERNEL_TEST_PAGE_SCALE   1
+#define KERNEL_TEST_PAGE_COLOR   0x00FFFFFF
 
 #endif

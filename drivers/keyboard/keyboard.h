@@ -26,4 +26,6 @@ int keyboard_is_arrow_down(unsigned char scancode);
 int keyboard_is_home(unsigned char scancode);
 int keyboard_is_end(unsigned char scancode);
 
+void keyboard_irq_handler(void);
+
 #endif

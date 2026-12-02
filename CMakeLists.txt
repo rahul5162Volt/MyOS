@@ -25,8 +25,8 @@ set(MYOS_BUILD ${CMAKE_BINARY_DIR})
 # --------------------------------------------------
 
 set(STAGE2_SECTORS 4)
-set(KERNEL_SECTORS 64)
-set(KERNEL_BYTES 32768)
+set(KERNEL_SECTORS 128)
+set(KERNEL_BYTES 65536)
 set(OS_IMAGE_SIZE 1474560)
 
 # --------------------------------------------------
@@ -40,6 +40,7 @@ include_directories(
 
     ${MYOS_ROOT}/kernel
     ${MYOS_ROOT}/kernel/memory
+    ${MYOS_ROOT}/kernel/memory/heap
 
     ${MYOS_ROOT}/hardware/io
     ${MYOS_ROOT}/hardware/video

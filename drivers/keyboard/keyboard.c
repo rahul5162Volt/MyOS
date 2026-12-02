@@ -29,9 +29,15 @@ static int keyboard_left_shift_pressed = 0;
 static int keyboard_right_shift_pressed = 0;
 
 static int keyboard_caps_lock = 0;
-static int keyboard_extended = 0;
+static int keyboard_caps_lock_pressed = 0;
 
 static int keyboard_left_ctrl_pressed = 0;
+
+#define KEYBOARD_BUFFER_SIZE 32
+
+static unsigned char keyboard_buffer[KEYBOARD_BUFFER_SIZE];
+static volatile unsigned int keyboard_buffer_head = 0;
+static volatile unsigned int keyboard_buffer_tail = 0;
 
 static unsigned char inb(unsigned short port)
 {
@@ -47,28 +53,32 @@ static unsigned char keyboard_read_status(void)
 
 int keyboard_has_data(void)
 {
-    return (keyboard_read_status() & 0x01) != 0;
+    return keyboard_buffer_head != keyboard_buffer_tail;
 }
 
 unsigned char keyboard_read_scancode(void)
 {
-    while ((keyboard_read_status() & 0x01) == 0)
+    while (keyboard_buffer_head == keyboard_buffer_tail)
     {
     }
 
-    unsigned char scancode = inb(KEYBOARD_DATA_PORT);
+    unsigned char scancode =
+        keyboard_buffer[keyboard_buffer_tail];
+
+    keyboard_buffer_tail =
+        (keyboard_buffer_tail + 1) % KEYBOARD_BUFFER_SIZE;
 
     if (scancode == KEYBOARD_EXTENDED_PREFIX)
     {
-        keyboard_extended = 1;
-
-        while ((keyboard_read_status() & 0x01) == 0)
+        while (keyboard_buffer_head == keyboard_buffer_tail)
         {
         }
 
-        scancode = inb(KEYBOARD_DATA_PORT);
-        keyboard_extended = 0;
-        return scancode;
+        scancode =
+            keyboard_buffer[keyboard_buffer_tail];
+
+        keyboard_buffer_tail =
+            (keyboard_buffer_tail + 1) % KEYBOARD_BUFFER_SIZE;
     }
 
     return scancode;
@@ -155,7 +165,17 @@ void keyboard_update_state(unsigned char scancode)
     else if (scancode == KEYBOARD_RIGHT_SHIFT_RELEASE)
         keyboard_right_shift_pressed = 0;
     else if (scancode == KEYBOARD_CAPS_LOCK_SCANCODE)
-        keyboard_caps_lock = !keyboard_caps_lock;
+    {
+        if (!keyboard_caps_lock_pressed)
+        {
+            keyboard_caps_lock = !keyboard_caps_lock;
+            keyboard_caps_lock_pressed = 1;
+        }
+    }
+    else if (scancode == KEYBOARD_CAPS_LOCK_RELEASE)
+    {
+        keyboard_caps_lock_pressed = 0;
+    }
     else if (scancode == KEYBOARD_LEFT_CTRL_SCANCODE)
         keyboard_left_ctrl_pressed = 1;
     else if (scancode == KEYBOARD_LEFT_CTRL_RELEASE)
@@ -180,4 +200,25 @@ int keyboard_is_end(unsigned char scancode)
 int keyboard_is_ctrl_pressed(void)
 {
     return keyboard_left_ctrl_pressed;
+}
+
+void keyboard_irq_handler(void)
+{
+    if ((keyboard_read_status() & 0x01) == 0)
+    {
+        return;
+    }
+
+    unsigned char scancode = inb(KEYBOARD_DATA_PORT);
+
+    unsigned int next_head =
+        (keyboard_buffer_head + 1) % KEYBOARD_BUFFER_SIZE;
+
+    if (next_head == keyboard_buffer_tail)
+    {
+        return;
+    }
+
+    keyboard_buffer[keyboard_buffer_head] = scancode;
+    keyboard_buffer_head = next_head;
 }
