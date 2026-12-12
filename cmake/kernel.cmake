@@ -15,12 +15,18 @@ ${MYOS_ROOT}/kernel/lib/string.c
 
 ${MYOS_ROOT}/kernel/log/kprintf.c
 
+${MYOS_ROOT}/kernel/sched/thread.c
+${MYOS_ROOT}/kernel/sched/switch.asm
+
+${MYOS_ROOT}/kernel/time/timer.c
+
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_interrupts.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_paging.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_scheduler.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_memory.c
 

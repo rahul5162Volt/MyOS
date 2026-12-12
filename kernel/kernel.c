@@ -7,7 +7,8 @@
 #include "interrupts/idt.h"
 #include "interrupts/irq.h"
 #include "interrupts/pic.h"
-#include "interrupts/pit.h"
+#include "time/timer.h"
+#include "sched/thread.h"
 #include "memory.h"
 #include "memory_boot.h"
 #include "paging.h"
@@ -161,11 +162,14 @@ static kernel_status_t kernel_initialize(void)
     irq_initialize();
     pic_unmask_irq(0);
     pic_unmask_irq(1);
-    pit_initialize(100);
+    timer_initialize();
+
+    scheduler_initialize();
 
     __asm__ volatile ("sti");
 
-    kprintf("Interrupts enabled (PIT 100 Hz, keyboard IRQ1)\n");
+    kprintf("Interrupts enabled (timer %u Hz, keyboard IRQ1), scheduler running\n",
+        (unsigned)TIMER_HZ);
 
     return KERNEL_STATUS_OK;
 }

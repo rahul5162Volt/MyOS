@@ -8,7 +8,9 @@
 #include "tests/kernel_test_heap.h"
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
+#include "tests/kernel_test_scheduler.h"
 #include "ui/kernel_test_ui.h"
+#include "ui/kernel_test_ui_config.h"
 
 #include "../interrupts/irq.h"
 
@@ -125,6 +127,44 @@ static void kernel_test_render_page(
             kernel_test_results.paging_map_unmap
         );
 
+        kernel_test_ui_status("Arrow keys: more pages");
+    }
+    else if (page == 2)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section("Time and Scheduler Tests");
+
+        kernel_test_ui_test(
+            "Timer uptime",
+            kernel_test_results.timer_uptime
+        );
+
+        kernel_test_ui_test(
+            "Sleep 100 ms",
+            kernel_test_results.timer_sleep
+        );
+
+        kernel_test_ui_test(
+            "Thread create and join",
+            kernel_test_results.thread_create_join
+        );
+
+        kernel_test_ui_test(
+            "Preemption",
+            kernel_test_results.thread_preemption
+        );
+
+        kernel_test_ui_test(
+            "Sleep wake order",
+            kernel_test_results.thread_sleep_order
+        );
+
+        kernel_test_ui_test(
+            "32 threads",
+            kernel_test_results.thread_many
+        );
+
         if (irq_get_count(1) > 0)
         {
             kernel_test_ui_test(
@@ -135,10 +175,10 @@ static void kernel_test_render_page(
 
         kernel_test_ui_status("All tests completed");
     }
-    else if (page == 2 || page == 3)
+    else if (page == 3 || page == 4)
     {
         uint16_t start_index =
-            page == 2 ? 0 : 16;
+            page == 3 ? 0 : 16;
 
         uint16_t end_index =
             start_index + 16;
@@ -233,6 +273,12 @@ static void kernel_test_log_results(void)
     kernel_test_log("paging_identity_map", r->paging_identity_map, &passed, &failed);
     kernel_test_log("paging_null_page_unmapped", r->paging_null_page, &passed, &failed);
     kernel_test_log("paging_map_unmap", r->paging_map_unmap, &passed, &failed);
+    kernel_test_log("timer_uptime", r->timer_uptime, &passed, &failed);
+    kernel_test_log("timer_sleep", r->timer_sleep, &passed, &failed);
+    kernel_test_log("thread_create_join", r->thread_create_join, &passed, &failed);
+    kernel_test_log("thread_preemption", r->thread_preemption, &passed, &failed);
+    kernel_test_log("thread_sleep_order", r->thread_sleep_order, &passed, &failed);
+    kernel_test_log("thread_many", r->thread_many, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
@@ -298,6 +344,13 @@ void kernel_test_run(void)
     kernel_test_results.paging_map_unmap =
         test_paging_map_unmap();
 
+    kernel_test_results.timer_uptime = test_timer_uptime();
+    kernel_test_results.timer_sleep = test_timer_sleep();
+    kernel_test_results.thread_create_join = test_thread_create_join();
+    kernel_test_results.thread_preemption = test_thread_preemption();
+    kernel_test_results.thread_sleep_order = test_thread_sleep_order();
+    kernel_test_results.thread_many = test_thread_many();
+
     kernel_test_log_results();
 
     uint16_t current_page = 1;
@@ -322,7 +375,7 @@ void kernel_test_run(void)
             if (keyboard_is_arrow_down(scancode) &&
                 !keyboard_is_release(scancode))
             {
-                if (current_page < 3)
+                if (current_page < KERNEL_TEST_PAGE_COUNT)
                 {
                     current_page++;
 

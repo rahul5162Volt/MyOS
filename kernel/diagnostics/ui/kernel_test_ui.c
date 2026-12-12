@@ -85,7 +85,7 @@ void kernel_test_ui_render_page(
     uint16_t page
 )
 {
-    if (page < 1 || page > 3)
+    if (page < 1 || page > KERNEL_TEST_PAGE_COUNT)
     {
         return;
     }
@@ -99,7 +99,7 @@ void kernel_test_ui_render_page(
 
     kernel_test_ui_set_page(
         page,
-        3
+        KERNEL_TEST_PAGE_COUNT
     );
 
     kernel_test_ui_page();

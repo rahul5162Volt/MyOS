@@ -4,6 +4,7 @@
 #include "memory.h"
 #include "paging.h"
 #include "string.h"
+#include "cpu/cpu.h"
 
 #define HEAP_MAGIC_USED 0xA110CA7Eu
 #define HEAP_MAGIC_FREE 0xF4EEB10Cu
@@ -193,7 +194,7 @@ int heap_initialize(uint32_t start, uint32_t limit)
     return 1;
 }
 
-void* kmalloc(size_t size)
+static void* heap_malloc_unlocked(size_t size)
 {
     if (size == 0 || size > heap_limit_end - heap_start)
     {
@@ -271,7 +272,7 @@ static heap_block_t* heap_validate_pointer(void* pointer, const char* caller)
     return block;
 }
 
-void kfree(void* pointer)
+static void heap_free_unlocked(void* pointer)
 {
     if (pointer == 0)
     {
@@ -293,16 +294,16 @@ void kfree(void* pointer)
     }
 }
 
-void* krealloc(void* pointer, size_t size)
+static void* heap_realloc_unlocked(void* pointer, size_t size)
 {
     if (pointer == 0)
     {
-        return kmalloc(size);
+        return heap_malloc_unlocked(size);
     }
 
     if (size == 0)
     {
-        kfree(pointer);
+        heap_free_unlocked(pointer);
         return 0;
     }
 
@@ -337,7 +338,7 @@ void* krealloc(void* pointer, size_t size)
         return pointer;
     }
 
-    void* moved = kmalloc(size);
+    void* moved = heap_malloc_unlocked(size);
 
     if (moved == 0)
     {
@@ -345,12 +346,12 @@ void* krealloc(void* pointer, size_t size)
     }
 
     memcpy(moved, pointer, block->size);
-    kfree(pointer);
+    heap_free_unlocked(pointer);
 
     return moved;
 }
 
-int heap_check(void)
+static int heap_check_unlocked(void)
 {
     heap_block_t* previous = 0;
     uint32_t expected_address = heap_start;
@@ -392,7 +393,7 @@ int heap_check(void)
     return previous == heap_last && expected_address == heap_end;
 }
 
-void heap_get_stats(heap_stats_t* stats)
+static void heap_get_stats_unlocked(heap_stats_t* stats)
 {
     memset(stats, 0, sizeof(*stats));
 
@@ -413,4 +414,50 @@ void heap_get_stats(heap_stats_t* stats)
             ++stats->free_blocks;
         }
     }
+}
+
+/*
+ * Public entry points. Threads can be preempted at any time, so each
+ * heap operation runs with interrupts disabled (the single-CPU lock).
+ */
+
+void* kmalloc(size_t size)
+{
+    uint32_t flags = cpu_irq_save();
+    void* pointer = heap_malloc_unlocked(size);
+    cpu_irq_restore(flags);
+
+    return pointer;
+}
+
+void kfree(void* pointer)
+{
+    uint32_t flags = cpu_irq_save();
+    heap_free_unlocked(pointer);
+    cpu_irq_restore(flags);
+}
+
+void* krealloc(void* pointer, size_t size)
+{
+    uint32_t flags = cpu_irq_save();
+    void* result = heap_realloc_unlocked(pointer, size);
+    cpu_irq_restore(flags);
+
+    return result;
+}
+
+int heap_check(void)
+{
+    uint32_t flags = cpu_irq_save();
+    int result = heap_check_unlocked();
+    cpu_irq_restore(flags);
+
+    return result;
+}
+
+void heap_get_stats(heap_stats_t* stats)
+{
+    uint32_t flags = cpu_irq_save();
+    heap_get_stats_unlocked(stats);
+    cpu_irq_restore(flags);
 }
