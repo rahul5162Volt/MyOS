@@ -15,6 +15,10 @@ typedef struct
     int heap_allocation_sizes;
     int heap_exhaustion;
     int timer_irq;
+    int paging_enabled;
+    int paging_identity_map;
+    int paging_null_page;
+    int paging_map_unmap;
 } kernel_test_results_t;
 
 #endif
