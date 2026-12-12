@@ -1,5 +1,7 @@
+; KERNEL_SECTORS is passed in by the build (cmake/build_stage2.cmake),
+; computed from the size of kernel.bin.
 %ifndef KERNEL_SECTORS
-%define KERNEL_SECTORS 32
+%error "KERNEL_SECTORS must be defined by the build"
 %endif
 
 %ifndef STAGE2_SECTORS
@@ -14,6 +16,10 @@ bits 16
 
 %include "memory.inc"
 %include "vbe.inc"
+
+%if KERNEL_SECTORS > KERNEL_MAX_SECTORS
+%error "Kernel is too large to load below KERNEL_MEMORY_LIMIT"
+%endif
 
 
 ; ================================================================
@@ -123,3 +129,11 @@ gdt_descriptor:
 %include "vbe.asm"
 %include "disk.asm"
 %include "memory_map.asm"
+
+
+; ================================================================
+; Pad Stage 2 to exactly STAGE2_SECTORS.
+; NASM fails with "TIMES value is negative" if Stage 2 outgrows it.
+; ================================================================
+
+times (STAGE2_SECTORS * 512) - ($ - $$) db 0
