@@ -59,10 +59,10 @@ int test_reserved_memory(void)
 {
     void* reserved_pages[] =
     {
-        (void*)0x8F000,
-        (void*)0x90000,
-        (void*)0x00100000,
-        (void*)0x00101000
+        (void*)0x8F000,     /* kernel stack guard          */
+        (void*)0x90000,     /* kernel stack                */
+        (void*)0x00010000,  /* kernel image                */
+        (void*)0x000F0000   /* BIOS ROM area below 1 MiB   */
     };
 
     if (!pmm_test_pages_are_unavailable(

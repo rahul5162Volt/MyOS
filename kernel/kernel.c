@@ -11,10 +11,20 @@
 #include "memory.h"
 #include "memory_boot.h"
 #include "paging.h"
+#include "heap.h"
 #include "diagnostics/kernel_test.h"
 
 #include "framebuffer.h"
 #include "video_info.h"
+
+/* The kernel heap may grow to at most this many bytes. */
+#define KERNEL_HEAP_MAX_SIZE  0x10000000u   /* 256 MiB */
+
+/* Heap virtual range starts on a 4 MiB boundary above RAM ... */
+#define KERNEL_HEAP_ALIGN     0x00400000u
+
+/* ... and never reaches the top 256 MiB (framebuffers, BIOS ROM). */
+#define KERNEL_HEAP_CEILING   0xF0000000u
 
 /* Top of the protected-mode kernel stack (see boot/memory.inc). */
 #define KERNEL_STACK_TOP 0x90000
@@ -107,6 +117,42 @@ static kernel_status_t kernel_initialize(void)
     kprintf("Framebuffer %ux%ux%u at %p, pitch %u\n",
         video_info->width, video_info->height, video_info->bpp,
         (void*)video_info->framebuffer, video_info->pitch);
+
+    /*
+     * Heap: a virtual range just above identity-mapped RAM, capped so
+     * it can't run into the framebuffer or the top of the address space.
+     */
+    uint64_t heap_start =
+        (memory_get_usable_end() + KERNEL_HEAP_ALIGN - 1) &
+        ~(uint64_t)(KERNEL_HEAP_ALIGN - 1);
+
+    uint64_t heap_ceiling = KERNEL_HEAP_CEILING;
+
+    if (video_info->framebuffer >= heap_start &&
+        video_info->framebuffer < heap_ceiling)
+    {
+        heap_ceiling = video_info->framebuffer & ~(uint64_t)(KERNEL_HEAP_ALIGN - 1);
+    }
+
+    if (heap_start >= heap_ceiling)
+    {
+        kernel_panic("heap: no virtual address space left above RAM");
+    }
+
+    uint64_t heap_limit = heap_ceiling - heap_start;
+
+    if (heap_limit > KERNEL_HEAP_MAX_SIZE)
+    {
+        heap_limit = KERNEL_HEAP_MAX_SIZE;
+    }
+
+    if (!heap_initialize((uint32_t)heap_start, (uint32_t)heap_limit))
+    {
+        kernel_panic("heap: initialization failed");
+    }
+
+    kprintf("Kernel heap at %p, may grow to %u MiB\n",
+        (void*)(uint32_t)heap_start, (unsigned)(heap_limit >> 20));
 
     idt_initialize();
     idt_load();

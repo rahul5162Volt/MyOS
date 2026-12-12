@@ -6,7 +6,6 @@
 #include "tests/kernel_test_pmm_basic.h"
 #include "tests/kernel_test_pmm_advanced.h"
 #include "tests/kernel_test_heap.h"
-#include "tests/kernel_test_heap_advanced.h"
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
 #include "ui/kernel_test_ui.h"
@@ -81,8 +80,24 @@ static void kernel_test_render_page(
         );
 
         kernel_test_ui_test(
-            "Heap exhaustion",
-            kernel_test_results.heap_exhaustion
+            "Heap free and reuse",
+            kernel_test_results.heap_free_reuse
+        );
+        kernel_test_ui_test(
+            "Heap coalescing",
+            kernel_test_results.heap_coalescing
+        );
+        kernel_test_ui_test(
+            "Heap realloc and calloc",
+            kernel_test_results.heap_realloc
+        );
+        kernel_test_ui_test(
+            "Heap stress 2000 ops",
+            kernel_test_results.heap_stress
+        );
+        kernel_test_ui_test(
+            "Heap out of memory",
+            kernel_test_results.heap_out_of_memory
         );
 
         kernel_test_ui_test(
@@ -208,7 +223,11 @@ static void kernel_test_log_results(void)
     kernel_test_log("heap_allocation", r->heap_allocation, &passed, &failed);
     kernel_test_log("heap_multiple_allocation", r->heap_multiple_allocation, &passed, &failed);
     kernel_test_log("heap_allocation_sizes", r->heap_allocation_sizes, &passed, &failed);
-    kernel_test_log("heap_exhaustion", r->heap_exhaustion, &passed, &failed);
+    kernel_test_log("heap_free_reuse", r->heap_free_reuse, &passed, &failed);
+    kernel_test_log("heap_coalescing", r->heap_coalescing, &passed, &failed);
+    kernel_test_log("heap_realloc", r->heap_realloc, &passed, &failed);
+    kernel_test_log("heap_stress", r->heap_stress, &passed, &failed);
+    kernel_test_log("heap_out_of_memory", r->heap_out_of_memory, &passed, &failed);
     kernel_test_log("timer_irq", r->timer_irq, &passed, &failed);
     kernel_test_log("paging_enabled", r->paging_enabled, &passed, &failed);
     kernel_test_log("paging_identity_map", r->paging_identity_map, &passed, &failed);
@@ -253,8 +272,16 @@ void kernel_test_run(void)
     kernel_test_results.heap_allocation_sizes =
         test_heap_allocation_sizes();
 
-    kernel_test_results.heap_exhaustion =
-        test_heap_exhaustion();
+    kernel_test_results.heap_free_reuse =
+        test_heap_free_reuse();
+    kernel_test_results.heap_coalescing =
+        test_heap_coalescing();
+    kernel_test_results.heap_realloc =
+        test_heap_realloc();
+    kernel_test_results.heap_stress =
+        test_heap_stress();
+    kernel_test_results.heap_out_of_memory =
+        test_heap_out_of_memory();
 
     kernel_test_results.timer_irq =
         kernel_test_timer_irq();

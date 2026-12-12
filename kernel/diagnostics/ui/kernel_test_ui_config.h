@@ -31,7 +31,7 @@
 #define KERNEL_TEST_SECTION_Y            72
 
 #define KERNEL_TEST_TEST_START_Y         120
-#define KERNEL_TEST_TEST_ROW_HEIGHT      32
+#define KERNEL_TEST_TEST_ROW_HEIGHT      27
 
 #define KERNEL_TEST_E820_Y               120
 #define KERNEL_TEST_E820_REGION_Y        156
