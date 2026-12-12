@@ -123,6 +123,9 @@ target_link_options(kernel.elf PRIVATE
     -nostartfiles
     -Wl,-m,elf_i386
     -T${MYOS_ROOT}/linker/linker.ld
+    # A kernel has no "executable stack" notion; silence the ld notes.
+    -Wl,-z,noexecstack
+    -Wl,--no-warn-rwx-segments
 )
 
 # libgcc provides helpers GCC may call for operations the CPU lacks

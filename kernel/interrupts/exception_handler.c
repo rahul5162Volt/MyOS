@@ -46,18 +46,18 @@ static void exception_log(
     uint32_t cr2
 )
 {
-    kprintf("\n*** CPU EXCEPTION %u: %s\n", frame->vector, name);
+    kprintf("\n*** CPU EXCEPTION %u: %s\n", (unsigned)frame->vector, name);
     kprintf("    error=%08x  eip=%08x  cs=%04x  eflags=%08x\n",
-        frame->error_code, frame->eip, frame->cs, frame->eflags);
+        (unsigned)frame->error_code, (unsigned)frame->eip, (unsigned)frame->cs, (unsigned)frame->eflags);
     kprintf("    eax=%08x ebx=%08x ecx=%08x edx=%08x\n",
-        frame->eax, frame->ebx, frame->ecx, frame->edx);
+        (unsigned)frame->eax, (unsigned)frame->ebx, (unsigned)frame->ecx, (unsigned)frame->edx);
     kprintf("    esi=%08x edi=%08x ebp=%08x esp=%08x\n",
-        frame->esi, frame->edi, frame->ebp, frame->esp);
+        (unsigned)frame->esi, (unsigned)frame->edi, (unsigned)frame->ebp, (unsigned)frame->esp);
 
     if (frame->vector == EXCEPTION_PAGE_FAULT)
     {
         kprintf("    cr2=%08x (%s, %s, %s)\n",
-            cr2,
+            (unsigned)cr2,
             (frame->error_code & 0x1) ? "protection violation"
                                       : "page not present",
             (frame->error_code & 0x2) ? "write" : "read",

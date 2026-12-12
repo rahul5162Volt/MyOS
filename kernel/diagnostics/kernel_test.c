@@ -190,7 +190,8 @@ static void kernel_test_log_results(void)
     kernel_test_log("heap_exhaustion", r->heap_exhaustion, &passed, &failed);
     kernel_test_log("timer_irq", r->timer_irq, &passed, &failed);
 
-    kprintf("TESTS DONE: %u passed, %u failed\n", passed, failed);
+    kprintf("TESTS DONE: %u passed, %u failed\n",
+        (unsigned)passed, (unsigned)failed);
 }
 
 void kernel_test_run(void)

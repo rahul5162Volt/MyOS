@@ -39,7 +39,7 @@ static void kernel_log_memory_map(void)
         kprintf("  %016llx - %016llx  type %u\n",
             regions[i].base,
             regions[i].base + regions[i].length - 1,
-            regions[i].type);
+            (unsigned)regions[i].type);
     }
 }
 

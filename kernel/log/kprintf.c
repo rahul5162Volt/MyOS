@@ -180,7 +180,7 @@ void kvprintf(const char* format, va_list arguments)
             case 'd':
             case 'i':
             {
-                int32_t value = va_arg(arguments, int32_t);
+                int32_t value = (int32_t)va_arg(arguments, int);
                 uint32_t magnitude =
                     value < 0 ? (uint32_t)0 - (uint32_t)value
                               : (uint32_t)value;
@@ -194,7 +194,7 @@ void kvprintf(const char* format, va_list arguments)
 
             case 'u':
                 kprintf_unsigned(
-                    va_arg(arguments, uint32_t), 10, 0, 0,
+                    (uint32_t)va_arg(arguments, unsigned int), 10, 0, 0,
                     width, pad, left_align
                 );
                 break;
@@ -204,7 +204,7 @@ void kvprintf(const char* format, va_list arguments)
             {
                 uint64_t value =
                     long_long ? va_arg(arguments, uint64_t)
-                              : va_arg(arguments, uint32_t);
+                              : (uint32_t)va_arg(arguments, unsigned int);
 
                 kprintf_unsigned(
                     value, 16, *format == 'X', 0,
