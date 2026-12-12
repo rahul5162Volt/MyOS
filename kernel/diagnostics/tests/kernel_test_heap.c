@@ -241,6 +241,10 @@ int test_heap_stress(void)
     uint32_t state = 12345;
     int passed = 1;
 
+    /* Other blocks (thread stacks, for example) may already be in use. */
+    heap_stats_t before;
+    heap_get_stats(&before);
+
     for (uint32_t round = 0; round < ROUNDS && passed; ++round)
     {
         /* Small LCG: deterministic "random" slot and size. */
@@ -296,9 +300,10 @@ int test_heap_stress(void)
     heap_stats_t stats;
     heap_get_stats(&stats);
 
-    /* Everything freed: no used blocks, and fully merged. */
+    /* Everything this test took was given back. */
     return passed && heap_check() &&
-           stats.used_blocks == 0 && stats.free_blocks <= 1;
+           stats.used_blocks == before.used_blocks &&
+           stats.used_bytes == before.used_bytes;
 }
 
 int test_heap_out_of_memory(void)
