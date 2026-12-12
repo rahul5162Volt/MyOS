@@ -1,0 +1,63 @@
+name: QEMU tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  qemu-tests:
+    # This job name is the status check to require in the branch ruleset.
+    name: qemu-tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q nasm ninja-build gcc-multilib qemu-system-x86
+          # CMakeLists.txt requires CMake 4.x
+          pipx install "cmake>=4,<5"
+          cmake --version
+
+      # The project expects an i686-elf cross toolchain. On CI the host
+      # GCC in 32-bit freestanding mode stands in for it.
+      - name: Cross-compiler shim
+        run: |
+          mkdir -p "$RUNNER_TEMP/cross"
+          printf '#!/bin/sh\nexec gcc -m32 -fno-pic -no-pie -Wl,--build-id=none "$@"\n' > "$RUNNER_TEMP/cross/i686-elf-gcc"
+          printf '#!/bin/sh\nexec objcopy "$@"\n' > "$RUNNER_TEMP/cross/i686-elf-objcopy"
+          chmod +x "$RUNNER_TEMP/cross/"*
+          echo "$RUNNER_TEMP/cross" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: |
+          cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/i686-elf-toolchain.cmake
+          cmake --build build
+
+      - name: Boot test, 128 MB RAM
+        run: tools/qemu-test.sh build/os.bin 128M
+
+      - name: Boot test, 16 MB RAM
+        run: tools/qemu-test.sh build/os.bin 16M
+
+      - name: Boot test, 3 GB RAM
+        run: tools/qemu-test.sh build/os.bin 3G
+
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qemu-logs
+          path: |
+            build/serial-*.log
+            build/qemu-*.log
+            build/os.bin
+          if-no-files-found: ignore
