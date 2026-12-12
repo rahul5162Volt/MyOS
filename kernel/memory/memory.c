@@ -13,8 +13,8 @@ extern unsigned char kernel_end;
 #define MEMORY_STACK_BASE     0x0008F000
 #define MEMORY_STACK_SIZE     0x00002000
 
-/* Page bitmaps go above the placeholder heap. */
-#define MEMORY_BITMAP_MIN_ADDRESS (MEMORY_HEAP_START + MEMORY_HEAP_SIZE)
+/* Page bitmaps go in usable RAM above 1 MiB. */
+#define MEMORY_BITMAP_MIN_ADDRESS MEMORY_LOW_END
 
 static uint64_t memory_usable_end;
 static uint64_t memory_bitmap_address;
@@ -158,8 +158,6 @@ int memory_initialize(
     memory_reserve_region(0, memory_align_up((uintptr_t)&kernel_end));
 
     memory_reserve_region(MEMORY_STACK_BASE, MEMORY_STACK_SIZE);
-
-    memory_reserve_region(MEMORY_HEAP_START, MEMORY_HEAP_SIZE);
 
     memory_reserve_region(memory_bitmap_address, memory_bitmap_size);
 
