@@ -21,6 +21,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap_advanced.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_interrupts.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_paging.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_memory.c
 
@@ -47,6 +48,7 @@ ${MYOS_ROOT}/kernel/memory/memory_bitmap.c
 ${MYOS_ROOT}/kernel/memory/memory_boot.c
 ${MYOS_ROOT}/kernel/memory/memory_pmm.c
 ${MYOS_ROOT}/kernel/memory/memory_region.c
+${MYOS_ROOT}/kernel/memory/paging.c
 
 ${MYOS_ROOT}/kernel/memory/heap/heap.c
 

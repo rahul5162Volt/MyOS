@@ -39,7 +39,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Timer
 - [x] Interrupt-driven keyboard
 - [ ] Process / task foundation
-- [ ] Virtual memory
+- [x] Virtual memory (paging, identity-mapped kernel)
 - [ ] System calls
 - [ ] User/kernel isolation
 
@@ -233,7 +233,12 @@ Current memory layout:
 0x00080000  Limit for kernel + .bss (checked by the linker)
 0x00090000  Kernel stack top (grows down)
 0x00100000  Placeholder heap (1 MiB)
+0x00200000  Physical page bitmaps (sized to installed RAM)
 ```
+
+Paging is on: all usable RAM and the framebuffer are identity-mapped
+(virtual address = physical address), and page 0 is left unmapped so
+null-pointer accesses raise a page fault.
 
 ---
 
@@ -312,12 +317,12 @@ OS / Applications
 
 ## Milestone 12 — Virtual Memory
 
-- [ ] Paging
-- [ ] Page directory
-- [ ] Page tables
-- [ ] Virtual-to-physical mapping
-- [ ] Kernel address space
-- [ ] Page faults
+- [x] Paging
+- [x] Page directory
+- [x] Page tables
+- [x] Virtual-to-physical mapping
+- [x] Kernel address space
+- [x] Page faults
 - [ ] User address space
 
 ---
@@ -662,20 +667,21 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (12 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (16 tests, all passing).
 
 The kernel now has:
 
 - Kernel-owned GDT and TSS
 - Serial logging (COM1) with `kprintf`
-- BIOS E820 memory map and a bitmap physical page allocator with freeing and reserved-memory tracking
+- BIOS E820 memory map and a bitmap physical page allocator sized to installed RAM, with freeing and reserved-memory tracking
+- 32-bit paging with map / unmap / translate, identity-mapped RAM and framebuffer, unmapped null page
 - A placeholder page-granular heap
 - IDT, CPU exception handling with a crash screen (registers and CR2), and panic reporting
 - PIC remapping, PIT timer at 100 Hz, interrupt-driven keyboard
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: paging (Milestone 12), then a real kernel heap.**
+**Current development target: a real kernel heap (`kmalloc` / `kfree`, Milestone 7).**
 
 ---
 
@@ -700,7 +706,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 12 passed, 0 failed
+TESTS DONE: 16 passed, 0 failed
 ```
 
 The CMake build itself has no Windows-only steps; on Linux or macOS run the same `cmake` commands as `build.bat` with an `i686-elf` cross toolchain.

@@ -2,9 +2,6 @@
 
 #include "memory.h"
 
-#define MEMORY_HEAP_START 0x00100000
-#define MEMORY_HEAP_SIZE  0x00100000
-
 static uint32_t memory_heap_offset;
 
 void* memory_allocate(uint32_t size)
