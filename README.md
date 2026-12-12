@@ -709,4 +709,14 @@ Build the OS with:
 TESTS DONE: 20 passed, 0 failed
 ```
 
+## Automated tests
+
+Every pull request and every push to `main` runs the **QEMU tests** GitHub Actions workflow (`.github/workflows/qemu-tests.yml`, check name `qemu-tests`). It builds MyOS on Linux, boots it headless in QEMU with 128 MB, 16 MB and 3 GB of RAM, and passes only if the serial log reports `TESTS DONE: N passed, 0 failed` with no panic or CPU exception.
+
+Run the same check locally (Linux, macOS or WSL):
+
+```sh
+tools/qemu-test.sh build-cmake/os.bin 128M
+```
+
 The CMake build itself has no Windows-only steps; on Linux or macOS run the same `cmake` commands as `build.bat` with an `i686-elf` cross toolchain.
