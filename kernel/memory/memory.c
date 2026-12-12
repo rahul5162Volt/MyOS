@@ -1,6 +1,7 @@
 #include "memory.h"
 #include "memory_bitmap.h"
 #include "memory_region.h"
+#include "vm_layout.h"
 
 extern unsigned char kernel_end;
 
@@ -13,7 +14,7 @@ extern unsigned char kernel_end;
 #define MEMORY_STACK_BASE     0x0008F000
 #define MEMORY_STACK_SIZE     0x00002000
 
-/* Page bitmaps go in usable RAM above 1 MiB. */
+/* Page bitmaps go in usable RAM above 1 MiB (and below 768 MiB). */
 #define MEMORY_BITMAP_MIN_ADDRESS MEMORY_LOW_END
 
 static uint64_t memory_usable_end;
@@ -64,6 +65,12 @@ static uint64_t memory_find_storage(
         if (start < MEMORY_BITMAP_MIN_ADDRESS)
         {
             start = MEMORY_BITMAP_MIN_ADDRESS;
+        }
+
+        /* The kernel reaches the bitmaps through the direct map. */
+        if (end > KERNEL_DIRECT_MAP_PHYSICAL_LIMIT)
+        {
+            end = KERNEL_DIRECT_MAP_PHYSICAL_LIMIT;
         }
 
         start = memory_align_up(start);
@@ -122,7 +129,7 @@ int memory_initialize(
 
     /* Every page starts used; nothing reserved yet. */
     memory_bitmap_initialize(
-        (void*)(uintptr_t)memory_bitmap_address,
+        PHYS_TO_VIRT(memory_bitmap_address),
         page_count
     );
 
@@ -155,7 +162,7 @@ int memory_initialize(
     memory_reserve_region(0, MEMORY_LOW_END);
 
     /* The kernel and its .bss (below 1 MiB today, but be explicit). */
-    memory_reserve_region(0, memory_align_up((uintptr_t)&kernel_end));
+    memory_reserve_region(0, memory_align_up(VIRT_TO_PHYS(&kernel_end)));
 
     memory_reserve_region(MEMORY_STACK_BASE, MEMORY_STACK_SIZE);
 

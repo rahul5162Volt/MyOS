@@ -1,36 +1,45 @@
 ENTRY(start)
 
 /*
- * Physical memory layout limits (see boot/memory.inc).
+ * Higher-half kernel.
  *
- * The kernel is loaded by stage 2 at 0x10000 in real mode, and its
- * .bss follows it. Everything must end below KERNEL_MEMORY_LIMIT so
- * it cannot run into the protected-mode stack (top 0x90000, reserved
- * from 0x8F000) or the EBDA / video memory above it.
+ * Stage 2 loads the kernel image at physical 0x10000 (its load address,
+ * LMA). The kernel is linked to run at KERNEL_VIRTUAL_BASE + 0x10000
+ * (its virtual address, VMA); kernel_entry.asm turns on paging with
+ * that mapping before it calls any C code.
+ *
+ * Everything, including .bss, must end below physical
+ * KERNEL_MEMORY_LIMIT so it cannot run into the kernel stack (top
+ * 0x90000, reserved from 0x8F000) or the EBDA / video memory above it.
+ *
+ * Keep KERNEL_VIRTUAL_BASE in sync with kernel/memory/vm_layout.h and
+ * kernel/kernel_entry.asm.
  */
+KERNEL_VIRTUAL_BASE = 0xC0000000;
+KERNEL_LOAD_ADDRESS = 0x10000;
 KERNEL_MEMORY_LIMIT = 0x80000;
 
 SECTIONS
 {
-    . = 0x10000;
+    . = KERNEL_VIRTUAL_BASE + KERNEL_LOAD_ADDRESS;
 
-    .text :
+    .text : AT(ADDR(.text) - KERNEL_VIRTUAL_BASE)
     {
         KEEP(*(.text.entry))
         *(.text*)
     }
 
-    .rodata :
+    .rodata : AT(ADDR(.rodata) - KERNEL_VIRTUAL_BASE)
     {
         *(.rodata*)
     }
 
-    .data :
+    .data : AT(ADDR(.data) - KERNEL_VIRTUAL_BASE)
     {
         *(.data*)
     }
 
-    .bss :
+    .bss : AT(ADDR(.bss) - KERNEL_VIRTUAL_BASE)
     {
         bss_start = .;
         *(.bss*)
@@ -47,5 +56,5 @@ SECTIONS
     }
 }
 
-ASSERT(kernel_end <= KERNEL_MEMORY_LIMIT,
+ASSERT(kernel_end - KERNEL_VIRTUAL_BASE <= KERNEL_MEMORY_LIMIT,
        "Kernel (including .bss) is too large: it would overlap the kernel stack at 0x8F000")
