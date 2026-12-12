@@ -2,6 +2,8 @@
 
 A hobby operating system written from scratch.
 
+See [ROADMAP.md](ROADMAP.md) for the order of upcoming work.
+
 ---
 
 # Current Focus
