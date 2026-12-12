@@ -2,6 +2,7 @@
 
 #include "memory.h"
 #include "string.h"
+#include "vm_layout.h"
 
 #define PAGING_ENTRIES      1024
 #define PAGING_FRAME_MASK   0xFFFFF000u
@@ -11,12 +12,28 @@
 #define PAGING_CR0_WP 0x00010000u
 
 /*
- * Page directory and tables come from the physical page allocator.
- * They live in identity-mapped RAM, so their physical address is also
- * the address the kernel uses to edit them once paging is on.
+ * Page directory and tables come from the physical page allocator,
+ * always below 768 MiB, so the kernel edits them through the direct
+ * map (PHYS_TO_VIRT).
  */
 static uint32_t* paging_directory;
+static uint32_t paging_directory_physical;
 static int paging_enabled;
+
+/* Next free address in the device-memory window. */
+static uint32_t paging_mmio_next = KERNEL_MMIO_BASE;
+
+static void* paging_allocate_table_page(void)
+{
+    void* physical = memory_allocate_page_below(KERNEL_DIRECT_MAP_PHYSICAL_LIMIT);
+
+    if (physical != 0)
+    {
+        memset(PHYS_TO_VIRT(physical), 0, MEMORY_PAGE_SIZE);
+    }
+
+    return physical;
+}
 
 static uint32_t paging_directory_index(uint32_t virtual_address)
 {
@@ -48,7 +65,7 @@ static uint32_t* paging_get_table(uint32_t virtual_address, int create, uint32_t
             *entry |= PAGE_USER;
         }
 
-        return (uint32_t*)(uintptr_t)(*entry & PAGING_FRAME_MASK);
+        return (uint32_t*)PHYS_TO_VIRT(*entry & PAGING_FRAME_MASK);
     }
 
     if (!create)
@@ -56,23 +73,21 @@ static uint32_t* paging_get_table(uint32_t virtual_address, int create, uint32_t
         return 0;
     }
 
-    uint32_t* table = (uint32_t*)memory_allocate_page();
+    void* table_physical = paging_allocate_table_page();
 
-    if (table == 0)
+    if (table_physical == 0)
     {
         return 0;
     }
-
-    memset(table, 0, MEMORY_PAGE_SIZE);
 
     /*
      * Directory entries are permissive; the page-table entries decide
      * the real access rights.
      */
-    *entry = (uint32_t)(uintptr_t)table | PAGE_PRESENT | PAGE_WRITABLE |
-             (flags & PAGE_USER);
+    *entry = (uint32_t)(uintptr_t)table_physical | PAGE_PRESENT |
+             PAGE_WRITABLE | (flags & PAGE_USER);
 
-    return table;
+    return (uint32_t*)PHYS_TO_VIRT(table_physical);
 }
 
 int paging_map_page(uint32_t virtual_address, uint32_t physical_address, uint32_t flags)
@@ -99,25 +114,60 @@ int paging_map_page(uint32_t virtual_address, uint32_t physical_address, uint32_
     return 1;
 }
 
-int paging_identity_map_range(uint32_t base, uint32_t size, uint32_t flags)
+int paging_map_range(uint32_t virtual_address, uint32_t physical_address,
+                     uint32_t size, uint32_t flags)
 {
-    if (size == 0)
+    if ((virtual_address & PAGING_FLAGS_MASK) !=
+        (physical_address & PAGING_FLAGS_MASK))
     {
-        return 1;
+        return 0;
     }
 
-    uint64_t start = base & PAGING_FRAME_MASK;
-    uint64_t end = (uint64_t)base + size;
+    uint64_t offset = virtual_address & PAGING_FLAGS_MASK;
+    uint64_t pages = (offset + size + MEMORY_PAGE_SIZE - 1) / MEMORY_PAGE_SIZE;
 
-    for (uint64_t address = start; address < end; address += MEMORY_PAGE_SIZE)
+    virtual_address &= PAGING_FRAME_MASK;
+    physical_address &= PAGING_FRAME_MASK;
+
+    for (uint64_t page = 0; page < pages; ++page)
     {
-        if (!paging_map_page((uint32_t)address, (uint32_t)address, flags))
+        uint32_t step = (uint32_t)(page * MEMORY_PAGE_SIZE);
+
+        if (!paging_map_page(virtual_address + step, physical_address + step, flags))
         {
             return 0;
         }
     }
 
     return 1;
+}
+
+void* paging_map_device(uint32_t physical_address, uint32_t size, uint32_t flags)
+{
+    if (size == 0)
+    {
+        return 0;
+    }
+
+    uint32_t offset = physical_address & PAGING_FLAGS_MASK;
+    uint64_t span =
+        ((uint64_t)offset + size + MEMORY_PAGE_SIZE - 1) & ~(uint64_t)PAGING_FLAGS_MASK;
+
+    if (span > KERNEL_MMIO_END - paging_mmio_next)
+    {
+        return 0;
+    }
+
+    uint32_t virtual_base = paging_mmio_next;
+
+    if (!paging_map_range(virtual_base + offset, physical_address, size, flags))
+    {
+        return 0;
+    }
+
+    paging_mmio_next += (uint32_t)span;
+
+    return (void*)(uintptr_t)(virtual_base + offset);
 }
 
 void paging_unmap_page(uint32_t virtual_address)
@@ -176,34 +226,56 @@ int paging_is_enabled(void)
     return paging_enabled;
 }
 
+uint32_t paging_get_directory_physical(void)
+{
+    return paging_directory_physical;
+}
+
 int paging_initialize(uint64_t ram_end)
 {
-    paging_directory = (uint32_t*)memory_allocate_page();
+    void* directory_physical = paging_allocate_table_page();
 
-    if (paging_directory == 0)
+    if (directory_physical == 0)
     {
         return 0;
     }
 
-    memset(paging_directory, 0, MEMORY_PAGE_SIZE);
+    paging_directory_physical = (uint32_t)(uintptr_t)directory_physical;
+    paging_directory = (uint32_t*)PHYS_TO_VIRT(directory_physical);
 
-    if (ram_end > 0xFFFFF000ULL)
+    /*
+     * Give every kernel-half directory entry (0xC0000000 and up) its
+     * page table now. Later address spaces copy these entries, so the
+     * kernel half stays shared even when it grows.
+     */
+    for (uint32_t address = KERNEL_VIRTUAL_BASE; address != 0;
+         address += 0x00400000u)
     {
-        ram_end = 0xFFFFF000ULL;
+        if (paging_get_table(address, 1, 0) == 0)
+        {
+            return 0;
+        }
     }
 
     /*
-     * Identity-map RAM, skipping page 0 so null pointers fault.
+     * Direct map: physical [0, min(RAM end, 768 MiB)) at 0xC0000000.
+     * The lower 3 GiB stay unmapped, so null and other stray low
+     * pointers fault.
      */
-    uint32_t start = MEMORY_PAGE_SIZE;
-    uint32_t size = (uint32_t)ram_end - start;
+    uint64_t direct_end = ram_end;
 
-    if (!paging_identity_map_range(start, size, PAGE_WRITABLE))
+    if (direct_end > KERNEL_DIRECT_MAP_PHYSICAL_LIMIT)
+    {
+        direct_end = KERNEL_DIRECT_MAP_PHYSICAL_LIMIT;
+    }
+
+    if (!paging_map_range(KERNEL_VIRTUAL_BASE, 0, (uint32_t)direct_end, PAGE_WRITABLE))
     {
         return 0;
     }
 
-    __asm__ volatile ("mov %0, %%cr3" :: "r"(paging_directory) : "memory");
+    /* Leaves the boot directory (and its low identity map) behind. */
+    __asm__ volatile ("mov %0, %%cr3" :: "r"(paging_directory_physical) : "memory");
 
     uint32_t cr0;
 

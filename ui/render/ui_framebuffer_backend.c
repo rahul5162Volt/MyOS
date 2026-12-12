@@ -1,6 +1,7 @@
 #include "ui_framebuffer_backend.h"
 
 #include "font.h"
+#include "framebuffer.h"
 #include "renderer.h"
 #include "video_info.h"
 
@@ -12,8 +13,9 @@ void ui_framebuffer_backend_init(void)
     video_info_t* video =
         (video_info_t*)VIDEO_INFO_ADDRESS;
 
+    /* The kernel has already mapped the framebuffer; reuse that mapping. */
     renderer_init(
-        video->framebuffer,
+        framebuffer_get_address(),
         video->pitch,
         video->width,
         video->height,

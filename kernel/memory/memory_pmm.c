@@ -22,9 +22,15 @@ static int memory_address_to_page(void* address, uint32_t* page)
     return *page < memory_bitmap_page_count();
 }
 
-void* memory_allocate_page(void)
+void* memory_allocate_page_below(uint64_t limit)
 {
     uint32_t page_count = memory_bitmap_page_count();
+    uint64_t limit_pages = limit / MEMORY_PAGE_SIZE;
+
+    if (limit_pages < page_count)
+    {
+        page_count = (uint32_t)limit_pages;
+    }
 
     for (uint32_t page = memory_next_free_hint; page < page_count; ++page)
     {
@@ -32,6 +38,8 @@ void* memory_allocate_page(void)
             !memory_bitmap_is_reserved(page))
         {
             memory_bitmap_mark_used(page);
+
+            /* Pages from the hint up to here are all taken. */
             memory_next_free_hint = page + 1;
 
             return (void*)((uintptr_t)page * MEMORY_PAGE_SIZE);
@@ -39,6 +47,11 @@ void* memory_allocate_page(void)
     }
 
     return 0;
+}
+
+void* memory_allocate_page(void)
+{
+    return memory_allocate_page_below(MEMORY_4GIB_LIMIT);
 }
 
 void memory_free_page(void* address)

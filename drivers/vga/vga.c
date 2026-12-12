@@ -1,7 +1,8 @@
 #include "vga.h"
 #include "io.h"
 
-#define VGA_MEMORY ((volatile unsigned char*)0xB8000)
+/* Text-mode memory at physical 0xB8000, through the higher-half direct map. */
+#define VGA_MEMORY ((volatile unsigned char*)(0xC0000000u + 0xB8000u))
 
 static unsigned int vga_cursor = 0;
 

@@ -11,6 +11,9 @@ void framebuffer_init(
     uint8_t bpp
 );
 
+/* Kernel virtual address the framebuffer is drawn through (0 before init). */
+uint32_t framebuffer_get_address(void);
+
 void framebuffer_clear(uint32_t color);
 
 void framebuffer_put_pixel(
