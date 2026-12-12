@@ -16,6 +16,7 @@ add_custom_command(
 
     DEPENDS
         ${MYOS_ROOT}/boot/boot.asm
+        ${MYOS_ROOT}/boot/memory.inc
 
     COMMENT "Building bootloader..."
 )
@@ -27,29 +28,29 @@ add_custom_target(
 
 # --------------------------------------------------
 # Stage 2
+#
+# Built after the kernel: the number of kernel sectors
+# to load is taken from the size of kernel.bin.
+# NASM pads Stage 2 to STAGE2_SECTORS and fails if it
+# no longer fits.
 # --------------------------------------------------
 
 set(STAGE2_BIN ${MYOS_BUILD}/stage2.bin)
 
-math(EXPR STAGE2_BYTES "${STAGE2_SECTORS} * 512")
-
 add_custom_command(
     OUTPUT ${STAGE2_BIN}
 
-    COMMAND nasm
-            -D KERNEL_SECTORS=${KERNEL_SECTORS}
-            -D STAGE2_SECTORS=${STAGE2_SECTORS}
-            -I${MYOS_ROOT}/boot/
-            -f bin
-            ${MYOS_ROOT}/boot/stage2.asm
-            -o ${STAGE2_BIN}
-
-    COMMAND powershell
-            -NoProfile
-            -Command
-            "if ((Get-Item '${STAGE2_BIN}').Length -gt ${STAGE2_BYTES}) { Write-Error 'Stage2 is too large'; exit 1 }; fsutil file seteof '${STAGE2_BIN}' ${STAGE2_BYTES}"
+    COMMAND ${CMAKE_COMMAND}
+            -DKERNEL=${KERNEL_BIN}
+            -DOUTPUT=${STAGE2_BIN}
+            -DSOURCE=${MYOS_ROOT}/boot/stage2.asm
+            -DINCLUDE_DIR=${MYOS_ROOT}/boot
+            -DSTAGE2_SECTORS=${STAGE2_SECTORS}
+            -P ${MYOS_ROOT}/cmake/build_stage2.cmake
 
     DEPENDS
+        ${KERNEL_BIN}
+        ${MYOS_ROOT}/cmake/build_stage2.cmake
         ${MYOS_ROOT}/boot/stage2.asm
         ${MYOS_ROOT}/boot/disk.asm
         ${MYOS_ROOT}/boot/vbe.asm
