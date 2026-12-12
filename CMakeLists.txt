@@ -29,6 +29,17 @@ set(MYOS_BUILD ${CMAKE_BINARY_DIR})
 set(STAGE2_SECTORS 4)
 
 # --------------------------------------------------
+# C compiler flags shared by the kernel and apps
+# --------------------------------------------------
+
+set(MYOS_C_FLAGS
+    -std=gnu11
+    -O2
+    -Wall
+    -Wextra
+)
+
+# --------------------------------------------------
 # Include directories
 # --------------------------------------------------
 
@@ -36,10 +47,13 @@ include_directories(
     ${MYOS_ROOT}/drivers
     ${MYOS_ROOT}/drivers/vga
     ${MYOS_ROOT}/drivers/keyboard
+    ${MYOS_ROOT}/drivers/serial
 
     ${MYOS_ROOT}/kernel
     ${MYOS_ROOT}/kernel/memory
     ${MYOS_ROOT}/kernel/memory/heap
+    ${MYOS_ROOT}/kernel/lib
+    ${MYOS_ROOT}/kernel/log
 
     ${MYOS_ROOT}/hardware/io
     ${MYOS_ROOT}/hardware/video

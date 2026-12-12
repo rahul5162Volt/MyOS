@@ -1,129 +1,133 @@
 #include "exception_handler.h"
 
+#include <stdint.h>
+
 #include "exception.h"
+#include "exception_format.h"
+#include "exception_vectors.h"
 #include "framebuffer.h"
 #include "font.h"
-#include "kernel_panic.h"
+#include "kprintf.h"
 
-#include "exception_format.h"
+#define EXCEPTION_BACKGROUND 0x001F0000
+#define EXCEPTION_FOREGROUND 0x00FFFFFF
+#define EXCEPTION_ACCENT     0x00FFD080
+
+#define EXCEPTION_LEFT_X   40
+#define EXCEPTION_RIGHT_X  340
+#define EXCEPTION_TOP_Y    40
+#define EXCEPTION_LINE     24
+
+static uint32_t exception_read_cr2(void)
+{
+    uint32_t value;
+    __asm__ volatile ("mov %%cr2, %0" : "=r"(value));
+    return value;
+}
+
+static void exception_draw_value(
+    uint16_t x,
+    uint16_t y,
+    const char* label,
+    uint32_t value
+)
+{
+    char text[11];
+
+    exception_format_uint32_hex(value, text);
+
+    font_draw_string(x, y, label, EXCEPTION_FOREGROUND);
+    font_draw_string(x + 80, y, text, EXCEPTION_FOREGROUND);
+}
+
+static void exception_log(
+    const exception_frame_t* frame,
+    const char* name,
+    uint32_t cr2
+)
+{
+    kprintf("\n*** CPU EXCEPTION %u: %s\n", frame->vector, name);
+    kprintf("    error=%08x  eip=%08x  cs=%04x  eflags=%08x\n",
+        frame->error_code, frame->eip, frame->cs, frame->eflags);
+    kprintf("    eax=%08x ebx=%08x ecx=%08x edx=%08x\n",
+        frame->eax, frame->ebx, frame->ecx, frame->edx);
+    kprintf("    esi=%08x edi=%08x ebp=%08x esp=%08x\n",
+        frame->esi, frame->edi, frame->ebp, frame->esp);
+
+    if (frame->vector == EXCEPTION_PAGE_FAULT)
+    {
+        kprintf("    cr2=%08x (%s, %s, %s)\n",
+            cr2,
+            (frame->error_code & 0x1) ? "protection violation"
+                                      : "page not present",
+            (frame->error_code & 0x2) ? "write" : "read",
+            (frame->error_code & 0x4) ? "user mode" : "kernel mode");
+    }
+
+    kprintf("*** System halted.\n");
+}
 
 void exception_handler(exception_frame_t* frame)
 {
     if (frame == 0)
     {
-        kernel_panic();
+        kprintf("\n*** exception_handler: null frame\n");
+
+        while (1)
+        {
+            __asm__ volatile ("cli; hlt");
+        }
     }
 
-    char vector_text[11];
-    char error_text[11];
+    /* Read CR2 first: a later fault would overwrite it. */
+    uint32_t cr2 = exception_read_cr2();
 
-    char eip_text[11];
-    char cs_text[11];
-    char eflags_text[11];
+    const char* name =
+        exception_name((unsigned char)frame->vector);
 
-    framebuffer_clear(0x001F0000);
+    exception_log(frame, name, cr2);
 
-    exception_format_uint32_hex(
-        frame->vector,
-        vector_text
-    );
+    framebuffer_clear(EXCEPTION_BACKGROUND);
 
-    exception_format_uint32_hex(
-        frame->error_code,
-        error_text
-    );
+    uint16_t y = EXCEPTION_TOP_Y;
 
-    exception_format_uint32_hex(
-        frame->eip,
-        eip_text
-    );
+    font_draw_string(EXCEPTION_LEFT_X, y, name, EXCEPTION_ACCENT);
+    y += EXCEPTION_LINE * 2;
 
-    exception_format_uint32_hex(
-        frame->cs,
-        cs_text
-    );
+    exception_draw_value(EXCEPTION_LEFT_X,  y, "Vector:", frame->vector);
+    exception_draw_value(EXCEPTION_RIGHT_X, y, "Error:",  frame->error_code);
+    y += EXCEPTION_LINE;
 
-    exception_format_uint32_hex(
-        frame->eflags,
-        eflags_text
-    );
+    exception_draw_value(EXCEPTION_LEFT_X,  y, "EIP:",    frame->eip);
+    exception_draw_value(EXCEPTION_RIGHT_X, y, "CR2:",    cr2);
+    y += EXCEPTION_LINE;
 
-    font_draw_string(
-        40,
-        40,
-        exception_name((unsigned char)frame->vector),
-        0x00FFFFFF
-    );
+    exception_draw_value(EXCEPTION_LEFT_X,  y, "CS:",     frame->cs);
+    exception_draw_value(EXCEPTION_RIGHT_X, y, "EFLAGS:", frame->eflags);
+    y += EXCEPTION_LINE * 2;
 
-    font_draw_string(
-        40,
-        64,
-        "Vector:",
-        0x00FFFFFF
-    );
+    exception_draw_value(EXCEPTION_LEFT_X,  y, "EAX:", frame->eax);
+    exception_draw_value(EXCEPTION_RIGHT_X, y, "EBX:", frame->ebx);
+    y += EXCEPTION_LINE;
 
-    font_draw_string(
-        120,
-        64,
-        vector_text,
-        0x00FFFFFF
-    );
+    exception_draw_value(EXCEPTION_LEFT_X,  y, "ECX:", frame->ecx);
+    exception_draw_value(EXCEPTION_RIGHT_X, y, "EDX:", frame->edx);
+    y += EXCEPTION_LINE;
 
-    font_draw_string(
-        40,
-        88,
-        "Error:",
-        0x00FFFFFF
-    );
+    exception_draw_value(EXCEPTION_LEFT_X,  y, "ESI:", frame->esi);
+    exception_draw_value(EXCEPTION_RIGHT_X, y, "EDI:", frame->edi);
+    y += EXCEPTION_LINE;
 
-    font_draw_string(
-        120,
-        88,
-        error_text,
-        0x00FFFFFF
-    );
+    exception_draw_value(EXCEPTION_LEFT_X,  y, "EBP:", frame->ebp);
+    exception_draw_value(EXCEPTION_RIGHT_X, y, "ESP:", frame->esp);
+    y += EXCEPTION_LINE * 2;
 
-    font_draw_string(
-        40,
-        112,
-        "EIP:",
-        0x00FFFFFF
-    );
+    font_draw_string(EXCEPTION_LEFT_X, y,
+        "System halted. Full details on serial port COM1.",
+        EXCEPTION_FOREGROUND);
 
-    font_draw_string(
-        120,
-        112,
-        eip_text,
-        0x00FFFFFF
-    );
-
-    font_draw_string(
-        40,
-        136,
-        "CS:",
-        0x00FFFFFF
-    );
-
-    font_draw_string(
-        120,
-        136,
-        cs_text,
-        0x00FFFFFF
-    );
-
-    font_draw_string(
-        40,
-        160,
-        "EFLAGS:",
-        0x00FFFFFF
-    );
-
-    font_draw_string(
-        120,
-        160,
-        eflags_text,
-        0x00FFFFFF
-    );
-
-    kernel_panic();
+    while (1)
+    {
+        __asm__ volatile ("cli; hlt");
+    }
 }

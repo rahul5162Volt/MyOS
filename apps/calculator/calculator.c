@@ -79,9 +79,6 @@ void calculator_run(void)
 
             if (!keyboard_is_release(scancode))
             {
-                char key =
-                    keyboard_scancode_to_ascii(scancode);
-
                 if (scancode == 0x01)
                 {
                     application_exit();

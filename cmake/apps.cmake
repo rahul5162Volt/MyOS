@@ -38,4 +38,5 @@ target_compile_options(
     -fno-stack-protector
     -fno-pie
     -fno-asynchronous-unwind-tables
+    ${MYOS_C_FLAGS}
 )
