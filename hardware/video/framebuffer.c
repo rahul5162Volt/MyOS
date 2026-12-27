@@ -124,7 +124,7 @@ void framebuffer_draw_rect(
     {
         framebuffer_put_pixel(xx, y, color);
 
-        if (bottom > y + 1)
+        if (bottom > (uint32_t)y + 1)
             framebuffer_put_pixel(xx, bottom - 1, color);
     }
 
@@ -132,7 +132,7 @@ void framebuffer_draw_rect(
     {
         framebuffer_put_pixel(x, yy, color);
 
-        if (right > x + 1)
+        if (right > (uint32_t)x + 1)
             framebuffer_put_pixel(right - 1, yy, color);
     }
 }

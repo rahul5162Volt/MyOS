@@ -13,6 +13,7 @@
 #include "../interrupts/irq.h"
 
 #include "keyboard.h"
+#include "kprintf.h"
 
 static kernel_test_results_t kernel_test_results;
 
@@ -145,6 +146,54 @@ static void kernel_test_render_page(
     }
 }
 
+static void kernel_test_log(
+    const char* name,
+    int passed,
+    uint32_t* passed_count,
+    uint32_t* failed_count
+)
+{
+    kprintf("TEST %-26s %s\n", name, passed ? "PASS" : "FAIL");
+
+    if (passed)
+    {
+        ++*passed_count;
+    }
+    else
+    {
+        ++*failed_count;
+    }
+}
+
+/*
+ * Machine-readable results on the serial port, so a script (or CI)
+ * can check a boot without looking at the screen.
+ */
+static void kernel_test_log_results(void)
+{
+    uint32_t passed = 0;
+    uint32_t failed = 0;
+    const kernel_test_results_t* r = &kernel_test_results;
+
+    kprintf("\nKernel diagnostics:\n");
+
+    kernel_test_log("page_allocation", r->page_allocation, &passed, &failed);
+    kernel_test_log("reserved_memory", r->reserved_memory, &passed, &failed);
+    kernel_test_log("multiple_page_allocation", r->multiple_page_allocation, &passed, &failed);
+    kernel_test_log("multiple_page_reuse", r->multiple_page_reuse, &passed, &failed);
+    kernel_test_log("invalid_page_free", r->invalid_page_free, &passed, &failed);
+    kernel_test_log("page_fragmentation", r->page_fragmentation, &passed, &failed);
+    kernel_test_log("pmm_stress", r->pmm_stress, &passed, &failed);
+    kernel_test_log("heap_allocation", r->heap_allocation, &passed, &failed);
+    kernel_test_log("heap_multiple_allocation", r->heap_multiple_allocation, &passed, &failed);
+    kernel_test_log("heap_allocation_sizes", r->heap_allocation_sizes, &passed, &failed);
+    kernel_test_log("heap_exhaustion", r->heap_exhaustion, &passed, &failed);
+    kernel_test_log("timer_irq", r->timer_irq, &passed, &failed);
+
+    kprintf("TESTS DONE: %u passed, %u failed\n",
+        (unsigned)passed, (unsigned)failed);
+}
+
 void kernel_test_run(void)
 {
     kernel_test_ui_init();
@@ -185,13 +234,21 @@ void kernel_test_run(void)
     kernel_test_results.timer_irq =
         kernel_test_timer_irq();
 
+    kernel_test_log_results();
+
     uint16_t current_page = 1;
 
     kernel_test_render_page(current_page);
 
     while (1)
     {
-        if (keyboard_has_data())
+        if (!keyboard_has_data())
+        {
+            /* Sleep until the next interrupt instead of spinning. */
+            __asm__ volatile ("hlt");
+            continue;
+        }
+
         {
             unsigned char scancode =
                 keyboard_read_scancode();

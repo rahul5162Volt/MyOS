@@ -31,13 +31,13 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Kernel memory boundary alignment
 - [x] Initial bump allocator
 - [x] Basic page allocation
-- [ ] Proper physical page-frame allocator
-- [ ] Page freeing
-- [ ] Reserved-memory tracking
-- [ ] Kernel heap
-- [ ] Interrupt / exception infrastructure
-- [ ] Timer
-- [ ] Interrupt-driven keyboard
+- [x] Proper physical page-frame allocator
+- [x] Page freeing
+- [x] Reserved-memory tracking
+- [ ] Kernel heap (placeholder page-granular bump allocator only)
+- [x] Interrupt / exception infrastructure
+- [x] Timer
+- [x] Interrupt-driven keyboard
 - [ ] Process / task foundation
 - [ ] Virtual memory
 - [ ] System calls
@@ -190,7 +190,7 @@ Hardware
 - [x] Kernel initialization path
 - [x] Kernel status system
 - [x] Kernel panic system
-- [ ] Kernel logging
+- [x] Kernel logging
 - [ ] Kernel configuration
 - [ ] Kernel subsystem registration
 - [ ] Kernel-wide initialization ordering
@@ -218,25 +218,28 @@ kernel/
 - [x] Initial usable-region detection
 - [x] Initial bump allocation
 - [x] Basic page allocation
-- [ ] Page-frame bitmap
-- [ ] Proper physical page allocator
-- [ ] Page freeing
-- [ ] Reserved-memory tracking
+- [x] Page-frame bitmap
+- [x] Proper physical page allocator
+- [x] Page freeing
+- [x] Reserved-memory tracking
 - [ ] Kernel memory protection
 
-Current memory boundary:
+Current memory layout:
 
 ```text
-Kernel load address : 0x10000
-Kernel end          : 0x1B034
-Aligned free start  : 0x1C000
+0x00009000  Video info from Stage 2
+0x0000A000  E820 memory map from Stage 2
+0x00010000  Kernel load address (.text, .rodata, .data, then .bss)
+0x00080000  Limit for kernel + .bss (checked by the linker)
+0x00090000  Kernel stack top (grows down)
+0x00100000  Placeholder heap (1 MiB)
 ```
 
 ---
 
 ## Milestone 7 — Kernel Heap
 
-- [ ] Heap initialization
+- [x] Heap initialization
 - [ ] Heap region management
 - [ ] Small allocations
 - [ ] Free blocks
@@ -248,22 +251,22 @@ Aligned free start  : 0x1C000
 
 ## Milestone 8 — Interrupt & Exception Foundation
 
-- [ ] IDT
-- [ ] Interrupt descriptors
-- [ ] CPU exception entry
-- [ ] General Protection Fault
-- [ ] Page Fault
-- [ ] Double Fault
-- [ ] Common interrupt handler
-- [ ] Interrupt controller setup
+- [x] IDT
+- [x] Interrupt descriptors
+- [x] CPU exception entry
+- [x] General Protection Fault
+- [x] Page Fault
+- [x] Double Fault
+- [x] Common interrupt handler
+- [x] Interrupt controller setup
 
 ---
 
 ## Milestone 9 — Timer
 
-- [ ] PIT initialization
-- [ ] Timer IRQ
-- [ ] Tick counter
+- [x] PIT initialization
+- [x] Timer IRQ
+- [x] Tick counter
 - [ ] Timekeeping
 - [ ] Timer abstraction
 
@@ -271,9 +274,9 @@ Aligned free start  : 0x1C000
 
 ## Milestone 10 — Keyboard Interrupts
 
-- [ ] Keyboard IRQ
-- [ ] Interrupt-driven keyboard driver
-- [ ] Input queue
+- [x] Keyboard IRQ
+- [x] Interrupt-driven keyboard driver
+- [x] Input queue
 - [ ] Key events
 - [ ] Replace polling-based application input
 
@@ -659,24 +662,20 @@ MyOS/
 
 # Current Status
 
-MyOS boots successfully in QEMU through the bootloader and into the 32-bit C kernel.
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (12 tests, all passing).
 
 The kernel now has:
 
-- Kernel initialization
-- Kernel status handling
-- Kernel panic foundation
-- BIOS E820 memory-map detection
-- Kernel-end linker boundary
-- Page-aligned kernel memory boundary
-- Initial bump allocator
-- Basic page allocation
+- Kernel-owned GDT and TSS
+- Serial logging (COM1) with `kprintf`
+- BIOS E820 memory map and a bitmap physical page allocator with freeing and reserved-memory tracking
+- A placeholder page-granular heap
+- IDT, CPU exception handling with a crash screen (registers and CR2), and panic reporting
+- PIC remapping, PIT timer at 100 Hz, interrupt-driven keyboard
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: Physical Memory Manager.**
-
-The next kernel task is to replace the initial bump allocator with a proper physical page-frame allocator that can track individual physical pages, reserve kernel/boot memory, and later support page freeing.
+**Current development target: paging (Milestone 12), then a real kernel heap.**
 
 ---
 
@@ -697,3 +696,11 @@ Build the OS with:
 ```powershell
 .\build.bat
 ```
+
+`build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
+
+```text
+TESTS DONE: 12 passed, 0 failed
+```
+
+The CMake build itself has no Windows-only steps; on Linux or macOS run the same `cmake` commands as `build.bat` with an `i686-elf` cross toolchain.

@@ -8,6 +8,13 @@ set(KERNEL_SOURCES
 ${MYOS_ROOT}/kernel/kernel.c
 ${MYOS_ROOT}/kernel/kernel_panic.c
 
+${MYOS_ROOT}/kernel/cpu/gdt.c
+${MYOS_ROOT}/kernel/cpu/gdt_flush.asm
+
+${MYOS_ROOT}/kernel/lib/string.c
+
+${MYOS_ROOT}/kernel/log/kprintf.c
+
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
@@ -84,6 +91,7 @@ target_compile_options(
         $<$<COMPILE_LANGUAGE:C>:-fno-stack-protector>
         $<$<COMPILE_LANGUAGE:C>:-fno-pie>
         $<$<COMPILE_LANGUAGE:C>:-fno-asynchronous-unwind-tables>
+        $<$<COMPILE_LANGUAGE:C>:${MYOS_C_FLAGS}>
 )
 
 # --------------------------------------------------
@@ -115,7 +123,14 @@ target_link_options(kernel.elf PRIVATE
     -nostartfiles
     -Wl,-m,elf_i386
     -T${MYOS_ROOT}/linker/linker.ld
+    # A kernel has no "executable stack" notion; silence the ld notes.
+    -Wl,-z,noexecstack
+    -Wl,--no-warn-rwx-segments
 )
+
+# libgcc provides helpers GCC may call for operations the CPU lacks
+# (e.g. 64-bit division). It has no OS dependencies.
+target_link_libraries(kernel.elf PRIVATE gcc)
 
 set(KERNEL_ELF ${MYOS_BUILD}/kernel.elf)
 
