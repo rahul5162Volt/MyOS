@@ -29,3 +29,7 @@
 | An editor change that would not fit is refused whole; it never drops text | Lines are fixed at 80 columns and the document at 25 lines. |
 | The clock is read from the CMOS chip each time and shown as stored, with no time zone; QEMU is started with `-rtc base=localtime` | Matches the PC's own clock; time zones need settings, and there is no disk to keep them. |
 | `time` returns seconds since 1970, unsigned, 0 if unreadable | A familiar format that lasts until 2106. |
+| Disks are polled in PIO mode with 28-bit LBA; the disk interrupt is off | Simplest thing that works in QEMU and on older PCs; DMA and interrupts can come if speed matters. |
+| Filesystems use `block_device_t`, never a disk driver | AHCI or USB can be added without touching them. |
+| The disk tests write only to a disk that starts with `MYOS SCRATCH DISK` | A test must never overwrite a real drive; without the scratch disk they are skipped. |
+| A disk write returns after the drive's cache is flushed | Power off right after a save must not lose it. |

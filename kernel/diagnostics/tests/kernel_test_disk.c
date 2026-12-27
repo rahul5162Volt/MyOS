@@ -1,0 +1,194 @@
+#include "kernel_test_disk.h"
+
+#include <stdint.h>
+
+#include "block.h"
+#include "heap.h"
+#include "kprintf.h"
+#include "lib/string.h"
+#include "memory/vm_layout.h"
+#include "sched/thread.h"
+
+#define TEST_SCRATCH_MARK "MYOS SCRATCH DISK"
+/* More than one ATA command can carry. tools/qemu-test.sh checks these. */
+#define TEST_LONG_LBA      256
+#define TEST_LONG_SECTORS  257
+#define TEST_WORDS         (BLOCK_SECTOR_SIZE / 4)
+#define TEST_THREADS       2
+#define TEST_THREAD_LBA    1024
+#define TEST_THREAD_ROUNDS 16
+/* Where stage 2 loads the kernel from: after the boot sector and stage 2. */
+#define TEST_KERNEL_LBA     5
+#define TEST_KERNEL_ADDRESS 0x10000
+
+static uint32_t test_sector[TEST_WORDS];
+
+static block_device_t* test_scratch_disk(void)
+{
+    static uint32_t first[TEST_WORDS];
+
+    for (uint32_t i = 0; i < block_device_count(); ++i)
+    {
+        block_device_t* device = block_get(i);
+
+        if (block_read(device, 0, 1, first) &&
+            memcmp(first, TEST_SCRATCH_MARK, sizeof(TEST_SCRATCH_MARK) - 1) == 0)
+        {
+            return device;
+        }
+    }
+
+    return 0;
+}
+
+static int test_fake_transfer(block_device_t* device, uint32_t lba, uint32_t count, void* buffer)
+{
+    (void)lba;
+    (void)count;
+    (void)buffer;
+
+    ++*(uint32_t*)device->driver_data;
+
+    return 1;
+}
+
+static int test_fake_write(block_device_t* device, uint32_t lba, uint32_t count, const void* buffer)
+{
+    return test_fake_transfer(device, lba, count, (void*)buffer);
+}
+
+int test_disk_block_bounds(void)
+{
+    uint32_t calls = 0;
+    block_device_t fake = {"fake", 100, test_fake_transfer, test_fake_write, &calls};
+
+    int accepted = block_read(&fake, 0, 100, test_sector) && block_write(&fake, 99, 1, test_sector);
+
+    int refused =
+        !block_read(&fake, 100, 1, test_sector) && !block_write(&fake, 99, 2, test_sector) &&
+        !block_read(&fake, 1, 0xFFFFFFFF, test_sector) && !block_read(0, 0, 1, test_sector);
+
+    return accepted && refused && calls == 2;
+}
+
+int test_disk_read(void)
+{
+    const uint8_t* bytes = (const uint8_t*)test_sector;
+    block_device_t* boot = block_get(0);
+    int scratch = test_scratch_disk() != 0;
+
+    if (boot == 0)
+    {
+        kprintf("no disk, read test skipped\n");
+        return 1;
+    }
+
+    if (!block_read(boot, 0, 1, test_sector) || bytes[510] != 0x55 || bytes[511] != 0xAA)
+    {
+        return 0;
+    }
+
+    /* Only in the test setup is the first disk known to be ours. */
+    return !scratch ||
+           (block_read(boot, TEST_KERNEL_LBA, 1, test_sector) &&
+            memcmp(test_sector, PHYS_TO_VIRT(TEST_KERNEL_ADDRESS), BLOCK_SECTOR_SIZE) == 0);
+}
+
+/* Each word tells which sector and position it belongs to. */
+static void test_fill(uint32_t* words, uint32_t lba, uint32_t count, uint32_t salt)
+{
+    for (uint32_t i = 0; i < count * TEST_WORDS; ++i)
+    {
+        words[i] = salt + lba + i / TEST_WORDS + (i % TEST_WORDS) * 0x10000;
+    }
+}
+
+static int test_round_trip(block_device_t* disk, uint32_t lba, uint32_t count, uint32_t salt)
+{
+    uint32_t size = count * BLOCK_SECTOR_SIZE;
+    uint32_t* written = kmalloc(size);
+    uint32_t* read = kmalloc(size);
+    int ok = written != 0 && read != 0;
+
+    if (ok)
+    {
+        test_fill(written, lba, count, salt);
+        memset(read, 0, size);
+        ok = block_write(disk, lba, count, written) && block_read(disk, lba, count, read) &&
+             memcmp(written, read, size) == 0;
+    }
+
+    kfree(written);
+    kfree(read);
+
+    return ok;
+}
+
+int test_disk_write(void)
+{
+    block_device_t* disk = test_scratch_disk();
+
+    if (disk == 0)
+    {
+        kprintf("no scratch disk, write test skipped\n");
+        return 1;
+    }
+
+    return test_round_trip(disk, TEST_LONG_LBA, TEST_LONG_SECTORS, 0) &&
+           test_round_trip(disk, disk->sector_count - 1, 1, 0) &&
+           !block_write(disk, disk->sector_count, 1, test_sector);
+}
+
+typedef struct
+{
+    block_device_t* disk;
+    uint32_t number;
+    int ok;
+} test_worker_t;
+
+static void test_worker(void* argument)
+{
+    test_worker_t* worker = argument;
+    uint32_t lba = TEST_THREAD_LBA + worker->number * TEST_THREAD_ROUNDS * 4;
+
+    worker->ok = 1;
+
+    for (uint32_t i = 0; worker->ok && i < TEST_THREAD_ROUNDS; ++i)
+    {
+        worker->ok = test_round_trip(worker->disk, lba + i * 4, 4, (worker->number + 1) << 24);
+    }
+}
+
+int test_disk_threads(void)
+{
+    block_device_t* disk = test_scratch_disk();
+    test_worker_t workers[TEST_THREADS];
+    thread_t* threads[TEST_THREADS];
+    int ok = 1;
+
+    if (disk == 0)
+    {
+        kprintf("no scratch disk, thread test skipped\n");
+        return 1;
+    }
+
+    for (uint32_t i = 0; i < TEST_THREADS; ++i)
+    {
+        workers[i] = (test_worker_t){disk, i, 0};
+        threads[i] = thread_create("disk", test_worker, &workers[i]);
+    }
+
+    for (uint32_t i = 0; i < TEST_THREADS; ++i)
+    {
+        if (threads[i] == 0)
+        {
+            ok = 0;
+            continue;
+        }
+
+        thread_join(threads[i]);
+        ok = ok && workers[i].ok;
+    }
+
+    return ok;
+}

@@ -39,6 +39,7 @@ echo.
 
 qemu-system-i386 ^
     -drive format=raw,file=build-cmake\os.bin ^
+    -drive format=raw,file=build-cmake\scratch.img ^
     -serial stdio ^
     -rtc base=localtime ^
     -d int,cpu_reset,guest_errors,in_asm ^

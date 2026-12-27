@@ -68,6 +68,10 @@ typedef struct
     int clock_decode;
     int clock_ticks;
     int clock_time_call;
+    int disk_block_bounds;
+    int disk_read;
+    int disk_write;
+    int disk_threads;
 } kernel_test_results_t;
 
 #endif

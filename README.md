@@ -47,6 +47,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] User/kernel isolation
 - [x] Locks, keyboard input for programs, shared console
 - [x] Wall clock (RTC) and `time` system call
+- [x] ATA disk driver (PIO) and block device layer
 
 ---
 
@@ -351,7 +352,7 @@ OS / Applications
 - [ ] Memory syscalls
 - [x] Console syscalls
 - [x] Input syscalls
-- [ ] Time syscalls
+- [x] Time syscalls
 - [ ] File syscalls
 
 Architecture:
@@ -462,12 +463,12 @@ UI and application functionality remains available as the OS test environment, b
 
 ## Milestone 22 — Disk Driver
 
-- [ ] Disk abstraction
-- [ ] ATA / IDE or AHCI
-- [ ] Sector read
-- [ ] Sector write
-- [ ] Disk identification
-- [ ] Block device layer
+- [x] Disk abstraction
+- [x] ATA / IDE or AHCI
+- [x] Sector read
+- [x] Sector write
+- [x] Disk identification
+- [x] Block device layer
 
 ## Milestone 23 — Filesystem
 
@@ -647,7 +648,7 @@ After the 32-bit architecture is mature:
 MyOS/
 ├── boot/          bootloader
 ├── kernel/        cpu, interrupts, memory, scheduler, processes, system calls, diagnostics
-├── drivers/       input, serial, video
+├── drivers/       disk, input, rtc, serial, video
 ├── gui/           drawing, text, fonts
 ├── os/            boot splash, home screen
 ├── apps/          calculator, editor
@@ -663,7 +664,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (62 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (69 tests, all passing).
 
 The kernel now has:
 
@@ -679,11 +680,12 @@ The kernel now has:
 - Wait queues, mutexes and semaphores that block threads instead of spinning
 - A console that programs share without mixing lines, on screen and serial
 - A system clock (uptime) and `timer_sleep_ms`
+- A real-time clock, and ATA disks read and written in PIO mode through a block device layer
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: v0.3, synchronisation and input (see [ROADMAP.md](ROADMAP.md)).**
+**Current development target: v0.4, disk, files and loading programs (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 
@@ -708,12 +710,12 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 62 passed, 0 failed
+TESTS DONE: 69 passed, 0 failed
 ```
 
 ## Automated tests
 
-Every pull request and every push to `main` runs the **QEMU tests** GitHub Actions workflow (`.github/workflows/qemu-tests.yml`, check name `qemu-tests`). It builds MyOS on Linux, boots it headless in QEMU with 128 MB, 16 MB and 3 GB of RAM, and passes only if the serial log reports `TESTS DONE: N passed, 0 failed` with no panic or CPU exception.
+Every pull request and every push to `main` runs the **QEMU tests** GitHub Actions workflow (`.github/workflows/qemu-tests.yml`, check name `qemu-tests`). It builds MyOS on Linux, boots it headless in QEMU, with a scratch disk as the second drive, with 128 MB, 16 MB and 3 GB of RAM, and passes only if the serial log reports `TESTS DONE: N passed, 0 failed` with no panic or CPU exception.
 
 Run the same check locally (Linux, macOS or WSL):
 
