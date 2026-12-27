@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Rasterize JetBrains Mono into ui/font/font_data.h (needs Pillow).
+"""Rasterize JetBrains Mono into gui/font/font_data.h (needs Pillow).
 
-    tools/gen_font.py JetBrainsMono-Medium.ttf > ui/font/font_data.h
+    tools/gen_font.py JetBrainsMono-Medium.ttf > gui/font/font_data.h
 
 Font: JetBrains Mono 2.304, SIL Open Font License 1.1
-(ui/font/license/JetBrainsMono-OFL.txt).
+(gui/font/license/JetBrainsMono-OFL.txt).
 """
 import sys
 

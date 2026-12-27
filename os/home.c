@@ -5,7 +5,7 @@
 #include "keyboard.h"
 
 #include "calculator/calculator.h"
-#include "editor/editor.h"
+#include "editor/editor_app.h"
 #include "diagnostics/kernel_test.h"
 #include "process/process.h"
 #include "sched/thread.h"

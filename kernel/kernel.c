@@ -14,7 +14,7 @@
 #include "paging.h"
 #include "vm_layout.h"
 #include "heap.h"
-#include "home/home.h"
+#include "home.h"
 
 #include "framebuffer.h"
 #include "video_info.h"

@@ -44,56 +44,23 @@ set(MYOS_C_FLAGS
 # --------------------------------------------------
 
 include_directories(
-    ${MYOS_ROOT}/drivers
-    ${MYOS_ROOT}/drivers/vga
-    ${MYOS_ROOT}/drivers/keyboard
+    ${MYOS_ROOT}/drivers/input
     ${MYOS_ROOT}/drivers/serial
+    ${MYOS_ROOT}/drivers/video
 
     ${MYOS_ROOT}/kernel
+    ${MYOS_ROOT}/kernel/cpu
     ${MYOS_ROOT}/kernel/memory
     ${MYOS_ROOT}/kernel/memory/heap
     ${MYOS_ROOT}/kernel/lib
     ${MYOS_ROOT}/kernel/log
 
-    ${MYOS_ROOT}/hardware/io
-    ${MYOS_ROOT}/hardware/video
-
-    ${MYOS_ROOT}/graphics
-
-    ${MYOS_ROOT}/filesystem
-    ${MYOS_ROOT}/filesystem/core
-
-    ${MYOS_ROOT}/editor
-    ${MYOS_ROOT}/editor/core
-    ${MYOS_ROOT}/editor/document
-    ${MYOS_ROOT}/editor/clipboard
-    ${MYOS_ROOT}/editor/cursor
-    ${MYOS_ROOT}/editor/edit
-    ${MYOS_ROOT}/editor/input
-    ${MYOS_ROOT}/editor/lines
-    ${MYOS_ROOT}/editor/navigation
-    ${MYOS_ROOT}/editor/render
-    ${MYOS_ROOT}/editor/selection
-    ${MYOS_ROOT}/editor/text
-    ${MYOS_ROOT}/editor/undo
-
-    ${MYOS_ROOT}/ui
-    ${MYOS_ROOT}/ui/core
-    ${MYOS_ROOT}/ui/screen
-    ${MYOS_ROOT}/ui/window
-    ${MYOS_ROOT}/ui/layout
-    ${MYOS_ROOT}/ui/text
-    ${MYOS_ROOT}/ui/render
-    ${MYOS_ROOT}/ui/font
-
-    ${MYOS_ROOT}/tests/integration/ui
+    ${MYOS_ROOT}/gui
+    ${MYOS_ROOT}/gui/font
 
     ${MYOS_ROOT}/os
-    ${MYOS_ROOT}/os/startup
-    ${MYOS_ROOT}/os/main
-    ${MYOS_ROOT}/os/applications
-    
     ${MYOS_ROOT}/apps
+    ${MYOS_ROOT}/apps/editor
 )
 
 # --------------------------------------------------
@@ -101,10 +68,7 @@ include_directories(
 # --------------------------------------------------
 
 include(${MYOS_ROOT}/cmake/drivers.cmake)
-include(${MYOS_ROOT}/cmake/filesystem.cmake)
-include(${MYOS_ROOT}/cmake/editor.cmake)
-include(${MYOS_ROOT}/cmake/ui.cmake)
-include(${MYOS_ROOT}/cmake/ui_tests.cmake)
+include(${MYOS_ROOT}/cmake/gui.cmake)
 include(${MYOS_ROOT}/cmake/os.cmake)
 include(${MYOS_ROOT}/cmake/kernel.cmake)
 include(${MYOS_ROOT}/cmake/boot.cmake)
