@@ -14,8 +14,8 @@
 
 typedef struct heap_block
 {
-    uint32_t magic;            /* HEAP_MAGIC_USED or HEAP_MAGIC_FREE */
-    uint32_t size;             /* payload bytes after this header    */
+    uint32_t magic; /* HEAP_MAGIC_USED or HEAP_MAGIC_FREE */
+    uint32_t size;  /* payload bytes after this header    */
     struct heap_block* previous;
     struct heap_block* next;
 } heap_block_t;
@@ -24,8 +24,8 @@ _Static_assert(sizeof(heap_block_t) == HEAP_ALIGNMENT,
                "heap header must keep payloads 16-byte aligned");
 
 static uint32_t heap_start;
-static uint32_t heap_end;        /* end of mapped memory */
-static uint32_t heap_limit_end;  /* heap may not grow past this */
+static uint32_t heap_end;       /* end of mapped memory */
+static uint32_t heap_limit_end; /* heap may not grow past this */
 
 static heap_block_t* heap_first;
 static heap_block_t* heap_last;
@@ -57,22 +57,18 @@ static uint32_t heap_block_end(heap_block_t* block)
 static int heap_grow(uint32_t bytes)
 {
     uint32_t new_end =
-        (heap_end + bytes + MEMORY_PAGE_SIZE - 1) &
-        ~(uint32_t)(MEMORY_PAGE_SIZE - 1);
+        (heap_end + bytes + MEMORY_PAGE_SIZE - 1) & ~(uint32_t)(MEMORY_PAGE_SIZE - 1);
 
     if (new_end < heap_end || new_end > heap_limit_end)
     {
         return 0;
     }
 
-    for (uint32_t address = heap_end; address < new_end;
-         address += MEMORY_PAGE_SIZE)
+    for (uint32_t address = heap_end; address < new_end; address += MEMORY_PAGE_SIZE)
     {
         void* page = memory_allocate_page();
 
-        if (page == 0 ||
-            !paging_map_page(address, (uint32_t)(uintptr_t)page,
-                             PAGE_WRITABLE))
+        if (page == 0 || !paging_map_page(address, (uint32_t)(uintptr_t)page, PAGE_WRITABLE))
         {
             /* Give back what this call mapped. */
             if (page != 0)
@@ -80,8 +76,7 @@ static int heap_grow(uint32_t bytes)
                 memory_free_page(page);
             }
 
-            for (uint32_t undo = heap_end; undo < address;
-                 undo += MEMORY_PAGE_SIZE)
+            for (uint32_t undo = heap_end; undo < address; undo += MEMORY_PAGE_SIZE)
             {
                 uint32_t physical;
 
@@ -179,8 +174,7 @@ static void heap_merge_with_next(heap_block_t* block)
 
 int heap_initialize(uint32_t start, uint32_t limit)
 {
-    if ((start % MEMORY_PAGE_SIZE) != 0 || limit < MEMORY_PAGE_SIZE ||
-        start + limit < start)
+    if ((start % MEMORY_PAGE_SIZE) != 0 || limit < MEMORY_PAGE_SIZE || start + limit < start)
     {
         return 0;
     }
@@ -249,8 +243,7 @@ static heap_block_t* heap_validate_pointer(void* pointer, const char* caller)
 {
     uint32_t address = (uint32_t)(uintptr_t)pointer;
 
-    if (address < heap_start + sizeof(heap_block_t) ||
-        address >= heap_end ||
+    if (address < heap_start + sizeof(heap_block_t) || address >= heap_end ||
         (address % HEAP_ALIGNMENT) != 0)
     {
         (void)caller;
@@ -317,8 +310,8 @@ static void* heap_realloc_unlocked(void* pointer, size_t size)
         /* The split-off tail may now touch a free neighbour. */
         heap_block_t* tail = block->next;
 
-        if (tail != 0 && tail->magic == HEAP_MAGIC_FREE &&
-            tail->next != 0 && tail->next->magic == HEAP_MAGIC_FREE)
+        if (tail != 0 && tail->magic == HEAP_MAGIC_FREE && tail->next != 0 &&
+            tail->next->magic == HEAP_MAGIC_FREE)
         {
             heap_merge_with_next(tail);
         }
@@ -360,30 +353,27 @@ static int heap_check_unlocked(void)
     {
         if ((uint32_t)(uintptr_t)block != expected_address)
         {
-            return 0;   /* gap or overlap between blocks */
+            return 0; /* gap or overlap between blocks */
         }
 
         if (block->magic != HEAP_MAGIC_USED && block->magic != HEAP_MAGIC_FREE)
         {
-            return 0;   /* corrupted header */
+            return 0; /* corrupted header */
         }
 
         if (block->previous != previous)
         {
-            return 0;   /* broken back link */
+            return 0; /* broken back link */
         }
 
-        if ((block->size % HEAP_ALIGNMENT) != 0 ||
-            heap_block_end(block) > heap_end)
+        if ((block->size % HEAP_ALIGNMENT) != 0 || heap_block_end(block) > heap_end)
         {
-            return 0;   /* bad size */
+            return 0; /* bad size */
         }
 
-        if (previous != 0 &&
-            previous->magic == HEAP_MAGIC_FREE &&
-            block->magic == HEAP_MAGIC_FREE)
+        if (previous != 0 && previous->magic == HEAP_MAGIC_FREE && block->magic == HEAP_MAGIC_FREE)
         {
-            return 0;   /* two adjacent free blocks: missed merge */
+            return 0; /* two adjacent free blocks: missed merge */
         }
 
         expected_address = heap_block_end(block);

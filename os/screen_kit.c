@@ -53,8 +53,8 @@ void kit_line_pad(kit_line_t* line, uint32_t column)
     line->text[line->length] = '\0';
 }
 
-void kit_text(uint16_t x, uint16_t y, uint16_t width, const char* text,
-              uint32_t color, uint32_t background, uint8_t scale)
+void kit_text(uint16_t x, uint16_t y, uint16_t width, const char* text, uint32_t color,
+              uint32_t background, uint8_t scale)
 {
     framebuffer_fill_rect(x, y, width, (uint16_t)(16 * scale), background);
     font_draw_string_scaled(x, y, text, color, scale);
@@ -74,8 +74,7 @@ void kit_draw_uptime(void)
     kit_line_text(&line, seconds % 60 < 10 ? ":0" : ":");
     kit_line_number(&line, seconds % 60);
 
-    kit_text(KIT_SCREEN_WIDTH - 224, 8, 208, line.text,
-             KIT_DIM, KIT_BAR, 2);
+    kit_text(KIT_SCREEN_WIDTH - 224, 8, 208, line.text, KIT_DIM, KIT_BAR, 2);
 }
 
 void kit_frame(const char* title, const char* keys)
@@ -86,16 +85,15 @@ void kit_frame(const char* title, const char* keys)
     font_draw_string_scaled(24, 8, title, KIT_TEXT, 2);
     kit_draw_uptime();
 
-    framebuffer_fill_rect(0, KIT_SCREEN_HEIGHT - KIT_BAR_HEIGHT,
-                          KIT_SCREEN_WIDTH, KIT_BAR_HEIGHT, KIT_BAR);
+    framebuffer_fill_rect(0, KIT_SCREEN_HEIGHT - KIT_BAR_HEIGHT, KIT_SCREEN_WIDTH, KIT_BAR_HEIGHT,
+                          KIT_BAR);
     font_draw_string_scaled(24, KIT_SCREEN_HEIGHT - 40, keys, KIT_DIM, 2);
 }
 
 unsigned char kit_wait_key(void)
 {
     /* The first tick of the next second, when the clock changes. */
-    uint64_t next_second =
-        (timer_uptime_ms() / 1000 + 1) * (uint64_t)TIMER_HZ;
+    uint64_t next_second = (timer_uptime_ms() / 1000 + 1) * (uint64_t)TIMER_HZ;
 
     key_event_t event;
 

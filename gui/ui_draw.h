@@ -5,11 +5,6 @@
 
 void ui_draw_init(void);
 
-void ui_draw_cell(
-    unsigned int row,
-    unsigned int column,
-    char character,
-    ui_color_t color
-);
+void ui_draw_cell(unsigned int row, unsigned int column, char character, ui_color_t color);
 
 #endif

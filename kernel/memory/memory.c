@@ -7,12 +7,12 @@ extern unsigned char kernel_end;
 
 #define MEMORY_REGION_USABLE 1
 
-#define MEMORY_LOW_END        0x00100000ULL
-#define MEMORY_4GIB           0x100000000ULL
+#define MEMORY_LOW_END 0x00100000ULL
+#define MEMORY_4GIB    0x100000000ULL
 
 /* Kernel stack: top 0x90000, one guard page reserved below it. */
-#define MEMORY_STACK_BASE     0x0008F000
-#define MEMORY_STACK_SIZE     0x00002000
+#define MEMORY_STACK_BASE 0x0008F000
+#define MEMORY_STACK_SIZE 0x00002000
 
 /* Page bitmaps go in usable RAM above 1 MiB (and below 768 MiB). */
 #define MEMORY_BITMAP_MIN_ADDRESS MEMORY_LOW_END
@@ -23,8 +23,7 @@ static uint32_t memory_bitmap_size;
 
 static uint64_t memory_align_up(uint64_t address)
 {
-    return (address + MEMORY_PAGE_SIZE - 1) &
-           ~(uint64_t)(MEMORY_PAGE_SIZE - 1);
+    return (address + MEMORY_PAGE_SIZE - 1) & ~(uint64_t)(MEMORY_PAGE_SIZE - 1);
 }
 
 static uint64_t memory_region_end(const memory_region_t* region)
@@ -44,11 +43,8 @@ static uint64_t memory_region_end(const memory_region_t* region)
  * Finds page-aligned room for `size` bytes inside a usable region, at
  * or above MEMORY_BITMAP_MIN_ADDRESS. Returns 0 if there is none.
  */
-static uint64_t memory_find_storage(
-    const memory_region_t* regions,
-    uint32_t region_count,
-    uint32_t size
-)
+static uint64_t memory_find_storage(const memory_region_t* regions, uint32_t region_count,
+                                    uint32_t size)
 {
     for (uint32_t i = 0; i < region_count; ++i)
     {
@@ -84,10 +80,7 @@ static uint64_t memory_find_storage(
     return 0;
 }
 
-int memory_initialize(
-    const memory_region_t* regions,
-    uint32_t region_count
-)
+int memory_initialize(const memory_region_t* regions, uint32_t region_count)
 {
     if (regions == 0 || region_count == 0)
     {
@@ -101,8 +94,7 @@ int memory_initialize(
 
     for (uint32_t i = 0; i < region_count; ++i)
     {
-        if (regions[i].type == MEMORY_REGION_USABLE &&
-            regions[i].length != 0 &&
+        if (regions[i].type == MEMORY_REGION_USABLE && regions[i].length != 0 &&
             regions[i].base < MEMORY_4GIB)
         {
             uint64_t end = memory_region_end(&regions[i]);
@@ -114,13 +106,11 @@ int memory_initialize(
         }
     }
 
-    uint32_t page_count =
-        (uint32_t)(memory_align_up(memory_usable_end) / MEMORY_PAGE_SIZE);
+    uint32_t page_count = (uint32_t)(memory_align_up(memory_usable_end) / MEMORY_PAGE_SIZE);
 
     memory_bitmap_size = memory_bitmap_storage_size(page_count);
 
-    memory_bitmap_address =
-        memory_find_storage(regions, region_count, memory_bitmap_size);
+    memory_bitmap_address = memory_find_storage(regions, region_count, memory_bitmap_size);
 
     if (memory_bitmap_address == 0)
     {
@@ -128,10 +118,7 @@ int memory_initialize(
     }
 
     /* Every page starts used; nothing reserved yet. */
-    memory_bitmap_initialize(
-        PHYS_TO_VIRT(memory_bitmap_address),
-        page_count
-    );
+    memory_bitmap_initialize(PHYS_TO_VIRT(memory_bitmap_address), page_count);
 
     /*
      * Pass 1: free every usable region.
@@ -142,8 +129,7 @@ int memory_initialize(
      */
     for (uint32_t i = 0; i < region_count; ++i)
     {
-        if (regions[i].type == MEMORY_REGION_USABLE &&
-            regions[i].length != 0)
+        if (regions[i].type == MEMORY_REGION_USABLE && regions[i].length != 0)
         {
             memory_mark_region_free(regions[i].base, regions[i].length);
         }
@@ -151,8 +137,7 @@ int memory_initialize(
 
     for (uint32_t i = 0; i < region_count; ++i)
     {
-        if (regions[i].type != MEMORY_REGION_USABLE &&
-            regions[i].length != 0)
+        if (regions[i].type != MEMORY_REGION_USABLE && regions[i].length != 0)
         {
             memory_reserve_region(regions[i].base, regions[i].length);
         }

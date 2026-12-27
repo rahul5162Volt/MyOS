@@ -13,17 +13,13 @@ typedef struct
     unsigned int preferred_column;
 } EditorUndoSnapshot;
 
-static EditorUndoSnapshot
-editor_undo_history[EDITOR_UNDO_MAX];
+static EditorUndoSnapshot editor_undo_history[EDITOR_UNDO_MAX];
 
-static unsigned int
-editor_undo_count = 0;
+static unsigned int editor_undo_count = 0;
 
-static EditorUndoSnapshot
-editor_redo_history[EDITOR_REDO_MAX];
+static EditorUndoSnapshot editor_redo_history[EDITOR_REDO_MAX];
 
-static unsigned int
-editor_redo_count = 0;
+static unsigned int editor_redo_count = 0;
 
 void editor_undo_init(void)
 {
@@ -47,14 +43,12 @@ void editor_undo_save(void)
 
         while (row < EDITOR_UNDO_MAX)
         {
-            editor_undo_history[row - 1] =
-                editor_undo_history[row];
+            editor_undo_history[row - 1] = editor_undo_history[row];
 
             row++;
         }
 
-        editor_undo_count =
-            EDITOR_UNDO_MAX - 1;
+        editor_undo_count = EDITOR_UNDO_MAX - 1;
     }
 
     /*
@@ -64,28 +58,16 @@ void editor_undo_save(void)
 
     while (row < EDITOR_MAX_LINES)
     {
-        editor_undo_history[
-            editor_undo_count
-        ].lines[row] =
-            editor_lines[row];
+        editor_undo_history[editor_undo_count].lines[row] = editor_lines[row];
 
         row++;
     }
 
-    editor_undo_history[
-        editor_undo_count
-    ].cursor_row =
-        editor_cursor_row;
+    editor_undo_history[editor_undo_count].cursor_row = editor_cursor_row;
 
-    editor_undo_history[
-        editor_undo_count
-    ].cursor_column =
-        editor_cursor_column;
+    editor_undo_history[editor_undo_count].cursor_column = editor_cursor_column;
 
-    editor_undo_history[
-        editor_undo_count
-    ].preferred_column =
-        editor_preferred_column;
+    editor_undo_history[editor_undo_count].preferred_column = editor_preferred_column;
 
     editor_undo_count++;
 }
@@ -100,7 +82,9 @@ void editor_undo(void)
     unsigned int row;
 
     if (editor_undo_count == 0)
+    {
         return;
+    }
 
     /*
      * Save the current state into redo history.
@@ -111,42 +95,28 @@ void editor_undo(void)
 
         while (row < EDITOR_REDO_MAX)
         {
-            editor_redo_history[row - 1] =
-                editor_redo_history[row];
+            editor_redo_history[row - 1] = editor_redo_history[row];
 
             row++;
         }
 
-        editor_redo_count =
-            EDITOR_REDO_MAX - 1;
+        editor_redo_count = EDITOR_REDO_MAX - 1;
     }
 
     row = 0;
 
     while (row < EDITOR_MAX_LINES)
     {
-        editor_redo_history[
-            editor_redo_count
-        ].lines[row] =
-            editor_lines[row];
+        editor_redo_history[editor_redo_count].lines[row] = editor_lines[row];
 
         row++;
     }
 
-    editor_redo_history[
-        editor_redo_count
-    ].cursor_row =
-        editor_cursor_row;
+    editor_redo_history[editor_redo_count].cursor_row = editor_cursor_row;
 
-    editor_redo_history[
-        editor_redo_count
-    ].cursor_column =
-        editor_cursor_column;
+    editor_redo_history[editor_redo_count].cursor_column = editor_cursor_column;
 
-    editor_redo_history[
-        editor_redo_count
-    ].preferred_column =
-        editor_preferred_column;
+    editor_redo_history[editor_redo_count].preferred_column = editor_preferred_column;
 
     editor_redo_count++;
 
@@ -162,10 +132,7 @@ void editor_undo(void)
 
     while (row < EDITOR_MAX_LINES)
     {
-        editor_lines[row] =
-            editor_undo_history[
-                editor_undo_count
-            ].lines[row];
+        editor_lines[row] = editor_undo_history[editor_undo_count].lines[row];
 
         row++;
     }
@@ -173,20 +140,11 @@ void editor_undo(void)
     /*
      * Restore cursor state.
      */
-    editor_cursor_row =
-        editor_undo_history[
-            editor_undo_count
-        ].cursor_row;
+    editor_cursor_row = editor_undo_history[editor_undo_count].cursor_row;
 
-    editor_cursor_column =
-        editor_undo_history[
-            editor_undo_count
-        ].cursor_column;
+    editor_cursor_column = editor_undo_history[editor_undo_count].cursor_column;
 
-    editor_preferred_column =
-        editor_undo_history[
-            editor_undo_count
-        ].preferred_column;
+    editor_preferred_column = editor_undo_history[editor_undo_count].preferred_column;
 }
 
 unsigned int editor_undo_can_redo(void)
@@ -199,7 +157,9 @@ void editor_redo(void)
     unsigned int row;
 
     if (editor_redo_count == 0)
+    {
         return;
+    }
 
     /*
      * Save the current state into undo history.
@@ -210,42 +170,28 @@ void editor_redo(void)
 
         while (row < EDITOR_UNDO_MAX)
         {
-            editor_undo_history[row - 1] =
-                editor_undo_history[row];
+            editor_undo_history[row - 1] = editor_undo_history[row];
 
             row++;
         }
 
-        editor_undo_count =
-            EDITOR_UNDO_MAX - 1;
+        editor_undo_count = EDITOR_UNDO_MAX - 1;
     }
 
     row = 0;
 
     while (row < EDITOR_MAX_LINES)
     {
-        editor_undo_history[
-            editor_undo_count
-        ].lines[row] =
-            editor_lines[row];
+        editor_undo_history[editor_undo_count].lines[row] = editor_lines[row];
 
         row++;
     }
 
-    editor_undo_history[
-        editor_undo_count
-    ].cursor_row =
-        editor_cursor_row;
+    editor_undo_history[editor_undo_count].cursor_row = editor_cursor_row;
 
-    editor_undo_history[
-        editor_undo_count
-    ].cursor_column =
-        editor_cursor_column;
+    editor_undo_history[editor_undo_count].cursor_column = editor_cursor_column;
 
-    editor_undo_history[
-        editor_undo_count
-    ].preferred_column =
-        editor_preferred_column;
+    editor_undo_history[editor_undo_count].preferred_column = editor_preferred_column;
 
     editor_undo_count++;
 
@@ -261,10 +207,7 @@ void editor_redo(void)
 
     while (row < EDITOR_MAX_LINES)
     {
-        editor_lines[row] =
-            editor_redo_history[
-                editor_redo_count
-            ].lines[row];
+        editor_lines[row] = editor_redo_history[editor_redo_count].lines[row];
 
         row++;
     }
@@ -272,18 +215,9 @@ void editor_redo(void)
     /*
      * Restore cursor state.
      */
-    editor_cursor_row =
-        editor_redo_history[
-            editor_redo_count
-        ].cursor_row;
+    editor_cursor_row = editor_redo_history[editor_redo_count].cursor_row;
 
-    editor_cursor_column =
-        editor_redo_history[
-            editor_redo_count
-        ].cursor_column;
+    editor_cursor_column = editor_redo_history[editor_redo_count].cursor_column;
 
-    editor_preferred_column =
-        editor_redo_history[
-            editor_redo_count
-        ].preferred_column;
+    editor_preferred_column = editor_redo_history[editor_redo_count].preferred_column;
 }

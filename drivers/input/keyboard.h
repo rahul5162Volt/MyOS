@@ -3,7 +3,7 @@
 
 #include <stdint.h>
 
-#include "syscall/syscall_numbers.h"    /* KEY_* flags */
+#include "syscall/syscall_numbers.h" /* KEY_* flags */
 
 /*
  * The keyboard interrupt turns scancodes into key events and queues
@@ -13,9 +13,9 @@
 
 typedef struct
 {
-    uint8_t code;       /* set 1 scancode without the release bit */
-    uint8_t flags;      /* KEY_*: modifiers as they were at this key */
-    char ascii;         /* 0 if the key has no character */
+    uint8_t code;  /* set 1 scancode without the release bit */
+    uint8_t flags; /* KEY_*: modifiers as they were at this key */
+    char ascii;    /* 0 if the key has no character */
 } key_event_t;
 
 /* Sleeps until there is an event. */

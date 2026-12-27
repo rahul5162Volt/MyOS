@@ -181,35 +181,23 @@ int test_pmm_stress(void)
         }
     }
 
-    if (!pmm_test_pages_are_aligned(
-            pages,
-            TEST_PAGE_COUNT))
+    if (!pmm_test_pages_are_aligned(pages, TEST_PAGE_COUNT))
     {
-        pmm_test_free_pages(
-            pages,
-            TEST_PAGE_COUNT);
+        pmm_test_free_pages(pages, TEST_PAGE_COUNT);
 
         return 0;
     }
 
-    if (!pmm_test_pages_are_unavailable(
-            pages,
-            TEST_PAGE_COUNT))
+    if (!pmm_test_pages_are_unavailable(pages, TEST_PAGE_COUNT))
     {
-        pmm_test_free_pages(
-            pages,
-            TEST_PAGE_COUNT);
+        pmm_test_free_pages(pages, TEST_PAGE_COUNT);
 
         return 0;
     }
 
-    pmm_test_free_pages(
-        pages,
-        TEST_PAGE_COUNT);
+    pmm_test_free_pages(pages, TEST_PAGE_COUNT);
 
-    if (!pmm_test_pages_are_available(
-            pages,
-            TEST_PAGE_COUNT))
+    if (!pmm_test_pages_are_available(pages, TEST_PAGE_COUNT))
     {
         return 0;
     }

@@ -6,9 +6,6 @@
 
 uint16_t kernel_test_get_memory_map_count(void);
 
-void kernel_test_get_memory_region(
-    uint16_t index,
-    memory_region_t* region
-);
+void kernel_test_get_memory_region(uint16_t index, memory_region_t* region);
 
 #endif

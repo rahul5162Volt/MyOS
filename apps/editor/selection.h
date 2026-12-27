@@ -7,10 +7,7 @@ void editor_selection_clear(void);
 
 unsigned int editor_selection_is_active(void);
 
-int editor_selection_contains(
-    unsigned int row,
-    unsigned int column
-);
+int editor_selection_contains(unsigned int row, unsigned int column);
 
 void editor_selection_to_home(void);
 void editor_selection_to_end(void);

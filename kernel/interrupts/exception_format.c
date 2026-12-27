@@ -1,12 +1,8 @@
 #include "exception_format.h"
 
-static const char digits[] =
-    "0123456789ABCDEF";
+static const char digits[] = "0123456789ABCDEF";
 
-void exception_format_uint32_hex(
-    uint32_t value,
-    char* buffer
-)
+void exception_format_uint32_hex(uint32_t value, char* buffer)
 {
     int i;
 
@@ -15,8 +11,7 @@ void exception_format_uint32_hex(
 
     for (i = 0; i < 8; ++i)
     {
-        buffer[2 + i] =
-            digits[(value >> (28 - (i * 4))) & 0x0F];
+        buffer[2 + i] = digits[(value >> (28 - (i * 4))) & 0x0F];
     }
 
     buffer[10] = '\0';

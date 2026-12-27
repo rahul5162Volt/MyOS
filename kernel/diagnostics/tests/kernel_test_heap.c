@@ -12,8 +12,7 @@
 
 static int test_heap_aligned(void* pointer)
 {
-    return pointer != 0 &&
-           ((uintptr_t)pointer % HEAP_ALIGNMENT) == 0;
+    return pointer != 0 && ((uintptr_t)pointer % HEAP_ALIGNMENT) == 0;
 }
 
 static void test_heap_fill(void* pointer, uint32_t size, uint8_t seed)
@@ -61,7 +60,11 @@ int test_heap_allocation(void)
 
 int test_heap_multiple_allocation(void)
 {
-    enum { COUNT = 16, SIZE = 48 };
+    enum
+    {
+        COUNT = 16,
+        SIZE = 48
+    };
 
     void* pointers[COUNT];
     int passed = 1;
@@ -96,8 +99,11 @@ int test_heap_multiple_allocation(void)
 
 int test_heap_allocation_sizes(void)
 {
-    const uint32_t sizes[] = { 1, 15, 16, 17, 4095, 4096, 4097, 65536 };
-    enum { COUNT = sizeof(sizes) / sizeof(sizes[0]) };
+    const uint32_t sizes[] = {1, 15, 16, 17, 4095, 4096, 4097, 65536};
+    enum
+    {
+        COUNT = sizeof(sizes) / sizeof(sizes[0])
+    };
 
     void* pointers[COUNT];
     int passed = 1;
@@ -131,7 +137,7 @@ int test_heap_allocation_sizes(void)
 int test_heap_free_reuse(void)
 {
     void* first = kmalloc(256);
-    void* keep = kmalloc(64);       /* stops first from merging away */
+    void* keep = kmalloc(64); /* stops first from merging away */
 
     if (first == 0 || keep == 0)
     {
@@ -156,11 +162,14 @@ int test_heap_coalescing(void)
     void* a = kmalloc(1024);
     void* b = kmalloc(1024);
     void* c = kmalloc(1024);
-    void* guard = kmalloc(16);      /* keeps the merged block bounded */
+    void* guard = kmalloc(16); /* keeps the merged block bounded */
 
     if (a == 0 || b == 0 || c == 0 || guard == 0)
     {
-        kfree(a); kfree(b); kfree(c); kfree(guard);
+        kfree(a);
+        kfree(b);
+        kfree(c);
+        kfree(guard);
         return 0;
     }
 
@@ -234,10 +243,14 @@ int test_heap_realloc(void)
 
 int test_heap_stress(void)
 {
-    enum { SLOTS = 64, ROUNDS = 2000 };
+    enum
+    {
+        SLOTS = 64,
+        ROUNDS = 2000
+    };
 
-    void* pointers[SLOTS] = { 0 };
-    uint32_t sizes[SLOTS] = { 0 };
+    void* pointers[SLOTS] = {0};
+    uint32_t sizes[SLOTS] = {0};
     uint32_t state = 12345;
     int passed = 1;
 
@@ -301,8 +314,7 @@ int test_heap_stress(void)
     heap_get_stats(&stats);
 
     /* Everything this test took was given back. */
-    return passed && heap_check() &&
-           stats.used_blocks == before.used_blocks &&
+    return passed && heap_check() && stats.used_blocks == before.used_blocks &&
            stats.used_bytes == before.used_bytes;
 }
 
@@ -318,7 +330,5 @@ int test_heap_out_of_memory(void)
     heap_stats_t after;
     heap_get_stats(&after);
 
-    return too_big == 0 && zero == 0 &&
-           after.heap_size == before.heap_size &&
-           heap_check();
+    return too_big == 0 && zero == 0 && after.heap_size == before.heap_size && heap_check();
 }

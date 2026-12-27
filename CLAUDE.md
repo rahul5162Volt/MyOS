@@ -7,3 +7,4 @@
 - Never build or test inside the user's `C:\MyOS` checkout; use a temporary git worktree.
 - Stay 32-bit (i686) and keep our own bootloader.
 - GCC 15 i686-elf makes `uint32_t` `unsigned long`: cast to `unsigned` for `kprintf`.
+- Follow `STYLE.md`; run `clang-format -i` on the C files you change.

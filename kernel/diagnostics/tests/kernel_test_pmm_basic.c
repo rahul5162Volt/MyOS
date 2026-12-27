@@ -22,9 +22,7 @@ int test_page_allocation(void)
         return 0;
     }
 
-    if (!pmm_test_pages_are_aligned(
-            (void*[]){ page1, page2 },
-            2))
+    if (!pmm_test_pages_are_aligned((void*[]){page1, page2}, 2))
     {
         memory_free_page(page1);
         memory_free_page(page2);
@@ -57,17 +55,14 @@ int test_page_allocation(void)
 
 int test_reserved_memory(void)
 {
-    void* reserved_pages[] =
-    {
-        (void*)0x8F000,     /* kernel stack guard          */
-        (void*)0x90000,     /* kernel stack                */
-        (void*)0x00010000,  /* kernel image                */
-        (void*)0x000F0000   /* BIOS ROM area below 1 MiB   */
+    void* reserved_pages[] = {
+        (void*)0x8F000,    /* kernel stack guard          */
+        (void*)0x90000,    /* kernel stack                */
+        (void*)0x00010000, /* kernel image                */
+        (void*)0x000F0000  /* BIOS ROM area below 1 MiB   */
     };
 
-    if (!pmm_test_pages_are_unavailable(
-            reserved_pages,
-            4))
+    if (!pmm_test_pages_are_unavailable(reserved_pages, 4))
     {
         return 0;
     }
@@ -152,13 +147,13 @@ int test_invalid_page_free(void)
     memory_free_page(page);
 
     /*
-    * Freeing the same page again must be harmless.
-    */
+     * Freeing the same page again must be harmless.
+     */
     memory_free_page(page);
 
     /*
-    * The page must still be available exactly once.
-    */
+     * The page must still be available exactly once.
+     */
     if (!memory_is_page_available(page))
     {
         return 0;

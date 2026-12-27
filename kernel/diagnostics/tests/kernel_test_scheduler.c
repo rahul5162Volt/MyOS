@@ -17,8 +17,7 @@ int test_timer_uptime(void)
         cpu_halt();
     }
 
-    return timer_ticks() >= start + 3 &&
-           timer_uptime_ms() == timer_ticks() * TIMER_MS_PER_TICK;
+    return timer_ticks() >= start + 3 && timer_uptime_ms() == timer_ticks() * TIMER_MS_PER_TICK;
 }
 
 int test_timer_sleep(void)
@@ -78,10 +77,10 @@ static void test_thread_spin(void* argument)
 
 int test_thread_preemption(void)
 {
-    uint64_t until = timer_ticks() + 20;     /* 200 ms */
+    uint64_t until = timer_ticks() + 20; /* 200 ms */
 
-    test_spinner_t a = { 0, until };
-    test_spinner_t b = { 0, until };
+    test_spinner_t a = {0, until};
+    test_spinner_t b = {0, until};
 
     thread_t* first = thread_create("spin-a", test_thread_spin, &a);
     thread_t* second = thread_create("spin-b", test_thread_spin, &b);
@@ -92,7 +91,6 @@ int test_thread_preemption(void)
         thread_join(second);
         return 0;
     }
-
 
     thread_join(first);
     thread_join(second);
@@ -128,12 +126,7 @@ static void test_thread_sleeper(void* argument)
 
 int test_thread_sleep_order(void)
 {
-    test_sleeper_t sleepers[3] =
-    {
-        { 90, 1 },
-        { 30, 2 },
-        { 60, 3 }
-    };
+    test_sleeper_t sleepers[3] = {{90, 1}, {30, 2}, {60, 3}};
 
     thread_t* threads[3];
 
@@ -161,9 +154,7 @@ int test_thread_sleep_order(void)
         thread_join(threads[i]);
     }
 
-    return test_wake_count == 3 &&
-           test_wake_order[0] == 2 &&
-           test_wake_order[1] == 3 &&
+    return test_wake_count == 3 && test_wake_order[0] == 2 && test_wake_order[1] == 3 &&
            test_wake_order[2] == 1;
 }
 
@@ -190,7 +181,10 @@ static void test_thread_increment(void* argument)
 
 int test_thread_many(void)
 {
-    enum { COUNT = 32 };
+    enum
+    {
+        COUNT = 32
+    };
 
     thread_t* threads[COUNT];
     heap_stats_t before;
@@ -219,8 +213,6 @@ int test_thread_many(void)
     heap_get_stats(&after);
 
     /* Every stack and thread record was freed again. */
-    return created == COUNT &&
-           test_shared_counter == COUNT * 1000 &&
-           after.used_bytes == before.used_bytes &&
-           heap_check();
+    return created == COUNT && test_shared_counter == COUNT * 1000 &&
+           after.used_bytes == before.used_bytes && heap_check();
 }

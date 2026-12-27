@@ -15,14 +15,11 @@ typedef struct
     unsigned char hard_break;
 } EditorClipboardLine;
 
-static EditorClipboardLine
-    editor_clipboard_lines[EDITOR_CLIPBOARD_MAX_LINES];
+static EditorClipboardLine editor_clipboard_lines[EDITOR_CLIPBOARD_MAX_LINES];
 
-static unsigned int
-    editor_clipboard_line_count = 0;
+static unsigned int editor_clipboard_line_count = 0;
 
-static unsigned int
-    editor_clipboard_active = 0;
+static unsigned int editor_clipboard_active = 0;
 
 void editor_clipboard_clear(void)
 {
@@ -67,10 +64,14 @@ void editor_clipboard_copy_selection(void)
     unsigned int column;
 
     if (!editor_selection_is_active())
+    {
         return;
+    }
 
     if (!editor_selection_has_anchor())
+    {
         return;
+    }
 
     start_row = editor_selection_anchor_row;
     start_column = editor_selection_anchor_column;
@@ -81,9 +82,7 @@ void editor_clipboard_copy_selection(void)
     /*
      * Normalize selection direction.
      */
-    if (start_row > end_row ||
-        (start_row == end_row &&
-         start_column > end_column))
+    if (start_row > end_row || (start_row == end_row && start_column > end_column))
     {
         unsigned int temp;
 
@@ -99,8 +98,7 @@ void editor_clipboard_copy_selection(void)
     /*
      * Empty selection.
      */
-    if (start_row == end_row &&
-        start_column == end_column)
+    if (start_row == end_row && start_column == end_column)
     {
         return;
     }
@@ -112,8 +110,7 @@ void editor_clipboard_copy_selection(void)
      */
     if (start_row == end_row)
     {
-        EditorLine *line =
-            &editor_lines[start_row];
+        EditorLine* line = &editor_lines[start_row];
 
         editor_clipboard_line_count = 1;
 
@@ -121,16 +118,12 @@ void editor_clipboard_copy_selection(void)
 
         while (column < end_column)
         {
-            editor_clipboard_lines[0].text[
-                column - start_column
-            ] =
-                line->text[column];
+            editor_clipboard_lines[0].text[column - start_column] = line->text[column];
 
             column++;
         }
 
-        editor_clipboard_lines[0].length =
-            end_column - start_column;
+        editor_clipboard_lines[0].length = end_column - start_column;
 
         editor_clipboard_lines[0].hard_break = 0;
 
@@ -143,8 +136,7 @@ void editor_clipboard_copy_selection(void)
      * First selected line.
      */
     {
-        EditorLine *line =
-            &editor_lines[start_row];
+        EditorLine* line = &editor_lines[start_row];
 
         unsigned int clipboard_column = 0;
 
@@ -152,17 +144,13 @@ void editor_clipboard_copy_selection(void)
 
         while (column < line->length)
         {
-            editor_clipboard_lines[0].text[
-                clipboard_column
-            ] =
-                line->text[column];
+            editor_clipboard_lines[0].text[clipboard_column] = line->text[column];
 
             clipboard_column++;
             column++;
         }
 
-        editor_clipboard_lines[0].length =
-            clipboard_column;
+        editor_clipboard_lines[0].length = clipboard_column;
 
         editor_clipboard_lines[0].hard_break = 1;
     }
@@ -172,35 +160,24 @@ void editor_clipboard_copy_selection(void)
      */
     row = start_row + 1;
 
-    while (row < end_row &&
-           row - start_row < EDITOR_CLIPBOARD_MAX_LINES)
+    while (row < end_row && row - start_row < EDITOR_CLIPBOARD_MAX_LINES)
     {
-        EditorLine *line =
-            &editor_lines[row];
+        EditorLine* line = &editor_lines[row];
 
-        unsigned int clipboard_row =
-            row - start_row;
+        unsigned int clipboard_row = row - start_row;
 
         column = 0;
 
         while (column < line->length)
         {
-            editor_clipboard_lines[
-                clipboard_row
-            ].text[column] =
-                line->text[column];
+            editor_clipboard_lines[clipboard_row].text[column] = line->text[column];
 
             column++;
         }
 
-        editor_clipboard_lines[
-            clipboard_row
-        ].length =
-            line->length;
+        editor_clipboard_lines[clipboard_row].length = line->length;
 
-        editor_clipboard_lines[
-            clipboard_row
-        ].hard_break = 1;
+        editor_clipboard_lines[clipboard_row].hard_break = 1;
 
         row++;
     }
@@ -210,11 +187,9 @@ void editor_clipboard_copy_selection(void)
      */
     if (end_row - start_row < EDITOR_CLIPBOARD_MAX_LINES)
     {
-        EditorLine *line =
-            &editor_lines[end_row];
+        EditorLine* line = &editor_lines[end_row];
 
-        unsigned int clipboard_row =
-            end_row - start_row;
+        unsigned int clipboard_row = end_row - start_row;
 
         unsigned int clipboard_column = 0;
 
@@ -222,26 +197,17 @@ void editor_clipboard_copy_selection(void)
 
         while (column < end_column)
         {
-            editor_clipboard_lines[
-                clipboard_row
-            ].text[clipboard_column] =
-                line->text[column];
+            editor_clipboard_lines[clipboard_row].text[clipboard_column] = line->text[column];
 
             clipboard_column++;
             column++;
         }
 
-        editor_clipboard_lines[
-            clipboard_row
-        ].length =
-            clipboard_column;
+        editor_clipboard_lines[clipboard_row].length = clipboard_column;
 
-        editor_clipboard_lines[
-            clipboard_row
-        ].hard_break = 0;
+        editor_clipboard_lines[clipboard_row].hard_break = 0;
 
-        editor_clipboard_line_count =
-            clipboard_row + 1;
+        editor_clipboard_line_count = clipboard_row + 1;
     }
 
     editor_clipboard_active = 1;
@@ -253,26 +219,30 @@ void editor_clipboard_paste(void)
     unsigned int column;
     unsigned int required_lines;
     unsigned int required_columns;
-    EditorLine *current_line;
+    EditorLine* current_line;
 
     if (!editor_clipboard_active)
+    {
         return;
+    }
 
     if (editor_clipboard_line_count == 0)
+    {
         return;
+    }
 
     if (editor_cursor_row >= EDITOR_MAX_LINES)
+    {
         return;
+    }
 
     /*
      * Make sure the paste will fit before modifying
      * the document.
      */
-    required_lines =
-        editor_clipboard_line_count - 1;
+    required_lines = editor_clipboard_line_count - 1;
 
-    if (editor_cursor_row + required_lines >=
-        EDITOR_MAX_LINES)
+    if (editor_cursor_row + required_lines >= EDITOR_MAX_LINES)
     {
         return;
     }
@@ -284,13 +254,10 @@ void editor_clipboard_paste(void)
      * The existing text after the cursor will be
      * preserved by editor_insert_newline().
      */
-    current_line =
-        &editor_lines[editor_cursor_row];
+    current_line = &editor_lines[editor_cursor_row];
 
     required_columns =
-        current_line->length -
-        editor_cursor_column +
-        editor_clipboard_lines[0].length;
+        current_line->length - editor_cursor_column + editor_clipboard_lines[0].length;
 
     if (required_columns > EDITOR_MAX_COLUMNS)
     {
@@ -302,12 +269,9 @@ void editor_clipboard_paste(void)
      */
     column = 0;
 
-    while (column <
-           editor_clipboard_lines[0].length)
+    while (column < editor_clipboard_lines[0].length)
     {
-        editor_insert_char(
-            editor_clipboard_lines[0].text[column]
-        );
+        editor_insert_char(editor_clipboard_lines[0].text[column]);
 
         column++;
     }
@@ -324,12 +288,9 @@ void editor_clipboard_paste(void)
 
         column = 0;
 
-        while (column <
-               editor_clipboard_lines[row].length)
+        while (column < editor_clipboard_lines[row].length)
         {
-            editor_insert_char(
-                editor_clipboard_lines[row].text[column]
-            );
+            editor_insert_char(editor_clipboard_lines[row].text[column]);
 
             column++;
         }
@@ -341,10 +302,14 @@ void editor_clipboard_paste(void)
 void editor_clipboard_cut_selection(void)
 {
     if (!editor_selection_is_active())
+    {
         return;
+    }
 
     if (!editor_selection_has_anchor())
+    {
         return;
+    }
 
     /*
      * Copy the selection into the clipboard first.

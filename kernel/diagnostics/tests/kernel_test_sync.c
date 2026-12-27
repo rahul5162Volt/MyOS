@@ -50,8 +50,7 @@ static void test_semaphore_waiter(void* argument)
 /* Starts waiter `number` and gives it time to block. */
 static thread_t* test_start(thread_entry_t entry, uint32_t number)
 {
-    thread_t* thread =
-        thread_create("waiter", entry, (void*)(uintptr_t)number);
+    thread_t* thread = thread_create("waiter", entry, (void*)(uintptr_t)number);
 
     timer_sleep_ms(20);
 
@@ -65,8 +64,7 @@ static int test_blocked(const thread_t* thread)
 
 static int test_in_order(void)
 {
-    return test_passed == 3 && test_order[0] == 1 &&
-           test_order[1] == 2 && test_order[2] == 3;
+    return test_passed == 3 && test_order[0] == 1 && test_order[1] == 2 && test_order[2] == 3;
 }
 
 int test_sync_wait_queue(void)
@@ -218,10 +216,8 @@ int test_sync_semaphore(void)
 
     thread_join(consumer);
 
-    return test_sum == TEST_ITEMS * (TEST_ITEMS + 1) / 2 &&
-           test_items.count == 0 &&
-           test_space.count == TEST_BUFFER_SIZE &&
-           !semaphore_try_wait(&test_items);
+    return test_sum == TEST_ITEMS * (TEST_ITEMS + 1) / 2 && test_items.count == 0 &&
+           test_space.count == TEST_BUFFER_SIZE && !semaphore_try_wait(&test_items);
 }
 
 /* ---------------------------------------------------------------- */
@@ -253,8 +249,7 @@ int test_sync_killed(void)
     thread_join(queued);
     thread_join(next);
 
-    ok = ok && test_passed == 1 && test_order[0] == 2 &&
-         test_mutex.owner == 0;
+    ok = ok && test_passed == 1 && test_order[0] == 2 && test_mutex.owner == 0;
 
     /* Killed after a post woke it, before it ran: the unit survives. */
     test_passed = 0;

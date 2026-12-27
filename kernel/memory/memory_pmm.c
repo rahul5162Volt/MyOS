@@ -34,8 +34,7 @@ void* memory_allocate_page_below(uint64_t limit)
 
     for (uint32_t page = memory_next_free_hint; page < page_count; ++page)
     {
-        if (!memory_bitmap_is_used(page) &&
-            !memory_bitmap_is_reserved(page))
+        if (!memory_bitmap_is_used(page) && !memory_bitmap_is_reserved(page))
         {
             memory_bitmap_mark_used(page);
 
@@ -85,6 +84,5 @@ int memory_is_page_available(void* address)
         return 0;
     }
 
-    return !memory_bitmap_is_used(page) &&
-        !memory_bitmap_is_reserved(page);
+    return !memory_bitmap_is_used(page) && !memory_bitmap_is_reserved(page);
 }

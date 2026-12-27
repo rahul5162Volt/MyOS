@@ -21,8 +21,7 @@ void irq_dispatch(uint32_t vector)
         return;
     }
 
-    uint8_t irq =
-        (uint8_t)(vector - 32);
+    uint8_t irq = (uint8_t)(vector - 32);
 
     irq_counts[irq]++;
 

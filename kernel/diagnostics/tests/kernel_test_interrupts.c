@@ -15,7 +15,7 @@ int kernel_test_timer_irq(void)
             return 1;
         }
 
-        __asm__ volatile ("hlt");
+        __asm__ volatile("hlt");
     }
 
     return 0;

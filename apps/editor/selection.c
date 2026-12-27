@@ -5,11 +5,9 @@
 
 void editor_selection_start(void)
 {
-    editor_selection_anchor_row =
-        editor_cursor_row;
+    editor_selection_anchor_row = editor_cursor_row;
 
-    editor_selection_anchor_column =
-        editor_cursor_column;
+    editor_selection_anchor_column = editor_cursor_column;
 
     editor_selection_anchor_active = 1;
     editor_selection_active = 1;
@@ -18,7 +16,9 @@ void editor_selection_start(void)
 void editor_selection_update(void)
 {
     if (!editor_selection_active)
+    {
         return;
+    }
 }
 
 void editor_selection_clear(void)
@@ -32,10 +32,7 @@ unsigned int editor_selection_is_active(void)
     return editor_selection_active;
 }
 
-int editor_selection_contains(
-    unsigned int row,
-    unsigned int column
-)
+int editor_selection_contains(unsigned int row, unsigned int column)
 {
     unsigned int start_row;
     unsigned int start_column;
@@ -43,7 +40,9 @@ int editor_selection_contains(
     unsigned int end_column;
 
     if (!editor_selection_anchor_active)
+    {
         return 0;
+    }
 
     /*
      * The anchor is fixed.
@@ -58,9 +57,7 @@ int editor_selection_contains(
     /*
      * Normalize selection direction.
      */
-    if (start_row > end_row ||
-        (start_row == end_row &&
-         start_column > end_column))
+    if (start_row > end_row || (start_row == end_row && start_column > end_column))
     {
         unsigned int temp;
 
@@ -76,8 +73,7 @@ int editor_selection_contains(
     /*
      * Empty selection.
      */
-    if (start_row == end_row &&
-        start_column == end_column)
+    if (start_row == end_row && start_column == end_column)
     {
         return 0;
     }
@@ -85,8 +81,7 @@ int editor_selection_contains(
     /*
      * Outside selection.
      */
-    if (row < start_row ||
-        row > end_row)
+    if (row < start_row || row > end_row)
     {
         return 0;
     }
@@ -96,9 +91,7 @@ int editor_selection_contains(
      */
     if (start_row == end_row)
     {
-        return row == start_row &&
-               column >= start_column &&
-               column < end_column;
+        return row == start_row && column >= start_column && column < end_column;
     }
 
     /*
@@ -135,8 +128,7 @@ void editor_selection_to_end(void)
 {
     unsigned int length;
 
-    length =
-        editor_get_line_length(editor_cursor_row);
+    length = editor_get_line_length(editor_cursor_row);
 
     editor_cursor_column = length;
     editor_preferred_column = length;
@@ -156,7 +148,9 @@ void editor_selection_delete(void)
     unsigned int index;
 
     if (!editor_selection_anchor_active)
+    {
         return;
+    }
 
     /*
      * The anchor is fixed.
@@ -171,9 +165,7 @@ void editor_selection_delete(void)
     /*
      * Normalize selection direction.
      */
-    if (start_row > end_row ||
-        (start_row == end_row &&
-         start_column > end_column))
+    if (start_row > end_row || (start_row == end_row && start_column > end_column))
     {
         unsigned int temp;
 
@@ -189,8 +181,7 @@ void editor_selection_delete(void)
     /*
      * Empty selection.
      */
-    if (start_row == end_row &&
-        start_column == end_column)
+    if (start_row == end_row && start_column == end_column)
     {
         editor_selection_clear();
         return;
@@ -201,43 +192,30 @@ void editor_selection_delete(void)
      */
     if (start_row == end_row)
     {
-        EditorLine *line =
-            &editor_lines[start_row];
+        EditorLine* line = &editor_lines[start_row];
 
         index = start_column;
 
-        while (index +
-               (end_column - start_column) <
-               line->length)
+        while (index + (end_column - start_column) < line->length)
         {
-            line->text[index] =
-                line->text[
-                    index +
-                    (end_column - start_column)
-                ];
+            line->text[index] = line->text[index + (end_column - start_column)];
 
             index++;
         }
 
-        line->length -=
-            end_column - start_column;
+        line->length -= end_column - start_column;
 
-        while (index <
-               line->length +
-               (end_column - start_column))
+        while (index < line->length + (end_column - start_column))
         {
             line->text[index] = ' ';
             index++;
         }
 
-        editor_cursor_row =
-            start_row;
+        editor_cursor_row = start_row;
 
-        editor_cursor_column =
-            start_column;
+        editor_cursor_column = start_column;
 
-        editor_preferred_column =
-            start_column;
+        editor_preferred_column = start_column;
 
         editor_selection_clear();
 
@@ -248,25 +226,18 @@ void editor_selection_delete(void)
      * Multi-line selection.
      */
     {
-        EditorLine *first_line =
-            &editor_lines[start_row];
+        EditorLine* first_line = &editor_lines[start_row];
 
-        EditorLine *last_line =
-            &editor_lines[end_row];
+        EditorLine* last_line = &editor_lines[end_row];
 
-        unsigned int first_length =
-            start_column;
+        unsigned int first_length = start_column;
 
-        unsigned int suffix_length =
-            last_line->length -
-            end_column;
+        unsigned int suffix_length = last_line->length - end_column;
 
         /*
          * Make sure the resulting line fits.
          */
-        if (first_length +
-            suffix_length >
-            EDITOR_MAX_COLUMNS)
+        if (first_length + suffix_length > EDITOR_MAX_COLUMNS)
         {
             return;
         }
@@ -279,26 +250,18 @@ void editor_selection_delete(void)
 
         while (column < suffix_length)
         {
-            first_line->text[
-                first_length + column
-            ] =
-                last_line->text[
-                    end_column + column
-                ];
+            first_line->text[first_length + column] = last_line->text[end_column + column];
 
             column++;
         }
 
-        first_line->length =
-            first_length +
-            suffix_length;
+        first_line->length = first_length + suffix_length;
 
         /*
          * Preserve the hard break of the
          * last line.
          */
-        first_line->hard_break =
-            last_line->hard_break;
+        first_line->hard_break = last_line->hard_break;
 
         /*
          * Remove the logical lines consumed
@@ -306,15 +269,9 @@ void editor_selection_delete(void)
          */
         row = start_row + 1;
 
-        while (row +
-               (end_row - start_row) <
-               EDITOR_MAX_LINES)
+        while (row + (end_row - start_row) < EDITOR_MAX_LINES)
         {
-            editor_lines[row] =
-                editor_lines[
-                    row +
-                    (end_row - start_row)
-                ];
+            editor_lines[row] = editor_lines[row + (end_row - start_row)];
 
             row++;
         }
@@ -342,14 +299,11 @@ void editor_selection_delete(void)
          * Cursor returns to the beginning
          * of the deleted selection.
          */
-        editor_cursor_row =
-            start_row;
+        editor_cursor_row = start_row;
 
-        editor_cursor_column =
-            start_column;
+        editor_cursor_column = start_column;
 
-        editor_preferred_column =
-            start_column;
+        editor_preferred_column = start_column;
 
         editor_selection_clear();
     }
@@ -368,8 +322,7 @@ void editor_selection_all(void)
      */
     while (last_row < EDITOR_MAX_LINES - 1)
     {
-        if (editor_get_line_length(last_row + 1) == 0 &&
-            !editor_has_hard_break(last_row))
+        if (editor_get_line_length(last_row + 1) == 0 && !editor_has_hard_break(last_row))
         {
             break;
         }
@@ -377,8 +330,7 @@ void editor_selection_all(void)
         last_row++;
     }
 
-    last_column =
-        editor_get_line_length(last_row);
+    last_column = editor_get_line_length(last_row);
 
     editor_selection_anchor_row = 0;
     editor_selection_anchor_column = 0;
@@ -394,7 +346,9 @@ void editor_selection_all(void)
 void editor_selection_to_document_start(void)
 {
     if (!editor_selection_active)
+    {
         return;
+    }
 
     editor_cursor_row = 0;
     editor_cursor_column = 0;
@@ -407,12 +361,13 @@ void editor_selection_to_document_end(void)
     unsigned int last_column;
 
     if (!editor_selection_active)
+    {
         return;
+    }
 
     while (last_row < EDITOR_MAX_LINES - 1)
     {
-        if (editor_get_line_length(last_row + 1) == 0 &&
-            !editor_has_hard_break(last_row))
+        if (editor_get_line_length(last_row + 1) == 0 && !editor_has_hard_break(last_row))
         {
             break;
         }
@@ -420,8 +375,7 @@ void editor_selection_to_document_end(void)
         last_row++;
     }
 
-    last_column =
-        editor_get_line_length(last_row);
+    last_column = editor_get_line_length(last_row);
 
     editor_cursor_row = last_row;
     editor_cursor_column = last_column;

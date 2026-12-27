@@ -9,7 +9,7 @@
 
 void kernel_panic(const char* reason)
 {
-    __asm__ volatile ("cli");
+    __asm__ volatile("cli");
 
     if (reason == 0)
     {
@@ -25,6 +25,6 @@ void kernel_panic(const char* reason)
 
     while (1)
     {
-        __asm__ volatile ("cli; hlt");
+        __asm__ volatile("cli; hlt");
     }
 }

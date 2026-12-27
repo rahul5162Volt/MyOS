@@ -10,7 +10,7 @@
  * also the scheduler's time slice.
  */
 
-#define TIMER_HZ 100
+#define TIMER_HZ          100
 #define TIMER_MS_PER_TICK (1000 / TIMER_HZ)
 
 void timer_initialize(void);

@@ -3,14 +3,8 @@
 
 #include <stdint.h>
 
-void kernel_test_format_uint16(
-    uint16_t value,
-    char* buffer
-);
+void kernel_test_format_uint16(uint16_t value, char* buffer);
 
-void kernel_test_format_uint64_hex(
-    uint64_t value,
-    char* buffer
-);
+void kernel_test_format_uint64_hex(uint64_t value, char* buffer);
 
 #endif

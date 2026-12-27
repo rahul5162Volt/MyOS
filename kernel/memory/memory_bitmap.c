@@ -55,7 +55,7 @@ void memory_bitmap_mark_free(uint32_t page)
         return;
     }
 
-    memory_used_bitmap[page / 8] &= (uint8_t)~(1u << (page % 8));
+    memory_used_bitmap[page / 8] &= (uint8_t) ~(1u << (page % 8));
 }
 
 void memory_bitmap_mark_reserved(uint32_t page)

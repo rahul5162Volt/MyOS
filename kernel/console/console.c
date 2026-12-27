@@ -8,7 +8,7 @@
 static char console_lines[CONSOLE_LINES][CONSOLE_COLUMNS + 1];
 static uint32_t console_row;
 static uint32_t console_column;
-static int console_line_pending;    /* a newline not yet scrolled for */
+static int console_line_pending; /* a newline not yet scrolled for */
 
 static void console_new_line(void)
 {
@@ -65,7 +65,6 @@ void console_draw(uint16_t x, uint16_t y, uint32_t color)
 {
     for (uint32_t i = 0; i < CONSOLE_LINES; ++i)
     {
-        font_draw_string(x, (uint16_t)(y + i * FONT_CELL_HEIGHT),
-                         console_lines[i], color);
+        font_draw_string(x, (uint16_t)(y + i * FONT_CELL_HEIGHT), console_lines[i], color);
     }
 }

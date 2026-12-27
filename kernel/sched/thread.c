@@ -64,14 +64,12 @@ static void schedule(void)
         }
 
         thread = thread->next;
-    }
-    while (thread != scheduler_current);
+    } while (thread != scheduler_current);
 
     /* Round robin: the first ready thread after the current one. */
     thread_t* next = 0;
 
-    for (thread = scheduler_current->next; thread != scheduler_current;
-         thread = thread->next)
+    for (thread = scheduler_current->next; thread != scheduler_current; thread = thread->next)
     {
         if (thread->state == THREAD_READY && thread != scheduler_idle)
         {
@@ -84,7 +82,7 @@ static void schedule(void)
     {
         if (scheduler_current->state == THREAD_RUNNING)
         {
-            return;     /* nothing else to run: keep going */
+            return; /* nothing else to run: keep going */
         }
 
         next = scheduler_idle;
@@ -111,14 +109,12 @@ static void schedule(void)
      */
     if (next->stack != 0)
     {
-        gdt_set_kernel_stack(
-            (uint32_t)(uintptr_t)next->stack + THREAD_STACK_SIZE);
+        gdt_set_kernel_stack((uint32_t)(uintptr_t)next->stack + THREAD_STACK_SIZE);
     }
 
     /* Kernel stacks are in the shared half, so this is safe here. */
-    paging_switch_directory(next->process != 0
-        ? next->process->page_directory
-        : paging_get_directory_physical());
+    paging_switch_directory(next->process != 0 ? next->process->page_directory
+                                               : paging_get_directory_physical());
 
     context_switch(&previous->esp, next->esp);
 }
@@ -182,8 +178,8 @@ thread_t* thread_create(const char* name, thread_entry_t entry, void* argument)
     return thread_create_in(scheduler_current->process, name, entry, argument);
 }
 
-thread_t* thread_create_in(struct process* process, const char* name,
-                           thread_entry_t entry, void* argument)
+thread_t* thread_create_in(struct process* process, const char* name, thread_entry_t entry,
+                           void* argument)
 {
     /* Off throughout, so that a killed thread can't leak a half-made one. */
     uint32_t flags = cpu_irq_save();
@@ -213,14 +209,13 @@ thread_t* thread_create_in(struct process* process, const char* name,
      * Build the stack context_switch expects to pop:
      *   edi, esi, ebx, ebp, return address (thread_trampoline)
      */
-    uint32_t* stack_top =
-        (uint32_t*)((uint8_t*)thread->stack + THREAD_STACK_SIZE);
+    uint32_t* stack_top = (uint32_t*)((uint8_t*)thread->stack + THREAD_STACK_SIZE);
 
     *--stack_top = (uint32_t)(uintptr_t)thread_trampoline;
-    *--stack_top = 0;   /* ebp */
-    *--stack_top = 0;   /* ebx */
-    *--stack_top = 0;   /* esi */
-    *--stack_top = 0;   /* edi */
+    *--stack_top = 0; /* ebp */
+    *--stack_top = 0; /* ebx */
+    *--stack_top = 0; /* esi */
+    *--stack_top = 0; /* edi */
 
     thread->esp = (uint32_t)(uintptr_t)stack_top;
 
@@ -284,8 +279,8 @@ static void thread_mark_dead(thread_t* thread)
 
     process_t* process = thread->process;
 
-    if (process != 0 && --process->live_threads == 0 &&
-        process->waiter != 0 && process->waiter->state == THREAD_BLOCKED)
+    if (process != 0 && --process->live_threads == 0 && process->waiter != 0 &&
+        process->waiter->state == THREAD_BLOCKED)
     {
         process->waiter->state = THREAD_READY;
     }
@@ -293,8 +288,8 @@ static void thread_mark_dead(thread_t* thread)
 
 void thread_kill(thread_t* thread)
 {
-    if (thread == 0 || thread == scheduler_current ||
-        thread == &scheduler_main_thread || thread == scheduler_idle)
+    if (thread == 0 || thread == scheduler_current || thread == &scheduler_main_thread ||
+        thread == scheduler_idle)
     {
         return;
     }
@@ -314,8 +309,7 @@ void thread_kill(thread_t* thread)
             }
 
             other = other->next;
-        }
-        while (other != scheduler_current);
+        } while (other != scheduler_current);
 
         process_forget_waiter(thread);
         thread_mark_dead(thread);
@@ -326,10 +320,9 @@ void thread_kill(thread_t* thread)
 
 void thread_exit(void)
 {
-    __asm__ volatile ("cli");
+    __asm__ volatile("cli");
 
-    if (scheduler_current == &scheduler_main_thread ||
-        scheduler_current == scheduler_idle)
+    if (scheduler_current == &scheduler_main_thread || scheduler_current == scheduler_idle)
     {
         kernel_panic("scheduler: main or idle thread tried to exit");
     }
@@ -344,8 +337,7 @@ void thread_exit(void)
 void thread_join(thread_t* thread)
 {
     /* Only its own process may join a process thread (see process_wait). */
-    if (thread == 0 ||
-        (thread->process != 0 && thread->process != scheduler_current->process))
+    if (thread == 0 || (thread->process != 0 && thread->process != scheduler_current->process))
     {
         return;
     }
@@ -355,8 +347,8 @@ void thread_join(thread_t* thread)
 
 void thread_reap(thread_t* thread)
 {
-    if (thread == 0 || thread == scheduler_current ||
-        thread == &scheduler_main_thread || thread == scheduler_idle)
+    if (thread == 0 || thread == scheduler_current || thread == &scheduler_main_thread ||
+        thread == scheduler_idle)
     {
         return;
     }
