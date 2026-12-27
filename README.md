@@ -41,7 +41,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Timer
 - [x] Interrupt-driven keyboard
 - [ ] Process / task foundation
-- [x] Virtual memory (paging, identity-mapped kernel)
+- [x] Virtual memory (paging, higher-half kernel at `0xC0000000`)
 - [ ] System calls
 - [ ] User/kernel isolation
 
@@ -226,7 +226,7 @@ kernel/
 - [x] Reserved-memory tracking
 - [ ] Kernel memory protection
 
-Current memory layout:
+Physical memory layout:
 
 ```text
 0x00009000  Video info from Stage 2
@@ -235,12 +235,22 @@ Current memory layout:
 0x00080000  Limit for kernel + .bss (checked by the linker)
 0x00090000  Kernel stack top (grows down)
 0x00100000  Physical page bitmaps (sized to installed RAM)
-<RAM end>   Kernel heap (virtual, 4 MiB aligned, grows on demand, max 256 MiB)
 ```
 
-Paging is on: all usable RAM and the framebuffer are identity-mapped
-(virtual address = physical address), and page 0 is left unmapped so
-null-pointer accesses raise a page fault.
+Virtual memory layout (higher-half kernel, see `kernel/memory/vm_layout.h`):
+
+```text
+0x00000000 - 0xBFFFFFFF  User space (3 GiB), unmapped for now
+0xC0000000 - 0xEFFFFFFF  Direct map of physical 0 - 768 MiB
+                         (kernel runs at 0xC0010000 = physical 0x10000)
+0xF0000000 - 0xF7FFFFFF  Kernel heap (128 MiB, grows on demand)
+0xF8000000 - 0xFFBFFFFF  Device memory (framebuffer, ...)
+```
+
+`kernel_entry.asm` turns paging on with a temporary directory of 4 MiB
+pages, jumps to the higher half and calls `kernel_main`. `paging_initialize`
+then builds the real kernel directory, which has no low mappings at
+all, so null and other stray low pointers raise a page fault.
 
 ---
 
@@ -323,7 +333,7 @@ OS / Applications
 - [x] Page directory
 - [x] Page tables
 - [x] Virtual-to-physical mapping
-- [x] Kernel address space
+- [x] Kernel address space (higher half at `0xC0000000`)
 - [x] Page faults
 - [ ] User address space
 
@@ -669,14 +679,14 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (26 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (27 tests, all passing).
 
 The kernel now has:
 
 - Kernel-owned GDT and TSS
 - Serial logging (COM1) with `kprintf`
 - BIOS E820 memory map and a bitmap physical page allocator sized to installed RAM, with freeing and reserved-memory tracking
-- 32-bit paging with map / unmap / translate, identity-mapped RAM and framebuffer, unmapped null page
+- A higher-half kernel at `0xC0000000` with 32-bit paging (map / unmap / translate), a direct map of RAM, and an unmapped lower 3 GiB ready for user programs
 - A kernel heap (`kmalloc`, `kfree`, `krealloc`, `kcalloc`) with block splitting, merging, integrity checks and double-free detection, growing on demand through paging
 - IDT, CPU exception handling with a crash screen (registers and CR2), and panic reporting
 - PIC remapping, PIT timer at 100 Hz, interrupt-driven keyboard
@@ -710,7 +720,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 26 passed, 0 failed
+TESTS DONE: 27 passed, 0 failed
 ```
 
 ## Automated tests

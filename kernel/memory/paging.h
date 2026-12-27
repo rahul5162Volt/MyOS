@@ -4,12 +4,10 @@
 #include <stdint.h>
 
 /*
- * 32-bit paging with 4 KiB pages (no PAE).
- *
- * The kernel address space identity-maps all usable RAM, so a physical
- * address and its kernel virtual address are the same. Page 0 is left
- * unmapped so null-pointer dereferences fault instead of reading the
- * real-mode interrupt table.
+ * 32-bit paging with 4 KiB pages (no PAE). See vm_layout.h for the
+ * address layout: the kernel runs in the top 1 GiB, physical memory
+ * below 768 MiB is direct-mapped at 0xC0000000, and the lower 3 GiB
+ * are left for user programs (unmapped for now).
  */
 
 #define PAGE_PRESENT       0x001
@@ -19,9 +17,10 @@
 #define PAGE_CACHE_DISABLE 0x010
 
 /*
- * Builds the kernel page directory, identity-maps [0x1000, ram_end)
- * and turns paging on (CR0.PG, with CR0.WP so the kernel also honours
- * read-only pages). Returns 0 on failure (out of physical pages).
+ * Builds the kernel page directory: page tables for the whole kernel
+ * half, and the direct map of [0, min(ram_end, 768 MiB)). Switches
+ * CR3 to it (dropping the boot identity map) and sets CR0.WP so the
+ * kernel also honours read-only pages. Returns 0 if out of memory.
  */
 int paging_initialize(uint64_t ram_end);
 
@@ -31,8 +30,22 @@ int paging_initialize(uint64_t ram_end);
  */
 int paging_map_page(uint32_t virtual_address, uint32_t physical_address, uint32_t flags);
 
-/* Identity-maps every page that overlaps [base, base + size). */
-int paging_identity_map_range(uint32_t base, uint32_t size, uint32_t flags);
+/*
+ * Maps every page of [virtual_address, + size) to the matching
+ * physical pages. Both addresses must have the same page offset.
+ */
+int paging_map_range(uint32_t virtual_address, uint32_t physical_address,
+                     uint32_t size, uint32_t flags);
+
+/*
+ * Maps device memory (such as the framebuffer) into the kernel's
+ * device window and returns the kernel pointer for physical_address,
+ * or 0 if the window is full.
+ */
+void* paging_map_device(uint32_t physical_address, uint32_t size, uint32_t flags);
+
+/* Physical address of the kernel page directory (the CR3 value). */
+uint32_t paging_get_directory_physical(void);
 
 void paging_unmap_page(uint32_t virtual_address);
 

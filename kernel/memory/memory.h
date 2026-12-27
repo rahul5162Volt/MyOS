@@ -18,7 +18,17 @@ int memory_initialize(
     uint32_t region_count
 );
 
+#define MEMORY_4GIB_LIMIT 0x100000000ULL
+
+/*
+ * Returns the physical address of a free 4 KiB page, or 0.
+ * The kernel can only touch it after mapping it, or through the
+ * direct map (PHYS_TO_VIRT) if it is below 768 MiB.
+ */
 void* memory_allocate_page(void);
+
+/* Same, but the page lies entirely below `limit` (physical). */
+void* memory_allocate_page_below(uint64_t limit);
 void memory_free_page(void* address);
 
 int memory_is_page_available(void* address);

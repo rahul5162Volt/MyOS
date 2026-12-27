@@ -21,6 +21,11 @@ void framebuffer_init(
     framebuffer_bpp = bpp;
 }
 
+uint32_t framebuffer_get_address(void)
+{
+    return (uint32_t)(uintptr_t)framebuffer_address;
+}
+
 void framebuffer_clear(uint32_t color)
 {
     uint16_t y;

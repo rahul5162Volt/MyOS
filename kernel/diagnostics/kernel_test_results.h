@@ -20,7 +20,8 @@ typedef struct
     int heap_out_of_memory;
     int timer_irq;
     int paging_enabled;
-    int paging_identity_map;
+    int paging_higher_half;
+    int paging_direct_map;
     int paging_null_page;
     int paging_map_unmap;
     int timer_uptime;

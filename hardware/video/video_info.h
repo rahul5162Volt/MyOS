@@ -3,7 +3,12 @@
 
 #include <stdint.h>
 
-#define VIDEO_INFO_ADDRESS 0x9000
+/*
+ * Stage 2 stores this at physical 0x9000. The kernel reads it through
+ * the higher-half direct map (0xC0000000 + physical).
+ */
+#define VIDEO_INFO_PHYSICAL_ADDRESS 0x9000
+#define VIDEO_INFO_ADDRESS (0xC0000000u + VIDEO_INFO_PHYSICAL_ADDRESS)
 
 typedef struct
 {

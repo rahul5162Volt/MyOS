@@ -12,23 +12,15 @@
 #include "memory.h"
 #include "memory_boot.h"
 #include "paging.h"
+#include "vm_layout.h"
 #include "heap.h"
 #include "diagnostics/kernel_test.h"
 
 #include "framebuffer.h"
 #include "video_info.h"
 
-/* The kernel heap may grow to at most this many bytes. */
-#define KERNEL_HEAP_MAX_SIZE  0x10000000u   /* 256 MiB */
-
-/* Heap virtual range starts on a 4 MiB boundary above RAM ... */
-#define KERNEL_HEAP_ALIGN     0x00400000u
-
-/* ... and never reaches the top 256 MiB (framebuffers, BIOS ROM). */
-#define KERNEL_HEAP_CEILING   0xF0000000u
-
-/* Top of the protected-mode kernel stack (see boot/memory.inc). */
-#define KERNEL_STACK_TOP 0x90000
+/* Top of the kernel stack: physical 0x90000 (see boot/memory.inc). */
+#define KERNEL_STACK_TOP ((uint32_t)(uintptr_t)PHYS_TO_VIRT(0x90000))
 
 #define BOOT_MEMORY_MAP_ADDRESS       0x0000A000
 #define BOOT_MEMORY_MAP_COUNT_ADDRESS 0x0000AFF0
@@ -39,10 +31,10 @@ extern unsigned char kernel_end;
 static void kernel_log_memory_map(void)
 {
     const memory_region_t* regions =
-        (const memory_region_t*)BOOT_MEMORY_MAP_ADDRESS;
+        (const memory_region_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_ADDRESS);
 
     uint16_t count =
-        *(const uint16_t*)BOOT_MEMORY_MAP_COUNT_ADDRESS;
+        *(const uint16_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_COUNT_ADDRESS);
 
     kprintf("E820 memory map (%u entries):\n", count);
 
@@ -60,8 +52,10 @@ static kernel_status_t kernel_initialize(void)
     serial_initialize();
 
     kprintf("\nMyOS kernel starting\n");
-    kprintf("Kernel image 0x00010000 - %p, bss %p - %p\n",
-        (void*)&bss_start, (void*)&bss_start, (void*)&kernel_end);
+    kprintf("Kernel image %p - %p (physical 0x00010000 - %p), bss %p - %p\n",
+        PHYS_TO_VIRT(0x10000), (void*)&kernel_end,
+        (void*)(uintptr_t)VIRT_TO_PHYS(&kernel_end),
+        (void*)&bss_start, (void*)&kernel_end);
 
     gdt_initialize(KERNEL_STACK_TOP);
     kprintf("GDT and TSS loaded\n");
@@ -95,65 +89,40 @@ static kernel_status_t kernel_initialize(void)
         kernel_panic("paging: out of memory for page tables");
     }
 
-    if (!paging_identity_map_range(
-            video_info->framebuffer,
-            framebuffer_size,
-            PAGE_WRITABLE))
+    void* framebuffer = paging_map_device(
+        video_info->framebuffer,
+        framebuffer_size,
+        PAGE_WRITABLE);
+
+    if (framebuffer == 0)
     {
         kernel_panic("paging: could not map the framebuffer");
     }
 
-    kprintf("Paging enabled: RAM identity-mapped, page 0 unmapped, "
-            "%u pages free after page tables\n",
+    kprintf("Paging enabled: kernel at %p, RAM direct-mapped at %p, "
+            "lower 3 GiB unmapped, %u pages free after page tables\n",
+        PHYS_TO_VIRT(0x10000), (void*)KERNEL_VIRTUAL_BASE,
         (unsigned)memory_get_free_pages());
 
     framebuffer_init(
-        video_info->framebuffer,
+        (uint32_t)(uintptr_t)framebuffer,
         video_info->pitch,
         video_info->width,
         video_info->height,
         video_info->bpp
     );
 
-    kprintf("Framebuffer %ux%ux%u at %p, pitch %u\n",
+    kprintf("Framebuffer %ux%ux%u, physical %p mapped at %p, pitch %u\n",
         video_info->width, video_info->height, video_info->bpp,
-        (void*)video_info->framebuffer, video_info->pitch);
+        (void*)video_info->framebuffer, framebuffer, video_info->pitch);
 
-    /*
-     * Heap: a virtual range just above identity-mapped RAM, capped so
-     * it can't run into the framebuffer or the top of the address space.
-     */
-    uint64_t heap_start =
-        (memory_get_usable_end() + KERNEL_HEAP_ALIGN - 1) &
-        ~(uint64_t)(KERNEL_HEAP_ALIGN - 1);
-
-    uint64_t heap_ceiling = KERNEL_HEAP_CEILING;
-
-    if (video_info->framebuffer >= heap_start &&
-        video_info->framebuffer < heap_ceiling)
-    {
-        heap_ceiling = video_info->framebuffer & ~(uint64_t)(KERNEL_HEAP_ALIGN - 1);
-    }
-
-    if (heap_start >= heap_ceiling)
-    {
-        kernel_panic("heap: no virtual address space left above RAM");
-    }
-
-    uint64_t heap_limit = heap_ceiling - heap_start;
-
-    if (heap_limit > KERNEL_HEAP_MAX_SIZE)
-    {
-        heap_limit = KERNEL_HEAP_MAX_SIZE;
-    }
-
-    if (!heap_initialize((uint32_t)heap_start, (uint32_t)heap_limit))
+    if (!heap_initialize(KERNEL_HEAP_BASE, KERNEL_HEAP_SIZE))
     {
         kernel_panic("heap: initialization failed");
     }
 
     kprintf("Kernel heap at %p, may grow to %u MiB\n",
-        (void*)(uint32_t)heap_start, (unsigned)(heap_limit >> 20));
+        (void*)KERNEL_HEAP_BASE, (unsigned)(KERNEL_HEAP_SIZE >> 20));
 
     idt_initialize();
     idt_load();

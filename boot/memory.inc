@@ -8,7 +8,7 @@
 ; Stage 2 bootloader
 %define STAGE2_LOAD_ADDRESS       0x8000
 
-; Kernel
+; Kernel (loaded here; linked to run at 0xC0000000 + this address)
 %define KERNEL_LOAD_ADDRESS       0x10000
 %define KERNEL_LOAD_SEGMENT       0x1000
 

@@ -113,12 +113,17 @@ static void kernel_test_render_page(
         );
 
         kernel_test_ui_test(
-            "Paging identity map",
-            kernel_test_results.paging_identity_map
+            "Kernel in higher half",
+            kernel_test_results.paging_higher_half
         );
 
         kernel_test_ui_test(
-            "Null page unmapped",
+            "Paging direct map",
+            kernel_test_results.paging_direct_map
+        );
+
+        kernel_test_ui_test(
+            "Lower 3 GiB unmapped",
             kernel_test_results.paging_null_page
         );
 
@@ -270,8 +275,9 @@ static void kernel_test_log_results(void)
     kernel_test_log("heap_out_of_memory", r->heap_out_of_memory, &passed, &failed);
     kernel_test_log("timer_irq", r->timer_irq, &passed, &failed);
     kernel_test_log("paging_enabled", r->paging_enabled, &passed, &failed);
-    kernel_test_log("paging_identity_map", r->paging_identity_map, &passed, &failed);
-    kernel_test_log("paging_null_page_unmapped", r->paging_null_page, &passed, &failed);
+    kernel_test_log("paging_higher_half", r->paging_higher_half, &passed, &failed);
+    kernel_test_log("paging_direct_map", r->paging_direct_map, &passed, &failed);
+    kernel_test_log("paging_lower_half_unmapped", r->paging_null_page, &passed, &failed);
     kernel_test_log("paging_map_unmap", r->paging_map_unmap, &passed, &failed);
     kernel_test_log("timer_uptime", r->timer_uptime, &passed, &failed);
     kernel_test_log("timer_sleep", r->timer_sleep, &passed, &failed);
@@ -335,11 +341,14 @@ void kernel_test_run(void)
     kernel_test_results.paging_enabled =
         test_paging_enabled();
 
-    kernel_test_results.paging_identity_map =
-        test_paging_identity_map();
+    kernel_test_results.paging_higher_half =
+        test_paging_higher_half();
+
+    kernel_test_results.paging_direct_map =
+        test_paging_direct_map();
 
     kernel_test_results.paging_null_page =
-        test_paging_null_page_unmapped();
+        test_paging_lower_half_unmapped();
 
     kernel_test_results.paging_map_unmap =
         test_paging_map_unmap();
