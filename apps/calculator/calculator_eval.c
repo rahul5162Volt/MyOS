@@ -68,8 +68,7 @@ static int64_t parse_value(parser_t* parser)
         while (*parser->text >= '0' && *parser->text <= '9')
         {
             if (__builtin_mul_overflow(value, (int64_t)10, &value) ||
-                __builtin_add_overflow(value,
-                    (int64_t)(*parser->text - '0'), &value))
+                __builtin_add_overflow(value, (int64_t)(*parser->text - '0'), &value))
             {
                 fail(parser, CALCULATOR_TOO_LARGE);
             }
@@ -90,8 +89,7 @@ static int64_t parse_product(parser_t* parser)
 {
     int64_t value = parse_value(parser);
 
-    while (parser->status == CALCULATOR_OK &&
-           (peek(parser) == '*' || peek(parser) == '/'))
+    while (parser->status == CALCULATOR_OK && (peek(parser) == '*' || peek(parser) == '/'))
     {
         char operation = *parser->text++;
         int64_t right = parse_value(parser);
@@ -125,15 +123,13 @@ static int64_t parse_sum(parser_t* parser)
 {
     int64_t value = parse_product(parser);
 
-    while (parser->status == CALCULATOR_OK &&
-           (peek(parser) == '+' || peek(parser) == '-'))
+    while (parser->status == CALCULATOR_OK && (peek(parser) == '+' || peek(parser) == '-'))
     {
         char operation = *parser->text++;
         int64_t right = parse_product(parser);
 
-        if (operation == '+'
-                ? __builtin_add_overflow(value, right, &value)
-                : __builtin_sub_overflow(value, right, &value))
+        if (operation == '+' ? __builtin_add_overflow(value, right, &value)
+                             : __builtin_sub_overflow(value, right, &value))
         {
             fail(parser, CALCULATOR_TOO_LARGE);
         }
@@ -142,10 +138,9 @@ static int64_t parse_sum(parser_t* parser)
     return value;
 }
 
-calculator_status_t calculator_evaluate(const char* text, int64_t* result,
-                                        int64_t* remainder)
+calculator_status_t calculator_evaluate(const char* text, int64_t* result, int64_t* remainder)
 {
-    parser_t parser = { text, 0, CALCULATOR_OK, 0 };
+    parser_t parser = {text, 0, CALCULATOR_OK, 0};
     int64_t value = parse_sum(&parser);
 
     if (peek(&parser) != '\0')

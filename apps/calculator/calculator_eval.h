@@ -17,7 +17,6 @@ typedef enum
     CALCULATOR_TOO_LARGE
 } calculator_status_t;
 
-calculator_status_t calculator_evaluate(const char* text, int64_t* result,
-                                        int64_t* remainder);
+calculator_status_t calculator_evaluate(const char* text, int64_t* result, int64_t* remainder);
 
 #endif

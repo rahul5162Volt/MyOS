@@ -11,12 +11,7 @@ void* memcpy(void* destination, const void* source, size_t count)
      * rep movsb is simple and fast enough on every x86 CPU we target,
      * and GCC cannot turn it back into a recursive memcpy call.
      */
-    __asm__ volatile (
-        "rep movsb"
-        : "+D"(d), "+S"(s), "+c"(count)
-        :
-        : "memory"
-    );
+    __asm__ volatile("rep movsb" : "+D"(d), "+S"(s), "+c"(count) : : "memory");
 
     return destination;
 }
@@ -42,14 +37,12 @@ void* memmove(void* destination, const void* source, size_t count)
     d += count - 1;
     s += count - 1;
 
-    __asm__ volatile (
-        "std\n\t"
-        "rep movsb\n\t"
-        "cld"
-        : "+D"(d), "+S"(s), "+c"(count)
-        :
-        : "memory"
-    );
+    __asm__ volatile("std\n\t"
+                     "rep movsb\n\t"
+                     "cld"
+                     : "+D"(d), "+S"(s), "+c"(count)
+                     :
+                     : "memory");
 
     return destination;
 }
@@ -58,12 +51,7 @@ void* memset(void* destination, int value, size_t count)
 {
     uint8_t* d = (uint8_t*)destination;
 
-    __asm__ volatile (
-        "rep stosb"
-        : "+D"(d), "+c"(count)
-        : "a"((uint8_t)value)
-        : "memory"
-    );
+    __asm__ volatile("rep stosb" : "+D"(d), "+c"(count) : "a"((uint8_t)value) : "memory");
 
     return destination;
 }

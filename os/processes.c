@@ -12,12 +12,18 @@ static const char* processes_state_name(thread_state_t state)
 {
     switch (state)
     {
-        case THREAD_READY:    return "ready";
-        case THREAD_RUNNING:  return "running";
-        case THREAD_SLEEPING: return "sleeping";
-        case THREAD_BLOCKED:  return "waiting";
-        case THREAD_DEAD:     return "ended";
-        default:              return "?";
+        case THREAD_READY:
+            return "ready";
+        case THREAD_RUNNING:
+            return "running";
+        case THREAD_SLEEPING:
+            return "sleeping";
+        case THREAD_BLOCKED:
+            return "waiting";
+        case THREAD_DEAD:
+            return "ended";
+        default:
+            return "?";
     }
 }
 
@@ -53,8 +59,8 @@ static void processes_draw(void)
             kit_line_number(&line, (int64_t)threads[i].ticks_run);
         }
 
-        kit_text(32, (uint16_t)(PROCESSES_TOP + 40 + i * 32), 960,
-                 line.text, KIT_TEXT, KIT_BACKGROUND, 2);
+        kit_text(32, (uint16_t)(PROCESSES_TOP + 40 + i * 32), 960, line.text, KIT_TEXT,
+                 KIT_BACKGROUND, 2);
     }
 
     kit_line_clear(&line);
@@ -70,8 +76,7 @@ void processes_run(void)
 {
     kit_frame("Processes", "Esc back");
 
-    kit_text(32, PROCESSES_TOP - 24, 960,
-             "ID    Name             Process Status    CPU ticks",
+    kit_text(32, PROCESSES_TOP - 24, 960, "ID    Name             Process Status    CPU ticks",
              KIT_DIM, KIT_BACKGROUND, 2);
 
     processes_draw();

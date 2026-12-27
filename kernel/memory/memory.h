@@ -13,10 +13,7 @@
  * Builds the physical page allocator from the BIOS E820 map.
  * Returns 0 if no place for the page bitmaps could be found.
  */
-int memory_initialize(
-    const memory_region_t* regions,
-    uint32_t region_count
-);
+int memory_initialize(const memory_region_t* regions, uint32_t region_count);
 
 #define MEMORY_4GIB_LIMIT 0x100000000ULL
 

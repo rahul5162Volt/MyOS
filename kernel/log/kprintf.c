@@ -52,18 +52,10 @@ static void kprintf_string(const char* text, int width, int left_align)
  * Formats an unsigned value. 64-bit values are only supported in base
  * 16, where shifting avoids libgcc's 64-bit division helpers.
  */
-static void kprintf_unsigned(
-    uint64_t value,
-    unsigned base,
-    int uppercase,
-    int negative,
-    int width,
-    char pad,
-    int left_align
-)
+static void kprintf_unsigned(uint64_t value, unsigned base, int uppercase, int negative, int width,
+                             char pad, int left_align)
 {
-    const char* digits =
-        uppercase ? "0123456789ABCDEF" : "0123456789abcdef";
+    const char* digits = uppercase ? "0123456789ABCDEF" : "0123456789abcdef";
 
     char buffer[24];
     int length = 0;
@@ -171,56 +163,38 @@ void kvprintf(const char* format, va_list arguments)
                 break;
 
             case 's':
-                kprintf_string(
-                    va_arg(arguments, const char*),
-                    width,
-                    left_align
-                );
+                kprintf_string(va_arg(arguments, const char*), width, left_align);
                 break;
 
             case 'd':
             case 'i':
             {
                 int32_t value = (int32_t)va_arg(arguments, int);
-                uint32_t magnitude =
-                    value < 0 ? (uint32_t)0 - (uint32_t)value
-                              : (uint32_t)value;
+                uint32_t magnitude = value < 0 ? (uint32_t)0 - (uint32_t)value : (uint32_t)value;
 
-                kprintf_unsigned(
-                    magnitude, 10, 0, value < 0,
-                    width, pad, left_align
-                );
+                kprintf_unsigned(magnitude, 10, 0, value < 0, width, pad, left_align);
                 break;
             }
 
             case 'u':
-                kprintf_unsigned(
-                    (uint32_t)va_arg(arguments, unsigned int), 10, 0, 0,
-                    width, pad, left_align
-                );
+                kprintf_unsigned((uint32_t)va_arg(arguments, unsigned int), 10, 0, 0, width, pad,
+                                 left_align);
                 break;
 
             case 'x':
             case 'X':
             {
-                uint64_t value =
-                    long_long ? va_arg(arguments, uint64_t)
-                              : (uint32_t)va_arg(arguments, unsigned int);
+                uint64_t value = long_long ? va_arg(arguments, uint64_t)
+                                           : (uint32_t)va_arg(arguments, unsigned int);
 
-                kprintf_unsigned(
-                    value, 16, *format == 'X', 0,
-                    width, pad, left_align
-                );
+                kprintf_unsigned(value, 16, *format == 'X', 0, width, pad, left_align);
                 break;
             }
 
             case 'p':
                 kprintf_put('0');
                 kprintf_put('x');
-                kprintf_unsigned(
-                    (uintptr_t)va_arg(arguments, void*), 16, 0, 0,
-                    8, '0', 0
-                );
+                kprintf_unsigned((uintptr_t)va_arg(arguments, void*), 16, 0, 0, 8, '0', 0);
                 break;
 
             case '%':

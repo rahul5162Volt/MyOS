@@ -25,7 +25,7 @@ static void syscall_bad_pointer(uint32_t address) __attribute__((noreturn));
 static void syscall_bad_pointer(uint32_t address)
 {
     kprintf("user fault: pid %u: bad system call pointer %08x: process ended\n",
-        (unsigned)process_current()->pid, (unsigned)address);
+            (unsigned)process_current()->pid, (unsigned)address);
 
     process_exit(PROCESS_EXIT_FAULT(EXCEPTION_PAGE_FAULT));
 }
@@ -57,8 +57,7 @@ static uint32_t syscall_read_key(void)
 
     keyboard_read_event(&event);
 
-    return (uint32_t)event.code |
-           ((uint32_t)event.flags << 8) |
+    return (uint32_t)event.code | ((uint32_t)event.flags << 8) |
            ((uint32_t)(uint8_t)event.ascii << 16);
 }
 

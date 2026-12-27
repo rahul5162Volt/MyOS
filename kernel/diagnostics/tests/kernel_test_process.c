@@ -32,8 +32,8 @@ static void test_process_report(void* argument)
 int test_process_create_exit(void)
 {
     uint32_t processes_before = process_count();
-    test_process_t a = { 7, 0, 0 };
-    test_process_t b = { 9, 0, 0 };
+    test_process_t a = {7, 0, 0};
+    test_process_t b = {9, 0, 0};
 
     process_t* first = process_create("first");
     process_t* second = process_create("second");
@@ -55,12 +55,9 @@ int test_process_create_exit(void)
     int code_b = -1;
     int waited = process_wait(first, &code_a) && process_wait(second, &code_b);
 
-    return one != 0 && two != 0 && waited &&
-           first_pid != 0 && second_pid > first_pid &&
-           a.pid_seen == first_pid && b.pid_seen == second_pid &&
-           code_a == 7 && code_b == 9 &&
-           process_current() == 0 &&
-           process_count() == processes_before;
+    return one != 0 && two != 0 && waited && first_pid != 0 && second_pid > first_pid &&
+           a.pid_seen == first_pid && b.pid_seen == second_pid && code_a == 7 && code_b == 9 &&
+           process_current() == 0 && process_count() == processes_before;
 }
 
 /* ---------------------------------------------------------------- */
@@ -70,7 +67,7 @@ static void test_process_own_memory(void* argument)
 {
     test_process_t* test = (test_process_t*)argument;
     volatile uint32_t* memory = (volatile uint32_t*)(uintptr_t)TEST_ADDRESS;
-    int passed = *memory == 0;              /* handed out zeroed */
+    int passed = *memory == 0; /* handed out zeroed */
 
     *memory = test->value;
 
@@ -85,16 +82,15 @@ static void test_process_own_memory(void* argument)
 
 int test_process_address_spaces(void)
 {
-    test_process_t a = { 0xAAAA0001u, 0, 0 };
-    test_process_t b = { 0xBBBB0002u, 0, 0 };
+    test_process_t a = {0xAAAA0001u, 0, 0};
+    test_process_t b = {0xBBBB0002u, 0, 0};
 
     process_t* first = process_create("first");
     process_t* second = process_create("second");
 
-    int ready =
-        first != 0 && second != 0 &&
-        process_map_memory(first, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
-        process_map_memory(second, TEST_ADDRESS, 4, PAGE_WRITABLE);
+    int ready = first != 0 && second != 0 &&
+                process_map_memory(first, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
+                process_map_memory(second, TEST_ADDRESS, 4, PAGE_WRITABLE);
 
     uint32_t page_a = 0;
     uint32_t page_b = 0;
@@ -102,20 +98,18 @@ int test_process_address_spaces(void)
 
     if (ready)
     {
-        separate =
-            paging_translate_user(first->page_directory, TEST_ADDRESS, &page_a) &&
-            paging_translate_user(second->page_directory, TEST_ADDRESS, &page_b) &&
-            page_a != page_b &&
-            !paging_translate(TEST_ADDRESS, 0) &&   /* not in the kernel's */
-            /* Overlaps, page 0 and kernel addresses are refused. */
-            !process_map_memory(first, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
-            !process_map_memory(first, 0, 4, PAGE_WRITABLE) &&
-            !process_map_memory(first, USER_SPACE_END - MEMORY_PAGE_SIZE,
-                                2 * MEMORY_PAGE_SIZE, PAGE_WRITABLE);
+        separate = paging_translate_user(first->page_directory, TEST_ADDRESS, &page_a) &&
+                   paging_translate_user(second->page_directory, TEST_ADDRESS, &page_b) &&
+                   page_a != page_b &&
+                   !paging_translate(TEST_ADDRESS, 0) && /* not in the kernel's */
+                   /* Overlaps, page 0 and kernel addresses are refused. */
+                   !process_map_memory(first, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
+                   !process_map_memory(first, 0, 4, PAGE_WRITABLE) &&
+                   !process_map_memory(first, USER_SPACE_END - MEMORY_PAGE_SIZE,
+                                       2 * MEMORY_PAGE_SIZE, PAGE_WRITABLE);
 
-        separate = separate &&
-            process_start_thread(first, "a", test_process_own_memory, &a) != 0 &&
-            process_start_thread(second, "b", test_process_own_memory, &b) != 0;
+        separate = separate && process_start_thread(first, "a", test_process_own_memory, &a) != 0 &&
+                   process_start_thread(second, "b", test_process_own_memory, &b) != 0;
     }
 
     process_wait(first, 0);
@@ -157,7 +151,7 @@ static void test_process_spawn(void* argument)
 
 int test_process_threads(void)
 {
-    test_process_t test = { 0, 0, 0 };
+    test_process_t test = {0, 0, 0};
     process_t* process = process_create("threads");
 
     if (process == 0)
@@ -165,9 +159,8 @@ int test_process_threads(void)
         return 0;
     }
 
-    int started =
-        process_map_memory(process, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
-        process_start_thread(process, "parent", test_process_spawn, &test) != 0;
+    int started = process_map_memory(process, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
+                  process_start_thread(process, "parent", test_process_spawn, &test) != 0;
 
     process_wait(process, 0);
 
@@ -219,23 +212,19 @@ int test_process_exit_kills_threads(void)
         return 0;
     }
 
-    thread_t* sleeper = process_start_thread(
-        process, "sleeper", test_process_sleep_forever, 0);
-    thread_t* spinner = process_start_thread(
-        process, "spinner", test_process_spin_forever, 0);
+    thread_t* sleeper = process_start_thread(process, "sleeper", test_process_sleep_forever, 0);
+    thread_t* spinner = process_start_thread(process, "spinner", test_process_spin_forever, 0);
     thread_t* joiner = 0;
 
     if (sleeper != 0)
     {
-        joiner = process_start_thread(
-            process, "joiner", test_process_join_forever, sleeper);
+        joiner = process_start_thread(process, "joiner", test_process_join_forever, sleeper);
     }
 
     /* Without this one the process would never end. */
     if (process_start_thread(process, "quit", test_process_quit, 0) == 0)
     {
-        for (thread_t* thread = process->threads; thread != 0;
-             thread = thread->process_next)
+        for (thread_t* thread = process->threads; thread != 0; thread = thread->process_next)
         {
             thread_kill(thread);
         }
@@ -274,11 +263,9 @@ static int test_process_cycle(void)
     }
 
     /* 16 pages low down and 4 at the very top: two page tables. */
-    int started =
-        process_map_memory(process, TEST_ADDRESS, 0x10000, PAGE_WRITABLE) &&
-        process_map_memory(process, USER_SPACE_END - 0x4000, 0x4000,
-                           PAGE_WRITABLE) &&
-        process_start_thread(process, "touch", test_process_touch, 0) != 0;
+    int started = process_map_memory(process, TEST_ADDRESS, 0x10000, PAGE_WRITABLE) &&
+                  process_map_memory(process, USER_SPACE_END - 0x4000, 0x4000, PAGE_WRITABLE) &&
+                  process_start_thread(process, "touch", test_process_touch, 0) != 0;
 
     return process_wait(process, 0) && started;
 }
@@ -308,6 +295,5 @@ int test_process_memory_freed(void)
     heap_get_stats(&heap_after);
 
     return memory_get_free_pages() == pages_before &&
-           heap_after.used_bytes == heap_before.used_bytes &&
-           heap_check();
+           heap_after.used_bytes == heap_before.used_bytes && heap_check();
 }

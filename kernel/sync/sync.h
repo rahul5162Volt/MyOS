@@ -16,14 +16,14 @@
 
 typedef struct wait_queue
 {
-    thread_t* head;             /* linked by thread->wait_next */
+    thread_t* head; /* linked by thread->wait_next */
     thread_t* tail;
 } wait_queue_t;
 
 typedef struct mutex
 {
-    thread_t* owner;            /* 0 when free */
-    struct mutex* held_next;    /* the owner's other mutexes */
+    thread_t* owner;         /* 0 when free */
+    struct mutex* held_next; /* the owner's other mutexes */
     wait_queue_t waiters;
 } mutex_t;
 
@@ -63,13 +63,13 @@ void wait_queue_wake_all(wait_queue_t* queue);
  * updated if its owner was killed.
  */
 void mutex_lock(mutex_t* mutex);
-int mutex_try_lock(mutex_t* mutex);     /* 0 if taken */
-int mutex_unlock(mutex_t* mutex);       /* 0 if the caller doesn't own it */
+int mutex_try_lock(mutex_t* mutex); /* 0 if taken */
+int mutex_unlock(mutex_t* mutex);   /* 0 if the caller doesn't own it */
 
 void semaphore_initialize(semaphore_t* semaphore, uint32_t count);
 void semaphore_wait(semaphore_t* semaphore);
-int semaphore_try_wait(semaphore_t* semaphore);     /* 0 if count is 0 */
-void semaphore_post(semaphore_t* semaphore);        /* safe in interrupts */
+int semaphore_try_wait(semaphore_t* semaphore); /* 0 if count is 0 */
+void semaphore_post(semaphore_t* semaphore);    /* safe in interrupts */
 
 /* For the scheduler: the thread has ended. Interrupts must be off. */
 void sync_thread_ended(thread_t* thread);

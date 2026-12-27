@@ -9,7 +9,6 @@
  * access and every other register zero. The only ways back are
  * interrupts and faults, which arrive on the stack the TSS names.
  */
-void cpu_enter_user_mode(uint32_t entry, uint32_t stack_top)
-    __attribute__((noreturn));
+void cpu_enter_user_mode(uint32_t entry, uint32_t stack_top) __attribute__((noreturn));
 
 #endif

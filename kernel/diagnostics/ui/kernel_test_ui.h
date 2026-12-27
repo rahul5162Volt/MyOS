@@ -7,43 +7,22 @@
 
 void kernel_test_ui_init(void);
 
-void kernel_test_ui_title(
-    const char* text
-);
+void kernel_test_ui_title(const char* text);
 
-void kernel_test_ui_section(
-    const char* text
-);
+void kernel_test_ui_section(const char* text);
 
-void kernel_test_ui_test(
-    const char* label,
-    int passed
-);
+void kernel_test_ui_test(const char* label, int passed);
 
-void kernel_test_ui_count(
-    const char* label,
-    uint16_t count
-);
+void kernel_test_ui_count(const char* label, uint16_t count);
 
-void kernel_test_ui_memory_region(
-    uint16_t index,
-    uint16_t row,
-    const memory_region_t* region
-);
+void kernel_test_ui_memory_region(uint16_t index, uint16_t row, const memory_region_t* region);
 
-void kernel_test_ui_status(
-    const char* text
-);
+void kernel_test_ui_status(const char* text);
 
-void kernel_test_ui_set_page(
-    uint16_t current_page,
-    uint16_t total_pages
-);
+void kernel_test_ui_set_page(uint16_t current_page, uint16_t total_pages);
 
 void kernel_test_ui_page(void);
 
-void kernel_test_ui_render_page(
-    uint16_t page
-);
+void kernel_test_ui_render_page(uint16_t page);
 
 #endif

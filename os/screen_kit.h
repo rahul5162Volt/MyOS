@@ -5,24 +5,24 @@
 
 /* The look shared by the splash, the home screen and the apps. */
 
-#define KIT_VERSION     "MyOS v0.2"
+#define KIT_VERSION "MyOS v0.2"
 
-#define KIT_BACKGROUND  0x00141B26
-#define KIT_BAR         0x001D2736
-#define KIT_TEXT        0x00FFFFFF
-#define KIT_DIM         0x008C9AAD
-#define KIT_ACCENT      0x002F7DD1
-#define KIT_GOOD        0x0057D977
-#define KIT_BAD         0x00FF5C5C
+#define KIT_BACKGROUND 0x00141B26
+#define KIT_BAR        0x001D2736
+#define KIT_TEXT       0x00FFFFFF
+#define KIT_DIM        0x008C9AAD
+#define KIT_ACCENT     0x002F7DD1
+#define KIT_GOOD       0x0057D977
+#define KIT_BAD        0x00FF5C5C
 
 #define KIT_SCREEN_WIDTH  1024
 #define KIT_SCREEN_HEIGHT 768
 #define KIT_BAR_HEIGHT    48
 
 /* One character cell of scale 2 text, spacing included. */
-#define KIT_BIG_ADVANCE   20
+#define KIT_BIG_ADVANCE 20
 
-#define KIT_KEY_ESCAPE    0x01
+#define KIT_KEY_ESCAPE 0x01
 
 /* A text being built in a fixed buffer; what doesn't fit is dropped. */
 typedef struct
@@ -44,8 +44,8 @@ void kit_frame(const char* title, const char* keys);
 void kit_draw_uptime(void);
 
 /* Scale 1 or 2 text on a cleared strip `width` pixels wide. */
-void kit_text(uint16_t x, uint16_t y, uint16_t width, const char* text,
-              uint32_t color, uint32_t background, uint8_t scale);
+void kit_text(uint16_t x, uint16_t y, uint16_t width, const char* text, uint32_t color,
+              uint32_t background, uint8_t scale);
 
 /*
  * The next key press, as a scancode. Returns 0 when a second of uptime

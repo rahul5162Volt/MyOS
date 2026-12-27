@@ -30,20 +30,16 @@ extern unsigned char kernel_end;
 
 static void kernel_log_memory_map(void)
 {
-    const memory_region_t* regions =
-        (const memory_region_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_ADDRESS);
+    const memory_region_t* regions = (const memory_region_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_ADDRESS);
 
-    uint16_t count =
-        *(const uint16_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_COUNT_ADDRESS);
+    uint16_t count = *(const uint16_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_COUNT_ADDRESS);
 
     kprintf("E820 memory map (%u entries):\n", count);
 
     for (uint16_t i = 0; i < count; ++i)
     {
-        kprintf("  %016llx - %016llx  type %u\n",
-            regions[i].base,
-            regions[i].base + regions[i].length - 1,
-            (unsigned)regions[i].type);
+        kprintf("  %016llx - %016llx  type %u\n", regions[i].base,
+                regions[i].base + regions[i].length - 1, (unsigned)regions[i].type);
     }
 }
 
@@ -52,10 +48,9 @@ static kernel_status_t kernel_initialize(void)
     serial_initialize();
 
     kprintf("\nMyOS kernel starting\n");
-    kprintf("Kernel image %p - %p (physical 0x00010000 - %p), bss %p - %p\n",
-        PHYS_TO_VIRT(0x10000), (void*)&kernel_end,
-        (void*)(uintptr_t)VIRT_TO_PHYS(&kernel_end),
-        (void*)&bss_start, (void*)&kernel_end);
+    kprintf("Kernel image %p - %p (physical 0x00010000 - %p), bss %p - %p\n", PHYS_TO_VIRT(0x10000),
+            (void*)&kernel_end, (void*)(uintptr_t)VIRT_TO_PHYS(&kernel_end), (void*)&bss_start,
+            (void*)&kernel_end);
 
     gdt_initialize(KERNEL_STACK_TOP);
     kprintf("GDT and TSS loaded\n");
@@ -68,16 +63,12 @@ static kernel_status_t kernel_initialize(void)
     }
 
     kprintf("Physical memory: RAM ends at %llx, %u of %u pages free (%u KiB)\n",
-        memory_get_usable_end(),
-        (unsigned)memory_get_free_pages(),
-        (unsigned)memory_get_total_pages(),
-        (unsigned)(memory_get_free_pages() * 4));
+            memory_get_usable_end(), (unsigned)memory_get_free_pages(),
+            (unsigned)memory_get_total_pages(), (unsigned)(memory_get_free_pages() * 4));
 
-    const video_info_t* video_info =
-        (const video_info_t*)VIDEO_INFO_ADDRESS;
+    const video_info_t* video_info = (const video_info_t*)VIDEO_INFO_ADDRESS;
 
-    uint32_t framebuffer_size =
-        (uint32_t)video_info->pitch * video_info->height;
+    uint32_t framebuffer_size = (uint32_t)video_info->pitch * video_info->height;
 
     /*
      * Interrupts are still off here, so a fault during setup can only
@@ -89,10 +80,7 @@ static kernel_status_t kernel_initialize(void)
         kernel_panic("paging: out of memory for page tables");
     }
 
-    void* framebuffer = paging_map_device(
-        video_info->framebuffer,
-        framebuffer_size,
-        PAGE_WRITABLE);
+    void* framebuffer = paging_map_device(video_info->framebuffer, framebuffer_size, PAGE_WRITABLE);
 
     if (framebuffer == 0)
     {
@@ -101,28 +89,22 @@ static kernel_status_t kernel_initialize(void)
 
     kprintf("Paging enabled: kernel at %p, RAM direct-mapped at %p, "
             "lower 3 GiB unmapped, %u pages free after page tables\n",
-        PHYS_TO_VIRT(0x10000), (void*)KERNEL_VIRTUAL_BASE,
-        (unsigned)memory_get_free_pages());
+            PHYS_TO_VIRT(0x10000), (void*)KERNEL_VIRTUAL_BASE, (unsigned)memory_get_free_pages());
 
-    framebuffer_init(
-        (uint32_t)(uintptr_t)framebuffer,
-        video_info->pitch,
-        video_info->width,
-        video_info->height,
-        video_info->bpp
-    );
+    framebuffer_init((uint32_t)(uintptr_t)framebuffer, video_info->pitch, video_info->width,
+                     video_info->height, video_info->bpp);
 
-    kprintf("Framebuffer %ux%ux%u, physical %p mapped at %p, pitch %u\n",
-        video_info->width, video_info->height, video_info->bpp,
-        (void*)video_info->framebuffer, framebuffer, video_info->pitch);
+    kprintf("Framebuffer %ux%ux%u, physical %p mapped at %p, pitch %u\n", video_info->width,
+            video_info->height, video_info->bpp, (void*)video_info->framebuffer, framebuffer,
+            video_info->pitch);
 
     if (!heap_initialize(KERNEL_HEAP_BASE, KERNEL_HEAP_SIZE))
     {
         kernel_panic("heap: initialization failed");
     }
 
-    kprintf("Kernel heap at %p, may grow to %u MiB\n",
-        (void*)KERNEL_HEAP_BASE, (unsigned)(KERNEL_HEAP_SIZE >> 20));
+    kprintf("Kernel heap at %p, may grow to %u MiB\n", (void*)KERNEL_HEAP_BASE,
+            (unsigned)(KERNEL_HEAP_SIZE >> 20));
 
     idt_initialize();
     idt_load();
@@ -135,10 +117,10 @@ static kernel_status_t kernel_initialize(void)
 
     scheduler_initialize();
 
-    __asm__ volatile ("sti");
+    __asm__ volatile("sti");
 
     kprintf("Interrupts enabled (timer %u Hz, keyboard IRQ1), scheduler running\n",
-        (unsigned)TIMER_HZ);
+            (unsigned)TIMER_HZ);
 
     return KERNEL_STATUS_OK;
 }

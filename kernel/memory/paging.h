@@ -34,8 +34,8 @@ int paging_map_page(uint32_t virtual_address, uint32_t physical_address, uint32_
  * Maps every page of [virtual_address, + size) to the matching
  * physical pages. Both addresses must have the same page offset.
  */
-int paging_map_range(uint32_t virtual_address, uint32_t physical_address,
-                     uint32_t size, uint32_t flags);
+int paging_map_range(uint32_t virtual_address, uint32_t physical_address, uint32_t size,
+                     uint32_t flags);
 
 /*
  * Maps device memory (such as the framebuffer) into the kernel's
@@ -74,12 +74,11 @@ uint32_t paging_create_address_space(void);
  * isn't aligned, if virtual_address isn't below USER_SPACE_END, or if
  * it is already mapped.
  */
-int paging_map_user_page(uint32_t directory, uint32_t virtual_address,
-                         uint32_t physical_address, uint32_t flags);
+int paging_map_user_page(uint32_t directory, uint32_t virtual_address, uint32_t physical_address,
+                         uint32_t flags);
 
 /* paging_translate() for a lower-half address of one address space. */
-int paging_translate_user(uint32_t directory, uint32_t virtual_address,
-                          uint32_t* physical_address);
+int paging_translate_user(uint32_t directory, uint32_t virtual_address, uint32_t* physical_address);
 
 /*
  * Frees every user page, every user page table and the directory. The

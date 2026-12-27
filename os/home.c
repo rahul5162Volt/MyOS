@@ -20,16 +20,16 @@
 
 #define HOME_SPLASH_MINIMUM_MS 1500
 
-#define HOME_BAR_X      262
-#define HOME_BAR_WIDTH  500
+#define HOME_BAR_X     262
+#define HOME_BAR_WIDTH 500
 
 #define HOME_MENU_X     48
 #define HOME_MENU_Y     112
 #define HOME_MENU_WIDTH 300
 #define HOME_ROW_HEIGHT 56
 
-#define HOME_PANEL_X    420
-#define HOME_PANEL_Y    112
+#define HOME_PANEL_X     420
+#define HOME_PANEL_Y     112
 #define HOME_PANEL_WIDTH 556
 
 typedef enum
@@ -42,9 +42,8 @@ typedef enum
     HOME_ITEM_COUNT
 } home_item_t;
 
-static const char* const home_items[HOME_ITEM_COUNT] = {
-    "Editor", "Calculator", "Processes", "Diagnostics", "Restart"
-};
+static const char* const home_items[HOME_ITEM_COUNT] = {"Editor", "Calculator", "Processes",
+                                                        "Diagnostics", "Restart"};
 
 static uint32_t home_tests_total;
 static uint32_t home_tests_failed;
@@ -53,8 +52,7 @@ static void home_splash_progress(uint32_t done, uint32_t total)
 {
     kit_line_t line;
 
-    framebuffer_fill_rect(HOME_BAR_X, 420,
-                          (uint16_t)(HOME_BAR_WIDTH * done / total), 16,
+    framebuffer_fill_rect(HOME_BAR_X, 420, (uint16_t)(HOME_BAR_WIDTH * done / total), 16,
                           KIT_ACCENT);
 
     kit_line_clear(&line);
@@ -63,8 +61,7 @@ static void home_splash_progress(uint32_t done, uint32_t total)
     kit_line_text(&line, " / ");
     kit_line_number(&line, total);
 
-    kit_text(HOME_BAR_X, 452, HOME_BAR_WIDTH, line.text,
-             KIT_DIM, KIT_BACKGROUND, 1);
+    kit_text(HOME_BAR_X, 452, HOME_BAR_WIDTH, line.text, KIT_DIM, KIT_BACKGROUND, 1);
 
     home_tests_total = total;
 }
@@ -94,18 +91,15 @@ static void home_draw_item(uint32_t index, int selected)
     uint32_t background = selected ? KIT_ACCENT : KIT_BACKGROUND;
 
     framebuffer_fill_rect(HOME_MENU_X, y, HOME_MENU_WIDTH, 44, background);
-    font_draw_string_scaled(HOME_MENU_X + 20, (uint16_t)(y + 6),
-                            home_items[index], KIT_TEXT, 2);
+    font_draw_string_scaled(HOME_MENU_X + 20, (uint16_t)(y + 6), home_items[index], KIT_TEXT, 2);
 }
 
-static void home_panel_line(uint32_t row, const char* label,
-                            const char* value, uint32_t color)
+static void home_panel_line(uint32_t row, const char* label, const char* value, uint32_t color)
 {
     uint16_t y = (uint16_t)(HOME_PANEL_Y + row * 48);
 
     kit_text(HOME_PANEL_X + 24, y, 200, label, KIT_DIM, KIT_BAR, 2);
-    kit_text(HOME_PANEL_X + 236, y, HOME_PANEL_WIDTH - 248, value,
-             color, KIT_BAR, 2);
+    kit_text(HOME_PANEL_X + 236, y, HOME_PANEL_WIDTH - 248, value, color, KIT_BAR, 2);
 }
 
 /* The part of the panel that changes while the screen is up. */
@@ -113,8 +107,7 @@ static void home_draw_status(void)
 {
     uint32_t total = memory_get_total_pages();
     uint32_t used = total - memory_get_free_pages();
-    uint16_t width = (uint16_t)((uint64_t)(HOME_PANEL_WIDTH - 48) *
-                                used / (total ? total : 1));
+    uint16_t width = (uint16_t)((uint64_t)(HOME_PANEL_WIDTH - 48) * used / (total ? total : 1));
     kit_line_t line;
 
     /* Always show a sliver, so the bar never looks broken. */
@@ -123,10 +116,9 @@ static void home_draw_status(void)
         width = 4;
     }
 
-    framebuffer_fill_rect(HOME_PANEL_X + 24, HOME_PANEL_Y + 92,
-                          HOME_PANEL_WIDTH - 48, 16, KIT_BACKGROUND);
-    framebuffer_fill_rect(HOME_PANEL_X + 24, HOME_PANEL_Y + 92,
-                          width, 16, KIT_ACCENT);
+    framebuffer_fill_rect(HOME_PANEL_X + 24, HOME_PANEL_Y + 92, HOME_PANEL_WIDTH - 48, 16,
+                          KIT_BACKGROUND);
+    framebuffer_fill_rect(HOME_PANEL_X + 24, HOME_PANEL_Y + 92, width, 16, KIT_ACCENT);
 
     kit_line_clear(&line);
     kit_line_number(&line, used / 256);
@@ -156,10 +148,8 @@ static void home_draw(uint32_t selected)
         home_draw_item(i, i == selected);
     }
 
-    framebuffer_fill_rect(HOME_PANEL_X, HOME_PANEL_Y - 16,
-                          HOME_PANEL_WIDTH, 352, KIT_BAR);
-    kit_text(HOME_PANEL_X + 24, HOME_PANEL_Y, 200, "System",
-             KIT_TEXT, KIT_BAR, 2);
+    framebuffer_fill_rect(HOME_PANEL_X, HOME_PANEL_Y - 16, HOME_PANEL_WIDTH, 352, KIT_BAR);
+    kit_text(HOME_PANEL_X + 24, HOME_PANEL_Y, 200, "System", KIT_TEXT, KIT_BAR, 2);
 
     home_draw_status();
 
@@ -174,8 +164,7 @@ static void home_draw(uint32_t selected)
     kit_line_text(&line, " / ");
     kit_line_number(&line, home_tests_total);
     kit_line_text(&line, " passed");
-    home_panel_line(6, "Self-tests", line.text,
-                    home_tests_failed ? KIT_BAD : KIT_GOOD);
+    home_panel_line(6, "Self-tests", line.text, home_tests_failed ? KIT_BAD : KIT_GOOD);
 }
 
 static void home_restart(void)
@@ -184,10 +173,10 @@ static void home_restart(void)
     {
         uint16_t limit;
         uint32_t base;
-    } empty_idt = { 0, 0 };
+    } empty_idt = {0, 0};
 
     kprintf("Restarting\n");
-    __asm__ volatile ("cli");
+    __asm__ volatile("cli");
 
     /* Ask the keyboard controller to pulse the CPU reset line. */
     for (uint32_t i = 0; i < 100000 && (inb(0x64) & 0x02); ++i)
@@ -201,11 +190,11 @@ static void home_restart(void)
     }
 
     /* No reset: a fault with no IDT resets the CPU. */
-    __asm__ volatile ("lidt %0; int3" : : "m"(empty_idt));
+    __asm__ volatile("lidt %0; int3" : : "m"(empty_idt));
 
     for (;;)
     {
-        __asm__ volatile ("hlt");
+        __asm__ volatile("hlt");
     }
 }
 
@@ -213,12 +202,23 @@ static void home_open(home_item_t item)
 {
     switch (item)
     {
-        case HOME_EDITOR:      editor_run();      break;
-        case HOME_CALCULATOR:  calculator_run();  break;
-        case HOME_PROCESSES:   processes_run();   break;
-        case HOME_DIAGNOSTICS: kernel_test_show(); break;
-        case HOME_RESTART:     home_restart();    break;
-        default:                                  break;
+        case HOME_EDITOR:
+            editor_run();
+            break;
+        case HOME_CALCULATOR:
+            calculator_run();
+            break;
+        case HOME_PROCESSES:
+            processes_run();
+            break;
+        case HOME_DIAGNOSTICS:
+            kernel_test_show();
+            break;
+        case HOME_RESTART:
+            home_restart();
+            break;
+        default:
+            break;
     }
 }
 

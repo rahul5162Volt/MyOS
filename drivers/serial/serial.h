@@ -11,9 +11,6 @@
 
 int serial_initialize(void);
 
-int serial_is_available(void);
-
 void serial_write_char(char character);
-void serial_write(const char* text);
 
 #endif

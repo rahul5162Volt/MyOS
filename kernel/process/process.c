@@ -36,8 +36,7 @@ process_t* process_create(const char* name)
     }
 
     /* kcalloc left the last byte 0, so the name stays terminated. */
-    for (uint32_t i = 0;
-         name != 0 && i < THREAD_NAME_LENGTH - 1 && name[i] != '\0'; ++i)
+    for (uint32_t i = 0; name != 0 && i < THREAD_NAME_LENGTH - 1 && name[i] != '\0'; ++i)
     {
         process->name[i] = name[i];
     }
@@ -52,12 +51,10 @@ process_t* process_create(const char* name)
     return process;
 }
 
-int process_map_memory(process_t* process, uint32_t address, uint32_t size,
-                       uint32_t flags)
+int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint32_t flags)
 {
     if (process == 0 || size == 0 || address < MEMORY_PAGE_SIZE ||
-        (address & (MEMORY_PAGE_SIZE - 1)) != 0 ||
-        (uint64_t)address + size > USER_SPACE_END)
+        (address & (MEMORY_PAGE_SIZE - 1)) != 0 || (uint64_t)address + size > USER_SPACE_END)
     {
         return 0;
     }
@@ -73,19 +70,15 @@ int process_map_memory(process_t* process, uint32_t address, uint32_t size,
         uint32_t irq_flags = cpu_irq_save();
 
         /* Below the direct-map limit, so the kernel can fill it. */
-        void* page =
-            memory_allocate_page_below(KERNEL_DIRECT_MAP_PHYSICAL_LIMIT);
+        void* page = memory_allocate_page_below(KERNEL_DIRECT_MAP_PHYSICAL_LIMIT);
         int mapped = 0;
 
         if (page != 0)
         {
             memset(PHYS_TO_VIRT(page), 0, MEMORY_PAGE_SIZE);
 
-            mapped = paging_map_user_page(
-                process->page_directory,
-                address + i * MEMORY_PAGE_SIZE,
-                (uint32_t)(uintptr_t)page,
-                flags & PAGE_WRITABLE);
+            mapped = paging_map_user_page(process->page_directory, address + i * MEMORY_PAGE_SIZE,
+                                          (uint32_t)(uintptr_t)page, flags & PAGE_WRITABLE);
 
             if (!mapped)
             {
@@ -104,8 +97,8 @@ int process_map_memory(process_t* process, uint32_t address, uint32_t size,
     return 1;
 }
 
-thread_t* process_start_thread(process_t* process, const char* name,
-                               thread_entry_t entry, void* argument)
+thread_t* process_start_thread(process_t* process, const char* name, thread_entry_t entry,
+                               void* argument)
 {
     if (process == 0)
     {
@@ -116,8 +109,7 @@ thread_t* process_start_thread(process_t* process, const char* name,
 }
 
 /* Whether every page of [address, address + size) is mapped. */
-static int process_range_mapped(const process_t* process, uint32_t address,
-                                uint32_t size)
+static int process_range_mapped(const process_t* process, uint32_t address, uint32_t size)
 {
     if (process == 0 || (uint64_t)address + size > USER_SPACE_END)
     {
@@ -127,11 +119,10 @@ static int process_range_mapped(const process_t* process, uint32_t address,
     uint64_t end = (uint64_t)address + size;
     uint32_t physical;
 
-    for (uint64_t page = address & ~(uint32_t)(MEMORY_PAGE_SIZE - 1);
-         size != 0 && page < end; page += MEMORY_PAGE_SIZE)
+    for (uint64_t page = address & ~(uint32_t)(MEMORY_PAGE_SIZE - 1); size != 0 && page < end;
+         page += MEMORY_PAGE_SIZE)
     {
-        if (!paging_translate_user(process->page_directory,
-                                   (uint32_t)page, &physical))
+        if (!paging_translate_user(process->page_directory, (uint32_t)page, &physical))
         {
             return 0;
         }
@@ -141,13 +132,12 @@ static int process_range_mapped(const process_t* process, uint32_t address,
 }
 
 /* Copies between a checked range of the process and a kernel buffer. */
-static void process_copy(const process_t* process, uint32_t address,
-                         uint8_t* buffer, uint32_t size, int to_process)
+static void process_copy(const process_t* process, uint32_t address, uint8_t* buffer, uint32_t size,
+                         int to_process)
 {
     while (size != 0)
     {
-        uint32_t chunk =
-            MEMORY_PAGE_SIZE - (address & (MEMORY_PAGE_SIZE - 1));
+        uint32_t chunk = MEMORY_PAGE_SIZE - (address & (MEMORY_PAGE_SIZE - 1));
         uint32_t physical = 0;
 
         if (chunk > size)
@@ -172,8 +162,7 @@ static void process_copy(const process_t* process, uint32_t address,
     }
 }
 
-int process_write_memory(process_t* process, uint32_t address,
-                         const void* data, uint32_t size)
+int process_write_memory(process_t* process, uint32_t address, const void* data, uint32_t size)
 {
     /* Check the whole range first, so a bad one changes nothing. */
     if (!process_range_mapped(process, address, size))
@@ -186,8 +175,7 @@ int process_write_memory(process_t* process, uint32_t address,
     return 1;
 }
 
-int process_read_memory(const process_t* process, uint32_t address,
-                        void* buffer, uint32_t size)
+int process_read_memory(const process_t* process, uint32_t address, void* buffer, uint32_t size)
 {
     if (!process_range_mapped(process, address, size))
     {
@@ -208,8 +196,8 @@ static void process_user_thread(void* argument)
     cpu_enter_user_mode(self->user_eip, self->user_esp);
 }
 
-thread_t* process_start_user_thread(process_t* process, const char* name,
-                                    uint32_t entry, uint32_t stack_top)
+thread_t* process_start_user_thread(process_t* process, const char* name, uint32_t entry,
+                                    uint32_t stack_top)
 {
     if (process == 0 || entry >= USER_SPACE_END || stack_top > USER_SPACE_END)
     {
@@ -219,8 +207,7 @@ thread_t* process_start_user_thread(process_t* process, const char* name,
     /* Off, so the thread can't run before it knows where to go. */
     uint32_t flags = cpu_irq_save();
 
-    thread_t* thread =
-        thread_create_in(process, name, process_user_thread, 0);
+    thread_t* thread = thread_create_in(process, name, process_user_thread, 0);
 
     if (thread != 0)
     {
@@ -251,10 +238,9 @@ void process_exit(int exit_code)
 
     process->exit_code = exit_code;
 
-    for (thread_t* thread = process->threads; thread != 0;
-         thread = thread->process_next)
+    for (thread_t* thread = process->threads; thread != 0; thread = thread->process_next)
     {
-        thread_kill(thread);    /* skips the caller */
+        thread_kill(thread); /* skips the caller */
     }
 
     thread_exit();
@@ -325,8 +311,7 @@ uint32_t process_count(void)
 
 void process_forget_waiter(const thread_t* thread)
 {
-    for (process_t* process = process_list; process != 0;
-         process = process->next)
+    for (process_t* process = process_list; process != 0; process = process->next)
     {
         if (process->waiter == thread)
         {

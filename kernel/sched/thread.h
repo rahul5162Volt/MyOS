@@ -24,14 +24,14 @@ typedef enum
     THREAD_READY,
     THREAD_RUNNING,
     THREAD_SLEEPING,
-    THREAD_BLOCKED,     /* waiting for a thread, a process or a lock */
+    THREAD_BLOCKED, /* waiting for a thread, a process or a lock */
     THREAD_DEAD
 } thread_state_t;
 
 typedef void (*thread_entry_t)(void* argument);
 
-struct process;     /* process/process.h */
-struct wait_queue;  /* sync/sync.h */
+struct process;    /* process/process.h */
+struct wait_queue; /* sync/sync.h */
 struct mutex;
 struct semaphore;
 
@@ -41,29 +41,29 @@ typedef struct thread
     char name[THREAD_NAME_LENGTH];
     thread_state_t state;
 
-    uint32_t esp;               /* saved stack pointer while switched out */
-    void* stack;                /* kmalloc'd stack (0 for "main") */
+    uint32_t esp; /* saved stack pointer while switched out */
+    void* stack;  /* kmalloc'd stack (0 for "main") */
 
-    uint64_t wake_tick;         /* THREAD_SLEEPING: when to wake */
-    struct thread* joiner;      /* thread waiting for this one to exit */
+    uint64_t wake_tick;    /* THREAD_SLEEPING: when to wake */
+    struct thread* joiner; /* thread waiting for this one to exit */
 
     thread_entry_t entry;
     void* argument;
 
-    uint32_t user_eip;          /* where a user thread enters ring 3 */
-    uint32_t user_esp;          /* and the stack it starts with there */
+    uint32_t user_eip; /* where a user thread enters ring 3 */
+    uint32_t user_esp; /* and the stack it starts with there */
 
-    uint64_t ticks_run;         /* time slices this thread has used */
+    uint64_t ticks_run; /* time slices this thread has used */
 
-    struct thread* next;        /* circular list of all threads */
+    struct thread* next; /* circular list of all threads */
 
     /* Used by sync/. */
-    struct wait_queue* waiting_on;  /* queue the thread sleeps in */
-    struct thread* wait_next;       /* next sleeper in that queue */
+    struct wait_queue* waiting_on; /* queue the thread sleeps in */
+    struct thread* wait_next;      /* next sleeper in that queue */
     struct mutex* held_mutexes;
-    struct semaphore* granted;      /* unit handed over, not yet used */
+    struct semaphore* granted; /* unit handed over, not yet used */
 
-    struct process* process;    /* 0 for a kernel thread */
+    struct process* process;     /* 0 for a kernel thread */
     struct thread* process_next; /* next thread of the same process */
 } thread_t;
 
@@ -80,8 +80,8 @@ void scheduler_tick(void);
 thread_t* thread_create(const char* name, thread_entry_t entry, void* argument);
 
 /* Same, but in `process` (0 for a kernel thread). */
-thread_t* thread_create_in(struct process* process, const char* name,
-                           thread_entry_t entry, void* argument);
+thread_t* thread_create_in(struct process* process, const char* name, thread_entry_t entry,
+                           void* argument);
 
 /*
  * Stops another thread for good. It must still be joined. Anything it
@@ -114,7 +114,7 @@ uint32_t scheduler_thread_count(void);
 typedef struct
 {
     uint32_t id;
-    uint32_t pid;               /* 0 for a kernel thread */
+    uint32_t pid; /* 0 for a kernel thread */
     char name[THREAD_NAME_LENGTH];
     thread_state_t state;
     uint64_t ticks_run;

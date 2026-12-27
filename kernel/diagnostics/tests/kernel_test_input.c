@@ -23,9 +23,8 @@ static int test_next(uint8_t code, uint8_t flags, char ascii)
 {
     key_event_t event;
 
-    return keyboard_read_event_until(&event, timer_ticks()) &&
-           event.code == code && event.flags == flags &&
-           event.ascii == ascii;
+    return keyboard_read_event_until(&event, timer_ticks()) && event.code == code &&
+           event.flags == flags && event.ascii == ascii;
 }
 
 int test_input_key_events(void)
@@ -41,23 +40,15 @@ int test_input_key_events(void)
     keyboard_flush();
     test_type(keys, sizeof(keys));
 
-    int ok =
-        test_next(0x2A, KEY_SHIFT, 0) &&
-        test_next(0x1E, KEY_SHIFT, 'A') &&
-        test_next(0x1E, KEY_SHIFT | KEY_RELEASED, 'A') &&
-        test_next(0x2A, KEY_RELEASED, 0) &&
-        test_next(0x3A, KEY_CAPS_LOCK, 0) &&
-        test_next(0x3A, KEY_CAPS_LOCK, 0) &&
-        test_next(0x3A, KEY_CAPS_LOCK | KEY_RELEASED, 0) &&
-        test_next(0x1E, KEY_CAPS_LOCK, 'A') &&
-        test_next(0x3A, 0, 0) &&
-        test_next(0x3A, KEY_RELEASED, 0) &&
-        test_next(0x48, KEY_EXTENDED, 0) &&
-        test_next(0x1D, KEY_EXTENDED | KEY_CTRL, 0) &&
-        test_next(0x2E, KEY_CTRL, 'c') &&
-        test_next(0x1D, KEY_EXTENDED | KEY_RELEASED, 0) &&
-        test_next(0x38, KEY_ALT, 0) &&
-        test_next(0x38, KEY_RELEASED, 0);
+    int ok = test_next(0x2A, KEY_SHIFT, 0) && test_next(0x1E, KEY_SHIFT, 'A') &&
+             test_next(0x1E, KEY_SHIFT | KEY_RELEASED, 'A') && test_next(0x2A, KEY_RELEASED, 0) &&
+             test_next(0x3A, KEY_CAPS_LOCK, 0) && test_next(0x3A, KEY_CAPS_LOCK, 0) &&
+             test_next(0x3A, KEY_CAPS_LOCK | KEY_RELEASED, 0) &&
+             test_next(0x1E, KEY_CAPS_LOCK, 'A') && test_next(0x3A, 0, 0) &&
+             test_next(0x3A, KEY_RELEASED, 0) && test_next(0x48, KEY_EXTENDED, 0) &&
+             test_next(0x1D, KEY_EXTENDED | KEY_CTRL, 0) && test_next(0x2E, KEY_CTRL, 'c') &&
+             test_next(0x1D, KEY_EXTENDED | KEY_RELEASED, 0) && test_next(0x38, KEY_ALT, 0) &&
+             test_next(0x38, KEY_RELEASED, 0);
 
     keyboard_flush();
 
@@ -74,8 +65,8 @@ static void test_reader(void* argument)
 
 int test_input_blocking_read(void)
 {
-    static const uint8_t key[] = { 0x10 };
-    static const uint8_t release[] = { 0x90 };
+    static const uint8_t key[] = {0x10};
+    static const uint8_t release[] = {0x90};
 
     keyboard_flush();
     test_reads = 0;
@@ -83,8 +74,7 @@ int test_input_blocking_read(void)
     /* With nothing typed, a timed read ends on time. */
     key_event_t event;
     uint64_t start = timer_ticks();
-    int ok = !keyboard_read_event_until(&event, start + 5) &&
-             timer_ticks() >= start + 5;
+    int ok = !keyboard_read_event_until(&event, start + 5) && timer_ticks() >= start + 5;
 
     thread_t* reader = thread_create("reader", test_reader, 0);
 
@@ -100,8 +90,7 @@ int test_input_blocking_read(void)
     timer_sleep_ms(100);
 
     /* It sleeps: no key, no CPU time. */
-    ok = ok && test_reads == 0 && reader->state == THREAD_BLOCKED &&
-         reader->ticks_run == ticks;
+    ok = ok && test_reads == 0 && reader->state == THREAD_BLOCKED && reader->ticks_run == ticks;
 
     test_type(key, 1);
     thread_join(reader);
@@ -116,7 +105,7 @@ int test_input_blocking_read(void)
 
 int test_input_killed_reader(void)
 {
-    static const uint8_t key[] = { 0x11, 0x91 };
+    static const uint8_t key[] = {0x11, 0x91};
 
     keyboard_flush();
     test_reads = 0;

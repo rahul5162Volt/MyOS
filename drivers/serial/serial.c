@@ -22,12 +22,12 @@ static int serial_available;
 
 int serial_initialize(void)
 {
-    outb(SERIAL_INTERRUPT, 0x00);       /* No UART interrupts; we poll. */
-    outb(SERIAL_LINE_CONTROL, 0x80);    /* DLAB on to set the divisor.  */
-    outb(SERIAL_DIVISOR_LOW, 0x01);     /* 115200 / 1 = 115200 baud.    */
+    outb(SERIAL_INTERRUPT, 0x00);    /* No UART interrupts; we poll. */
+    outb(SERIAL_LINE_CONTROL, 0x80); /* DLAB on to set the divisor.  */
+    outb(SERIAL_DIVISOR_LOW, 0x01);  /* 115200 / 1 = 115200 baud.    */
     outb(SERIAL_DIVISOR_HIGH, 0x00);
-    outb(SERIAL_LINE_CONTROL, 0x03);    /* 8 bits, no parity, 1 stop.   */
-    outb(SERIAL_FIFO_CONTROL, 0xC7);    /* FIFO on, cleared, 14 bytes.  */
+    outb(SERIAL_LINE_CONTROL, 0x03); /* 8 bits, no parity, 1 stop.   */
+    outb(SERIAL_FIFO_CONTROL, 0xC7); /* FIFO on, cleared, 14 bytes.  */
 
     /*
      * Loopback self-test: if the byte doesn't come back, there is no
@@ -42,15 +42,10 @@ int serial_initialize(void)
         return 0;
     }
 
-    outb(SERIAL_MODEM_CONTROL, 0x0F);   /* Normal operation. */
+    outb(SERIAL_MODEM_CONTROL, 0x0F); /* Normal operation. */
 
     serial_available = 1;
     return 1;
-}
-
-int serial_is_available(void)
-{
-    return serial_available;
 }
 
 void serial_write_char(char character)
@@ -72,13 +67,5 @@ void serial_write_char(char character)
             outb(SERIAL_DATA, (unsigned char)character);
             return;
         }
-    }
-}
-
-void serial_write(const char* text)
-{
-    while (*text)
-    {
-        serial_write_char(*text++);
     }
 }

@@ -5,42 +5,49 @@
 char editor_get_char(unsigned int row, unsigned int column)
 {
     if (row >= EDITOR_MAX_LINES)
+    {
         return ' ';
+    }
 
     if (column >= EDITOR_MAX_COLUMNS)
+    {
         return ' ';
+    }
 
     return editor_lines[row].text[column];
 }
 
-void editor_set_char(
-    unsigned int row,
-    unsigned int column,
-    char character
-)
+void editor_set_char(unsigned int row, unsigned int column, char character)
 {
     if (row >= EDITOR_MAX_LINES)
+    {
         return;
+    }
 
     if (column >= EDITOR_MAX_COLUMNS)
+    {
         return;
+    }
 
     editor_lines[row].text[column] = character;
 }
 
 void editor_insert_char(char character)
 {
-    EditorLine *line;
+    EditorLine* line;
     unsigned int index;
 
     if (editor_cursor_row >= EDITOR_MAX_LINES)
+    {
         return;
+    }
 
-    line =
-        &editor_lines[editor_cursor_row];
+    line = &editor_lines[editor_cursor_row];
 
     if (line->length >= EDITOR_MAX_COLUMNS)
+    {
         return;
+    }
 
     /*
      * Shift existing characters one position
@@ -50,8 +57,7 @@ void editor_insert_char(char character)
 
     while (index > editor_cursor_column)
     {
-        line->text[index] =
-            line->text[index - 1];
+        line->text[index] = line->text[index - 1];
 
         index--;
     }
@@ -59,8 +65,7 @@ void editor_insert_char(char character)
     /*
      * Insert the new character.
      */
-    line->text[editor_cursor_column] =
-        character;
+    line->text[editor_cursor_column] = character;
 
     line->length++;
 
@@ -69,6 +74,5 @@ void editor_insert_char(char character)
      */
     editor_cursor_column++;
 
-    editor_preferred_column =
-        editor_cursor_column;
+    editor_preferred_column = editor_cursor_column;
 }

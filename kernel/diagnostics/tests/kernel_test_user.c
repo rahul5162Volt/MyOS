@@ -38,8 +38,7 @@ typedef struct
     uint32_t length;
 } user_data_t;
 
-#define USER_PROGRAM(name) \
-    extern const uint8_t user_program_##name[], user_program_##name##_end[]
+#define USER_PROGRAM(name) extern const uint8_t user_program_##name[], user_program_##name##_end[]
 
 USER_PROGRAM(report);
 USER_PROGRAM(privileged);
@@ -59,8 +58,7 @@ USER_PROGRAM(blind_write);
 USER_PROGRAM(jump);
 
 #define LOAD(name) \
-    user_load(user_program_##name, \
-        (uint32_t)(user_program_##name##_end - user_program_##name))
+    user_load(user_program_##name, (uint32_t)(user_program_##name##_end - user_program_##name))
 
 /* A process with the program, a zeroed data page and a stack. */
 static process_t* user_load(const uint8_t* code, uint32_t size)
@@ -74,8 +72,7 @@ static process_t* user_load(const uint8_t* code, uint32_t size)
 
     if (!process_map_memory(process, USER_CODE, size, 0) ||
         !process_write_memory(process, USER_CODE, code, size) ||
-        !process_map_memory(process, USER_DATA, MEMORY_PAGE_SIZE,
-                            PAGE_WRITABLE) ||
+        !process_map_memory(process, USER_DATA, MEMORY_PAGE_SIZE, PAGE_WRITABLE) ||
         !process_map_memory(process, USER_STACK, STACK_SIZE, PAGE_WRITABLE))
     {
         process_wait(process, 0);
@@ -105,8 +102,8 @@ static int user_run(process_t* process, user_data_t* result)
         return 0;
     }
 
-    int started = process_start_user_thread(
-        process, "user", USER_CODE, USER_STACK + STACK_SIZE) != 0;
+    int started =
+        process_start_user_thread(process, "user", USER_CODE, USER_STACK + STACK_SIZE) != 0;
 
     while (process->live_threads != 0)
     {
@@ -125,30 +122,27 @@ static int user_run(process_t* process, user_data_t* result)
 
 int test_user_mode_entry(void)
 {
-    user_data_t result = { 0 };
+    user_data_t result = {0};
 
     int code = user_run(LOAD(report), &result);
 
     return code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE) &&
-           result.cs_seen == GDT_USER_CODE_SELECTOR &&
-           result.ss_seen == GDT_USER_DATA_SELECTOR &&
+           result.cs_seen == GDT_USER_CODE_SELECTOR && result.ss_seen == GDT_USER_DATA_SELECTOR &&
            result.stack_ok == 0x12345678;
 }
 
 static int user_expect_fault(process_t* process, int vector)
 {
-    user_data_t result = { 0 };
+    user_data_t result = {0};
 
-    return user_run(process, &result) == PROCESS_EXIT_FAULT(vector) &&
-           result.after == 0;
+    return user_run(process, &result) == PROCESS_EXIT_FAULT(vector) && result.after == 0;
 }
 
 int test_user_mode_faults(void)
 {
     uint32_t processes_before = process_count();
 
-    return user_expect_fault(LOAD(privileged),
-                             EXCEPTION_GENERAL_PROTECTION) &&
+    return user_expect_fault(LOAD(privileged), EXCEPTION_GENERAL_PROTECTION) &&
            user_expect_fault(LOAD(port_io), EXCEPTION_GENERAL_PROTECTION) &&
            user_expect_fault(LOAD(read_kernel), EXCEPTION_PAGE_FAULT) &&
            user_expect_fault(LOAD(write_code), EXCEPTION_PAGE_FAULT) &&
@@ -164,12 +158,9 @@ int test_user_mode_preemption(void)
     /* The two threads of `first` use different pages of its stack. */
     int started =
         first != 0 && second != 0 &&
-        process_start_user_thread(first, "a", USER_CODE,
-                                  USER_STACK + STACK_SIZE) != 0 &&
-        process_start_user_thread(first, "b", USER_CODE,
-                                  USER_STACK + MEMORY_PAGE_SIZE) != 0 &&
-        process_start_user_thread(second, "c", USER_CODE,
-                                  USER_STACK + STACK_SIZE) != 0;
+        process_start_user_thread(first, "a", USER_CODE, USER_STACK + STACK_SIZE) != 0 &&
+        process_start_user_thread(first, "b", USER_CODE, USER_STACK + MEMORY_PAGE_SIZE) != 0 &&
+        process_start_user_thread(second, "c", USER_CODE, USER_STACK + STACK_SIZE) != 0;
 
     int passed = 0;
 
@@ -179,31 +170,28 @@ int test_user_mode_preemption(void)
 
         const volatile user_data_t* one = user_data(first);
         const volatile user_data_t* two = user_data(second);
-        uint32_t seen[3] = { one->count[0], one->count[1], two->count[0] };
+        uint32_t seen[3] = {one->count[0], one->count[1], two->count[0]};
 
         timer_sleep_ms(100);
 
         /* All three keep running, so each was preempted and resumed. */
-        passed = seen[0] != 0 && seen[1] != 0 && seen[2] != 0 &&
-                 one->count[0] != seen[0] && one->count[1] != seen[1] &&
-                 two->count[0] != seen[2] &&
-                 first->live_threads == 2 && second->live_threads == 1;
+        passed = seen[0] != 0 && seen[1] != 0 && seen[2] != 0 && one->count[0] != seen[0] &&
+                 one->count[1] != seen[1] && two->count[0] != seen[2] && first->live_threads == 2 &&
+                 second->live_threads == 1;
     }
 
     uint32_t stop = 1;
-    int codes[2] = { 0, 0 };
-    process_t* processes[2] = { first, second };
+    int codes[2] = {0, 0};
+    process_t* processes[2] = {first, second};
 
     for (int i = 0; i < 2; ++i)
     {
-        process_write_memory(processes[i],
-            USER_DATA + __builtin_offsetof(user_data_t, stop),
-            &stop, sizeof(stop));
+        process_write_memory(processes[i], USER_DATA + __builtin_offsetof(user_data_t, stop), &stop,
+                             sizeof(stop));
         process_wait(processes[i], &codes[i]);
     }
 
-    return passed &&
-           codes[0] == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE) &&
+    return passed && codes[0] == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE) &&
            codes[1] == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE);
 }
 
@@ -233,8 +221,7 @@ int test_user_mode_memory_freed(void)
     heap_get_stats(&heap_after);
 
     return memory_get_free_pages() == pages_before &&
-           heap_after.used_bytes == heap_before.used_bytes &&
-           heap_check();
+           heap_after.used_bytes == heap_before.used_bytes && heap_check();
 }
 
 /* Index of the newest console line equal to `text`, or -1. */
@@ -265,8 +252,8 @@ int test_syscall_read_key(void)
         return 0;
     }
 
-    thread_t* thread = process_start_user_thread(
-        process, "user", USER_CODE, USER_STACK + STACK_SIZE);
+    thread_t* thread =
+        process_start_user_thread(process, "user", USER_CODE, USER_STACK + STACK_SIZE);
 
     if (thread == 0)
     {
@@ -279,7 +266,7 @@ int test_syscall_read_key(void)
     /* The program sleeps in read_key until something is typed. */
     int ok = thread->state == THREAD_BLOCKED;
 
-    keyboard_handle_scancode(0x23);     /* h */
+    keyboard_handle_scancode(0x23); /* h */
     keyboard_handle_scancode(0xA3);
 
     while (process->live_threads != 0)
@@ -291,10 +278,8 @@ int test_syscall_read_key(void)
     int code = 0;
 
     ok = process_wait(process, &code) && ok && code == 7 &&
-         KEY_EVENT_CODE(data.result[0]) == 0x23 &&
-         KEY_EVENT_ASCII(data.result[0]) == 'h' &&
-         KEY_EVENT_FLAGS(data.result[0]) == 0 &&
-         KEY_EVENT_FLAGS(data.result[1]) == KEY_RELEASED;
+         KEY_EVENT_CODE(data.result[0]) == 0x23 && KEY_EVENT_ASCII(data.result[0]) == 'h' &&
+         KEY_EVENT_FLAGS(data.result[0]) == 0 && KEY_EVENT_FLAGS(data.result[1]) == KEY_RELEASED;
 
     keyboard_flush();
 
@@ -303,23 +288,20 @@ int test_syscall_read_key(void)
 
 int test_syscall_basics(void)
 {
-    user_data_t data = { 0 };
+    user_data_t data = {0};
     process_t* process = LOAD(sys_basics);
     uint32_t pid = process != 0 ? process->pid : 0;
 
     int code = user_run(process, &data);
 
-    return code == 0x34 &&
-           data.result[0] == pid &&
-           data.result[2] == 0 &&
+    return code == 0x34 && data.result[0] == pid && data.result[2] == 0 &&
            data.result[3] - data.result[1] >= 100 &&
-           data.result[4] == (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL &&
-           data.result[5] == 1;
+           data.result[4] == (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL && data.result[5] == 1;
 }
 
 int test_syscall_write(void)
 {
-    user_data_t data = { 0 };
+    user_data_t data = {0};
 
     /* This program ends with exit(0), which user_run can't tell apart
      * from a failure to start, so the results have to show it ran. */
@@ -328,11 +310,8 @@ int test_syscall_write(void)
         return 0;
     }
 
-    return data.result[6] == 0 &&
-           data.result[7] == 9 &&
-           data.result[8] == SYSCALL_WRITE_MAX &&
-           console_find("hello from ring 3") >= 0 &&
-           console_find("split ok") >= 0;
+    return data.result[6] == 0 && data.result[7] == 9 && data.result[8] == SYSCALL_WRITE_MAX &&
+           console_find("hello from ring 3") >= 0 && console_find("split ok") >= 0;
 }
 
 int test_syscall_exit(void)
@@ -342,10 +321,8 @@ int test_syscall_exit(void)
 
     int started =
         process != 0 &&
-        process_start_user_thread(process, "spin", USER_CODE,
-                                  USER_STACK + STACK_SIZE) != 0 &&
-        process_start_user_thread(process, "exit", USER_CODE,
-                                  USER_STACK + MEMORY_PAGE_SIZE) != 0;
+        process_start_user_thread(process, "spin", USER_CODE, USER_STACK + STACK_SIZE) != 0 &&
+        process_start_user_thread(process, "exit", USER_CODE, USER_STACK + MEMORY_PAGE_SIZE) != 0;
 
     int code = 0;
 
@@ -355,13 +332,12 @@ int test_syscall_exit(void)
 
 int test_syscall_bad_gate(void)
 {
-    return user_expect_fault(LOAD(sys_bad_gate),
-                             EXCEPTION_GENERAL_PROTECTION);
+    return user_expect_fault(LOAD(sys_bad_gate), EXCEPTION_GENERAL_PROTECTION);
 }
 
 int test_syscall_two_programs(void)
 {
-    process_t* processes[2] = { LOAD(sys_print), LOAD(sys_print) };
+    process_t* processes[2] = {LOAD(sys_print), LOAD(sys_print)};
     int started = 1;
 
     /* Off, so both start in the same time slice. */
@@ -372,17 +348,16 @@ int test_syscall_two_programs(void)
         uint32_t letter = 'A' + i;
 
         started =
-            process_write_memory(processes[i],
-                USER_DATA + __builtin_offsetof(user_data_t, letter),
-                &letter, sizeof(letter)) &&
-            process_start_user_thread(processes[i], "print", USER_CODE,
-                                      USER_STACK + STACK_SIZE) != 0 &&
+            process_write_memory(processes[i], USER_DATA + __builtin_offsetof(user_data_t, letter),
+                                 &letter, sizeof(letter)) &&
+            process_start_user_thread(processes[i], "print", USER_CODE, USER_STACK + STACK_SIZE) !=
+                0 &&
             started;
     }
 
     cpu_irq_restore(flags);
 
-    int codes[2] = { -1, -1 };
+    int codes[2] = {-1, -1};
 
     for (int i = 0; i < 2; ++i)
     {
@@ -412,8 +387,7 @@ int test_syscall_two_programs(void)
     {
         for (int program = 0; program < 2; ++program)
         {
-            if (at[program][number] > at[0][number + 1] ||
-                at[program][number] > at[1][number + 1])
+            if (at[program][number] > at[0][number + 1] || at[program][number] > at[1][number + 1])
             {
                 return 0;
             }
@@ -426,16 +400,14 @@ int test_syscall_two_programs(void)
 /* Puts the address (and length) a program goes after in its data page. */
 static int user_aim(process_t* process, uint32_t address, uint32_t length)
 {
-    uint32_t target[2] = { address, length };
+    uint32_t target[2] = {address, length};
 
-    return process_write_memory(process,
-        USER_DATA + __builtin_offsetof(user_data_t, address),
-        target, sizeof(target));
+    return process_write_memory(process, USER_DATA + __builtin_offsetof(user_data_t, address),
+                                target, sizeof(target));
 }
 
 /* Whether the program is ended by a page fault before it gets further. */
-static int user_expect_killed(process_t* process, uint32_t address,
-                              uint32_t length)
+static int user_expect_killed(process_t* process, uint32_t address, uint32_t length)
 {
     int aimed = user_aim(process, address, length);
 
@@ -445,11 +417,11 @@ static int user_expect_killed(process_t* process, uint32_t address,
 int test_isolation_bad_pointers(void)
 {
     static const uint32_t bad[][2] = {
-        { 0xC0010000,        16 },  /* kernel memory */
-        { 0,                 16 },  /* null */
-        { 0x00700000,        16 },  /* unmapped */
-        { USER_DATA + 0xFF0, 32 },  /* runs off a page */
-        { 0xFFFFFFF0,        32 },  /* wraps around */
+        {0xC0010000, 16},        /* kernel memory */
+        {0, 16},                 /* null */
+        {0x00700000, 16},        /* unmapped */
+        {USER_DATA + 0xFF0, 32}, /* runs off a page */
+        {0xFFFFFFF0, 32},        /* wraps around */
     };
     uint32_t processes_before = process_count();
 
@@ -475,8 +447,7 @@ int test_isolation_kernel_memory(void)
 
     return user_expect_killed(LOAD(poke), address, 0) &&
            user_expect_killed(LOAD(blind_write), address, 0) &&
-           user_expect_killed(LOAD(jump), address, 0) &&
-           isolation_canary == 0x600DCAFE;
+           user_expect_killed(LOAD(jump), address, 0) && isolation_canary == 0x600DCAFE;
 }
 
 /* A program can't reach memory that only another process has. */
@@ -485,31 +456,26 @@ int test_isolation_other_process(void)
     const uint32_t address = 0x00700000;
     uint32_t secret = 0x5EC2E7;
     uint32_t seen = 0;
-    process_t* owner = LOAD(report);    /* never started */
+    process_t* owner = LOAD(report); /* never started */
 
-    int passed =
-        owner != 0 &&
-        process_map_memory(owner, address, MEMORY_PAGE_SIZE,
-                           PAGE_WRITABLE) &&
-        process_write_memory(owner, address, &secret, sizeof(secret)) &&
-        user_expect_killed(LOAD(poke), address, 0);
+    int passed = owner != 0 &&
+                 process_map_memory(owner, address, MEMORY_PAGE_SIZE, PAGE_WRITABLE) &&
+                 process_write_memory(owner, address, &secret, sizeof(secret)) &&
+                 user_expect_killed(LOAD(poke), address, 0);
 
     /* With a page of its own there, a program sees only that one. */
     process_t* other = LOAD(poke);
-    user_data_t data = { 0 };
+    user_data_t data = {0};
 
     passed = passed && other != 0 &&
-        process_map_memory(other, address, MEMORY_PAGE_SIZE,
-                           PAGE_WRITABLE) &&
-        user_aim(other, address, 0);
+             process_map_memory(other, address, MEMORY_PAGE_SIZE, PAGE_WRITABLE) &&
+             user_aim(other, address, 0);
 
     int code = user_run(other, &data);
 
-    passed = passed &&
-        code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE) &&
-        data.after == 1 && data.result[0] == 0 &&
-        process_read_memory(owner, address, &seen, sizeof(seen)) &&
-        seen == secret;
+    passed = passed && code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE) && data.after == 1 &&
+             data.result[0] == 0 && process_read_memory(owner, address, &seen, sizeof(seen)) &&
+             seen == secret;
 
     if (owner != 0)
     {
@@ -530,8 +496,7 @@ int test_isolation_neighbor(void)
     }
 
     int passed =
-        process_start_user_thread(neighbor, "neighbor", USER_CODE,
-                                  USER_STACK + STACK_SIZE) != 0 &&
+        process_start_user_thread(neighbor, "neighbor", USER_CODE, USER_STACK + STACK_SIZE) != 0 &&
         user_expect_killed(LOAD(poke), 0xC0010000, 0) &&
         user_expect_killed(LOAD(sys_bad_write), 0, 16);
 
@@ -541,18 +506,15 @@ int test_isolation_neighbor(void)
 
         timer_sleep_ms(100);
 
-        passed = user_data(neighbor)->count[0] != before &&
-                 neighbor->live_threads == 1;
+        passed = user_data(neighbor)->count[0] != before && neighbor->live_threads == 1;
     }
 
     uint32_t stop = 1;
     int code = 0;
 
-    process_write_memory(neighbor,
-        USER_DATA + __builtin_offsetof(user_data_t, stop),
-        &stop, sizeof(stop));
+    process_write_memory(neighbor, USER_DATA + __builtin_offsetof(user_data_t, stop), &stop,
+                         sizeof(stop));
     process_wait(neighbor, &code);
 
-    return passed &&
-           code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE);
+    return passed && code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE);
 }

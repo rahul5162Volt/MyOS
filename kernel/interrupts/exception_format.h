@@ -3,9 +3,6 @@
 
 #include <stdint.h>
 
-void exception_format_uint32_hex(
-    uint32_t value,
-    char* buffer
-);
+void exception_format_uint32_hex(uint32_t value, char* buffer);
 
 #endif

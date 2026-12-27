@@ -12,8 +12,7 @@
  *   width and '0' flag, e.g. %08x, %4u, %-10s
  */
 
-void kprintf(const char* format, ...)
-    __attribute__((format(printf, 1, 2)));
+void kprintf(const char* format, ...) __attribute__((format(printf, 1, 2)));
 
 void kvprintf(const char* format, va_list arguments);
 

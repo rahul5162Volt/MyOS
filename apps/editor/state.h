@@ -1,7 +1,7 @@
 #ifndef EDITOR_STATE_H
 #define EDITOR_STATE_H
 
-#define EDITOR_MAX_LINES 25
+#define EDITOR_MAX_LINES   25
 #define EDITOR_MAX_COLUMNS 80
 
 typedef struct

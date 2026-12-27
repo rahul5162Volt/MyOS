@@ -26,9 +26,7 @@
 
 static kernel_test_results_t kernel_test_results;
 
-static void kernel_test_render_page(
-    uint16_t page
-)
+static void kernel_test_render_page(uint16_t page)
 {
     kernel_test_ui_render_page(page);
 
@@ -38,106 +36,44 @@ static void kernel_test_render_page(
 
         kernel_test_ui_section("Memory Tests");
 
-        kernel_test_ui_test(
-            "Page allocation",
-            kernel_test_results.page_allocation
-        );
+        kernel_test_ui_test("Page allocation", kernel_test_results.page_allocation);
 
-        kernel_test_ui_test(
-            "Reserved memory",
-            kernel_test_results.reserved_memory
-        );
+        kernel_test_ui_test("Reserved memory", kernel_test_results.reserved_memory);
 
-        kernel_test_ui_test(
-            "Multiple allocation",
-            kernel_test_results.multiple_page_allocation
-        );
+        kernel_test_ui_test("Multiple allocation", kernel_test_results.multiple_page_allocation);
 
-        kernel_test_ui_test(
-            "Multiple page reuse",
-            kernel_test_results.multiple_page_reuse
-        );
+        kernel_test_ui_test("Multiple page reuse", kernel_test_results.multiple_page_reuse);
 
-        kernel_test_ui_test(
-            "Invalid page free",
-            kernel_test_results.invalid_page_free
-        );
+        kernel_test_ui_test("Invalid page free", kernel_test_results.invalid_page_free);
 
-        kernel_test_ui_test(
-            "Page fragmentation",
-            kernel_test_results.page_fragmentation
-        );
+        kernel_test_ui_test("Page fragmentation", kernel_test_results.page_fragmentation);
 
-        kernel_test_ui_test(
-            "PMM stress",
-            kernel_test_results.pmm_stress
-        );
+        kernel_test_ui_test("PMM stress", kernel_test_results.pmm_stress);
 
-        kernel_test_ui_test(
-            "Heap allocation",
-            kernel_test_results.heap_allocation
-        );
+        kernel_test_ui_test("Heap allocation", kernel_test_results.heap_allocation);
 
-        kernel_test_ui_test(
-            "Heap multiple allocation",
-            kernel_test_results.heap_multiple_allocation
-        );
+        kernel_test_ui_test("Heap multiple allocation",
+                            kernel_test_results.heap_multiple_allocation);
 
-        kernel_test_ui_test(
-            "Heap allocation sizes",
-            kernel_test_results.heap_allocation_sizes
-        );
+        kernel_test_ui_test("Heap allocation sizes", kernel_test_results.heap_allocation_sizes);
 
-        kernel_test_ui_test(
-            "Heap free and reuse",
-            kernel_test_results.heap_free_reuse
-        );
-        kernel_test_ui_test(
-            "Heap coalescing",
-            kernel_test_results.heap_coalescing
-        );
-        kernel_test_ui_test(
-            "Heap realloc and calloc",
-            kernel_test_results.heap_realloc
-        );
-        kernel_test_ui_test(
-            "Heap stress 2000 ops",
-            kernel_test_results.heap_stress
-        );
-        kernel_test_ui_test(
-            "Heap out of memory",
-            kernel_test_results.heap_out_of_memory
-        );
+        kernel_test_ui_test("Heap free and reuse", kernel_test_results.heap_free_reuse);
+        kernel_test_ui_test("Heap coalescing", kernel_test_results.heap_coalescing);
+        kernel_test_ui_test("Heap realloc and calloc", kernel_test_results.heap_realloc);
+        kernel_test_ui_test("Heap stress 2000 ops", kernel_test_results.heap_stress);
+        kernel_test_ui_test("Heap out of memory", kernel_test_results.heap_out_of_memory);
 
-        kernel_test_ui_test(
-            "Timer IRQ0",
-            kernel_test_results.timer_irq
-        );
+        kernel_test_ui_test("Timer IRQ0", kernel_test_results.timer_irq);
 
-        kernel_test_ui_test(
-            "Paging enabled",
-            kernel_test_results.paging_enabled
-        );
+        kernel_test_ui_test("Paging enabled", kernel_test_results.paging_enabled);
 
-        kernel_test_ui_test(
-            "Kernel in higher half",
-            kernel_test_results.paging_higher_half
-        );
+        kernel_test_ui_test("Kernel in higher half", kernel_test_results.paging_higher_half);
 
-        kernel_test_ui_test(
-            "Paging direct map",
-            kernel_test_results.paging_direct_map
-        );
+        kernel_test_ui_test("Paging direct map", kernel_test_results.paging_direct_map);
 
-        kernel_test_ui_test(
-            "Lower 3 GiB unmapped",
-            kernel_test_results.paging_null_page
-        );
+        kernel_test_ui_test("Lower 3 GiB unmapped", kernel_test_results.paging_null_page);
 
-        kernel_test_ui_test(
-            "Page map and unmap",
-            kernel_test_results.paging_map_unmap
-        );
+        kernel_test_ui_test("Page map and unmap", kernel_test_results.paging_map_unmap);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
@@ -147,105 +83,46 @@ static void kernel_test_render_page(
 
         kernel_test_ui_section("Scheduler, Process and User Tests");
 
-        kernel_test_ui_test(
-            "Timer uptime",
-            kernel_test_results.timer_uptime
-        );
+        kernel_test_ui_test("Timer uptime", kernel_test_results.timer_uptime);
 
-        kernel_test_ui_test(
-            "Sleep 100 ms",
-            kernel_test_results.timer_sleep
-        );
+        kernel_test_ui_test("Sleep 100 ms", kernel_test_results.timer_sleep);
 
-        kernel_test_ui_test(
-            "Thread create and join",
-            kernel_test_results.thread_create_join
-        );
+        kernel_test_ui_test("Thread create and join", kernel_test_results.thread_create_join);
 
-        kernel_test_ui_test(
-            "Preemption",
-            kernel_test_results.thread_preemption
-        );
+        kernel_test_ui_test("Preemption", kernel_test_results.thread_preemption);
 
-        kernel_test_ui_test(
-            "Sleep wake order",
-            kernel_test_results.thread_sleep_order
-        );
+        kernel_test_ui_test("Sleep wake order", kernel_test_results.thread_sleep_order);
 
-        kernel_test_ui_test(
-            "32 threads",
-            kernel_test_results.thread_many
-        );
+        kernel_test_ui_test("32 threads", kernel_test_results.thread_many);
 
-        kernel_test_ui_test(
-            "Process create and exit",
-            kernel_test_results.process_create_exit
-        );
+        kernel_test_ui_test("Process create and exit", kernel_test_results.process_create_exit);
 
-        kernel_test_ui_test(
-            "Separate address spaces",
-            kernel_test_results.process_address_spaces
-        );
+        kernel_test_ui_test("Separate address spaces", kernel_test_results.process_address_spaces);
 
-        kernel_test_ui_test(
-            "Process threads",
-            kernel_test_results.process_threads
-        );
+        kernel_test_ui_test("Process threads", kernel_test_results.process_threads);
 
-        kernel_test_ui_test(
-            "Exit ends all threads",
-            kernel_test_results.process_exit_kills_threads
-        );
+        kernel_test_ui_test("Exit ends all threads",
+                            kernel_test_results.process_exit_kills_threads);
 
-        kernel_test_ui_test(
-            "Process memory freed",
-            kernel_test_results.process_memory_freed
-        );
+        kernel_test_ui_test("Process memory freed", kernel_test_results.process_memory_freed);
 
-        kernel_test_ui_test(
-            "Ring 3 entry",
-            kernel_test_results.user_entry
-        );
+        kernel_test_ui_test("Ring 3 entry", kernel_test_results.user_entry);
 
-        kernel_test_ui_test(
-            "User faults contained",
-            kernel_test_results.user_faults
-        );
+        kernel_test_ui_test("User faults contained", kernel_test_results.user_faults);
 
-        kernel_test_ui_test(
-            "Ring 3 preemption",
-            kernel_test_results.user_preemption
-        );
+        kernel_test_ui_test("Ring 3 preemption", kernel_test_results.user_preemption);
 
-        kernel_test_ui_test(
-            "User memory freed",
-            kernel_test_results.user_memory_freed
-        );
+        kernel_test_ui_test("User memory freed", kernel_test_results.user_memory_freed);
 
-        kernel_test_ui_test(
-            "System call basics",
-            kernel_test_results.syscall_basics
-        );
+        kernel_test_ui_test("System call basics", kernel_test_results.syscall_basics);
 
-        kernel_test_ui_test(
-            "System call write",
-            kernel_test_results.syscall_write
-        );
+        kernel_test_ui_test("System call write", kernel_test_results.syscall_write);
 
-        kernel_test_ui_test(
-            "System call exit",
-            kernel_test_results.syscall_exit
-        );
+        kernel_test_ui_test("System call exit", kernel_test_results.syscall_exit);
 
-        kernel_test_ui_test(
-            "Other int vectors fault",
-            kernel_test_results.syscall_bad_gate
-        );
+        kernel_test_ui_test("Other int vectors fault", kernel_test_results.syscall_bad_gate);
 
-        kernel_test_ui_test(
-            "Two programs take turns",
-            kernel_test_results.syscall_two_programs
-        );
+        kernel_test_ui_test("Two programs take turns", kernel_test_results.syscall_two_programs);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
@@ -255,92 +132,42 @@ static void kernel_test_render_page(
 
         kernel_test_ui_section("Isolation, App, Lock and Input Tests");
 
-        kernel_test_ui_test(
-            "Bad syscall pointer ends it",
-            kernel_test_results.isolation_bad_pointers
-        );
+        kernel_test_ui_test("Bad syscall pointer ends it",
+                            kernel_test_results.isolation_bad_pointers);
 
-        kernel_test_ui_test(
-            "Kernel memory protected",
-            kernel_test_results.isolation_kernel_memory
-        );
+        kernel_test_ui_test("Kernel memory protected", kernel_test_results.isolation_kernel_memory);
 
-        kernel_test_ui_test(
-            "Process memory private",
-            kernel_test_results.isolation_other_process
-        );
+        kernel_test_ui_test("Process memory private", kernel_test_results.isolation_other_process);
 
-        kernel_test_ui_test(
-            "Other programs keep running",
-            kernel_test_results.isolation_neighbor
-        );
+        kernel_test_ui_test("Other programs keep running", kernel_test_results.isolation_neighbor);
 
-        kernel_test_ui_test(
-            "Font: printable ASCII",
-            kernel_test_results.font_printable_ascii
-        );
+        kernel_test_ui_test("Font: printable ASCII", kernel_test_results.font_printable_ascii);
 
-        kernel_test_ui_test(
-            "Font: smooth blending",
-            kernel_test_results.font_blending
-        );
+        kernel_test_ui_test("Font: smooth blending", kernel_test_results.font_blending);
 
-        kernel_test_ui_test(
-            "Calculator arithmetic",
-            kernel_test_results.calculator_eval
-        );
+        kernel_test_ui_test("Calculator arithmetic", kernel_test_results.calculator_eval);
 
-        kernel_test_ui_test(
-            "Wait queue wake order",
-            kernel_test_results.sync_wait_queue
-        );
+        kernel_test_ui_test("Wait queue wake order", kernel_test_results.sync_wait_queue);
 
-        kernel_test_ui_test(
-            "Mutex keeps one owner",
-            kernel_test_results.sync_mutex_exclusion
-        );
+        kernel_test_ui_test("Mutex keeps one owner", kernel_test_results.sync_mutex_exclusion);
 
-        kernel_test_ui_test(
-            "Mutex waiters block",
-            kernel_test_results.sync_mutex_blocking
-        );
+        kernel_test_ui_test("Mutex waiters block", kernel_test_results.sync_mutex_blocking);
 
-        kernel_test_ui_test(
-            "Semaphore bounded buffer",
-            kernel_test_results.sync_semaphore
-        );
+        kernel_test_ui_test("Semaphore bounded buffer", kernel_test_results.sync_semaphore);
 
-        kernel_test_ui_test(
-            "Killed threads free locks",
-            kernel_test_results.sync_killed_threads
-        );
+        kernel_test_ui_test("Killed threads free locks", kernel_test_results.sync_killed_threads);
 
-        kernel_test_ui_test(
-            "Key events and modifiers",
-            kernel_test_results.input_key_events
-        );
+        kernel_test_ui_test("Key events and modifiers", kernel_test_results.input_key_events);
 
-        kernel_test_ui_test(
-            "Key read sleeps",
-            kernel_test_results.input_blocking_read
-        );
+        kernel_test_ui_test("Key read sleeps", kernel_test_results.input_blocking_read);
 
-        kernel_test_ui_test(
-            "Killed key reader",
-            kernel_test_results.input_killed_reader
-        );
+        kernel_test_ui_test("Killed key reader", kernel_test_results.input_killed_reader);
 
-        kernel_test_ui_test(
-            "Program reads keys",
-            kernel_test_results.input_read_key_call
-        );
+        kernel_test_ui_test("Program reads keys", kernel_test_results.input_read_key_call);
 
         if (irq_get_count(1) > 0)
         {
-            kernel_test_ui_test(
-                "Keyboard IRQ1",
-                1
-            );
+            kernel_test_ui_test("Keyboard IRQ1", 1);
         }
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
@@ -351,21 +178,17 @@ static void kernel_test_render_page(
 
         kernel_test_ui_section("Program Output");
 
-        console_draw(KERNEL_TEST_MARGIN_X, KERNEL_TEST_TEST_START_Y,
-                     KERNEL_TEST_LABEL_COLOR);
+        console_draw(KERNEL_TEST_MARGIN_X, KERNEL_TEST_TEST_START_Y, KERNEL_TEST_LABEL_COLOR);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 5 || page == 6)
     {
-        uint16_t start_index =
-            page == 5 ? 0 : 16;
+        uint16_t start_index = page == 5 ? 0 : 16;
 
-        uint16_t end_index =
-            start_index + 16;
+        uint16_t end_index = start_index + 16;
 
-        uint16_t region_count =
-            kernel_test_get_memory_map_count();
+        uint16_t region_count = kernel_test_get_memory_map_count();
 
         if (end_index > region_count)
         {
@@ -376,39 +199,23 @@ static void kernel_test_render_page(
 
         kernel_test_ui_section("E820 Memory Map");
 
-        kernel_test_ui_count(
-            "Memory Regions",
-            region_count
-        );
+        kernel_test_ui_count("Memory Regions", region_count);
 
-        for (uint16_t i = start_index;
-             i < end_index;
-             ++i)
+        for (uint16_t i = start_index; i < end_index; ++i)
         {
             memory_region_t region;
 
-            kernel_test_get_memory_region(
-                i,
-                &region
-            );
+            kernel_test_get_memory_region(i, &region);
 
-            kernel_test_ui_memory_region(
-                i,
-                i - start_index,
-                &region
-            );
+            kernel_test_ui_memory_region(i, i - start_index, &region);
         }
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
 }
 
-static void kernel_test_log(
-    const char* name,
-    int passed,
-    uint32_t* passed_count,
-    uint32_t* failed_count
-)
+static void kernel_test_log(const char* name, int passed, uint32_t* passed_count,
+                            uint32_t* failed_count)
 {
     kprintf("TEST %-26s %s\n", name, passed ? "PASS" : "FAIL");
 
@@ -496,16 +303,14 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("input_killed_reader", r->input_killed_reader, &passed, &failed);
     kernel_test_log("input_read_key_call", r->input_read_key_call, &passed, &failed);
 
-    kprintf("TESTS DONE: %u passed, %u failed\n",
-        (unsigned)passed, (unsigned)failed);
+    kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
     return failed;
 }
 
 uint32_t kernel_test_run(kernel_test_progress_t progress)
 {
-    const uint32_t total =
-        sizeof(kernel_test_results_t) / sizeof(int);
+    const uint32_t total = sizeof(kernel_test_results_t) / sizeof(int);
     uint32_t done = 0;
 
 #define KERNEL_TEST_RUN(result, test)        \
@@ -594,8 +399,7 @@ void kernel_test_show(void)
             return;
         }
 
-        if (keyboard_is_arrow_down(key) &&
-            current_page < KERNEL_TEST_PAGE_COUNT)
+        if (keyboard_is_arrow_down(key) && current_page < KERNEL_TEST_PAGE_COUNT)
         {
             kernel_test_render_page(++current_page);
         }

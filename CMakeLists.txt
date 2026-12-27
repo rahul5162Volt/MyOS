@@ -60,7 +60,6 @@ include_directories(
 
     ${MYOS_ROOT}/os
     ${MYOS_ROOT}/apps
-    ${MYOS_ROOT}/apps/editor
 )
 
 # --------------------------------------------------

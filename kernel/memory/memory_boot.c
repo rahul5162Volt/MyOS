@@ -10,11 +10,7 @@ int memory_initialize_from_bootloader(void)
     const memory_region_t* memory_map =
         (const memory_region_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_ADDRESS);
 
-    const uint32_t memory_map_count =
-        *(const uint16_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_COUNT_ADDRESS);
+    const uint32_t memory_map_count = *(const uint16_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_COUNT_ADDRESS);
 
-    return memory_initialize(
-        memory_map,
-        memory_map_count
-    );
+    return memory_initialize(memory_map, memory_map_count);
 }

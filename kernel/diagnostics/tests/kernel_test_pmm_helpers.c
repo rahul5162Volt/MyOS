@@ -4,10 +4,7 @@
 
 #include "memory.h"
 
-int pmm_test_pages_are_aligned(
-    void* pages[],
-    uint32_t count
-)
+int pmm_test_pages_are_aligned(void* pages[], uint32_t count)
 {
     for (uint32_t i = 0; i < count; ++i)
     {
@@ -25,10 +22,7 @@ int pmm_test_pages_are_aligned(
     return 1;
 }
 
-int pmm_test_pages_are_unique(
-    void* pages[],
-    uint32_t count
-)
+int pmm_test_pages_are_unique(void* pages[], uint32_t count)
 {
     for (uint32_t i = 0; i < count; ++i)
     {
@@ -44,10 +38,7 @@ int pmm_test_pages_are_unique(
     return 1;
 }
 
-void pmm_test_free_pages(
-    void* pages[],
-    uint32_t count
-)
+void pmm_test_free_pages(void* pages[], uint32_t count)
 {
     for (uint32_t i = 0; i < count; ++i)
     {
@@ -55,10 +46,7 @@ void pmm_test_free_pages(
     }
 }
 
-int pmm_test_pages_are_available(
-    void* pages[],
-    uint32_t count
-)
+int pmm_test_pages_are_available(void* pages[], uint32_t count)
 {
     for (uint32_t i = 0; i < count; ++i)
     {
@@ -71,10 +59,7 @@ int pmm_test_pages_are_available(
     return 1;
 }
 
-int pmm_test_pages_are_unavailable(
-    void* pages[],
-    uint32_t count
-)
+int pmm_test_pages_are_unavailable(void* pages[], uint32_t count)
 {
     for (uint32_t i = 0; i < count; ++i)
     {

@@ -22,11 +22,11 @@
 
 typedef struct
 {
-    uint32_t heap_start;       /* first virtual address of the heap  */
-    uint32_t heap_size;        /* bytes currently mapped             */
-    uint32_t heap_limit;       /* maximum bytes the heap may grow to */
-    uint32_t used_bytes;       /* payload bytes in allocated blocks  */
-    uint32_t free_bytes;       /* payload bytes in free blocks       */
+    uint32_t heap_start; /* first virtual address of the heap  */
+    uint32_t heap_size;  /* bytes currently mapped             */
+    uint32_t heap_limit; /* maximum bytes the heap may grow to */
+    uint32_t used_bytes; /* payload bytes in allocated blocks  */
+    uint32_t free_bytes; /* payload bytes in free blocks       */
     uint32_t used_blocks;
     uint32_t free_blocks;
 } heap_stats_t;

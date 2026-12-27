@@ -27,7 +27,7 @@ uint64_t timer_ticks(void)
      * the high half until it is stable. No cli/sti here, so a busy loop
      * that polls the clock never holds interrupts off.
      */
-    const volatile uint32_t *halves = (const volatile uint32_t *)&timer_tick_count;
+    const volatile uint32_t* halves = (const volatile uint32_t*)&timer_tick_count;
     uint32_t high;
     uint32_t low;
 
@@ -47,8 +47,7 @@ uint64_t timer_uptime_ms(void)
 
 void timer_sleep_ms(uint32_t milliseconds)
 {
-    uint64_t ticks =
-        ((uint64_t)milliseconds + TIMER_MS_PER_TICK - 1) / TIMER_MS_PER_TICK;
+    uint64_t ticks = ((uint64_t)milliseconds + TIMER_MS_PER_TICK - 1) / TIMER_MS_PER_TICK;
 
     if (ticks == 0)
     {

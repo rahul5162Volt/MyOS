@@ -28,14 +28,14 @@ typedef struct process
 {
     uint32_t pid;
     char name[THREAD_NAME_LENGTH];
-    uint32_t page_directory;    /* physical address (CR3 value) */
+    uint32_t page_directory; /* physical address (CR3 value) */
 
-    thread_t* threads;          /* linked by thread->process_next */
-    uint32_t live_threads;      /* those that haven't ended */
-    int exit_code;              /* 0 unless process_exit() set it */
-    thread_t* waiter;           /* thread in process_wait */
+    thread_t* threads;     /* linked by thread->process_next */
+    uint32_t live_threads; /* those that haven't ended */
+    int exit_code;         /* 0 unless process_exit() set it */
+    thread_t* waiter;      /* thread in process_wait */
 
-    struct process* next;       /* list of all processes */
+    struct process* next; /* list of all processes */
 } process_t;
 
 /* A new process with empty memory and no threads. 0 if out of memory. */
@@ -48,36 +48,33 @@ process_t* process_create(const char* name);
  * Returns 0 on a bad range, an overlap or out of memory. Pages mapped
  * before a failure stay with the process and are freed with it.
  */
-int process_map_memory(process_t* process, uint32_t address, uint32_t size,
-                       uint32_t flags);
+int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint32_t flags);
 
 /* Starts a thread in the process. 0 if out of memory. */
-thread_t* process_start_thread(process_t* process, const char* name,
-                               thread_entry_t entry, void* argument);
+thread_t* process_start_thread(process_t* process, const char* name, thread_entry_t entry,
+                               void* argument);
 
 /*
  * Copies into memory the process has mapped, read-only pages included
  * (this is how a program gets loaded). Returns 0, having copied
  * nothing, if any of the range is not mapped.
  */
-int process_write_memory(process_t* process, uint32_t address,
-                         const void* data, uint32_t size);
+int process_write_memory(process_t* process, uint32_t address, const void* data, uint32_t size);
 
 /*
  * Copies out of memory the process has mapped. Returns 0, having
  * copied nothing, if any of the range is not mapped (which includes
  * every kernel address).
  */
-int process_read_memory(const process_t* process, uint32_t address,
-                        void* buffer, uint32_t size);
+int process_read_memory(const process_t* process, uint32_t address, void* buffer, uint32_t size);
 
 /*
  * Starts a thread that runs in ring 3 from `entry` with its stack
  * pointer at `stack_top`; both are addresses in the process. All other
  * registers start at zero. 0 if out of memory or out of range.
  */
-thread_t* process_start_user_thread(process_t* process, const char* name,
-                                    uint32_t entry, uint32_t stack_top);
+thread_t* process_start_user_thread(process_t* process, const char* name, uint32_t entry,
+                                    uint32_t stack_top);
 
 /* The caller's process, or 0 for a kernel thread. */
 process_t* process_current(void);

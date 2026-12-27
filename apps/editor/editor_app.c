@@ -27,15 +27,12 @@ void editor_run(void)
     ui_draw_init();
     kit_frame("Editor", "Ctrl+Z undo   Ctrl+C/X/V clipboard   Esc back");
 
-    framebuffer_draw_rect(
-        EDITOR_APP_COLUMN * 8 - 9, EDITOR_APP_ROW * 16 - 9,
-        EDITOR_MAX_COLUMNS * 8 + 18, EDITOR_MAX_LINES * 16 + 18,
-        KIT_DIM);
+    framebuffer_draw_rect(EDITOR_APP_COLUMN * 8 - 9, EDITOR_APP_ROW * 16 - 9,
+                          EDITOR_MAX_COLUMNS * 8 + 18, EDITOR_MAX_LINES * 16 + 18, KIT_DIM);
 
     for (;;)
     {
-        editor_render(EDITOR_APP_ROW, EDITOR_APP_COLUMN,
-                      EDITOR_MAX_COLUMNS, EDITOR_MAX_LINES);
+        editor_render(EDITOR_APP_ROW, EDITOR_APP_COLUMN, EDITOR_MAX_COLUMNS, EDITOR_MAX_LINES);
 
         unsigned char key;
 

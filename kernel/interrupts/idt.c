@@ -6,8 +6,8 @@ typedef struct
 {
     uint16_t offset_low;
     uint16_t selector;
-    uint8_t  zero;
-    uint8_t  type_attributes;
+    uint8_t zero;
+    uint8_t type_attributes;
     uint16_t offset_high;
 } __attribute__((packed)) idt_entry_t;
 
@@ -20,26 +20,20 @@ typedef struct
 static idt_entry_t idt[256];
 static idt_ptr_t idt_pointer;
 
-static void idt_set_gate(
-    uint8_t vector,
-    uint32_t handler,
-    uint8_t type_attributes
-)
+static void idt_set_gate(uint8_t vector, uint32_t handler, uint8_t type_attributes)
 {
-    idt[vector].offset_low =
-        (uint16_t)(handler & 0xFFFF);
+    idt[vector].offset_low = (uint16_t)(handler & 0xFFFF);
 
     idt[vector].selector = 0x08;
     idt[vector].zero = 0;
     idt[vector].type_attributes = type_attributes;
 
-    idt[vector].offset_high =
-        (uint16_t)((handler >> 16) & 0xFFFF);
+    idt[vector].offset_high = (uint16_t)((handler >> 16) & 0xFFFF);
 }
 
 /* 32-bit interrupt gates: interrupts are off inside the handler. */
-#define IDT_KERNEL_GATE 0x8E    /* int from ring 3 is a protection fault */
-#define IDT_USER_GATE   0xEE    /* programs may use int */
+#define IDT_KERNEL_GATE 0x8E /* int from ring 3 is a protection fault */
+#define IDT_USER_GATE   0xEE /* programs may use int */
 
 void idt_initialize(void)
 {
@@ -52,16 +46,16 @@ void idt_initialize(void)
         idt[i].offset_high = 0;
     }
 
-    idt_set_gate(0,  (uint32_t)isr0, IDT_KERNEL_GATE);
-    idt_set_gate(1,  (uint32_t)isr1, IDT_KERNEL_GATE);
-    idt_set_gate(2,  (uint32_t)isr2, IDT_KERNEL_GATE);
-    idt_set_gate(3,  (uint32_t)isr3, IDT_KERNEL_GATE);
-    idt_set_gate(4,  (uint32_t)isr4, IDT_KERNEL_GATE);
-    idt_set_gate(5,  (uint32_t)isr5, IDT_KERNEL_GATE);
-    idt_set_gate(6,  (uint32_t)isr6, IDT_KERNEL_GATE);
-    idt_set_gate(7,  (uint32_t)isr7, IDT_KERNEL_GATE);
-    idt_set_gate(8,  (uint32_t)isr8, IDT_KERNEL_GATE);
-    idt_set_gate(9,  (uint32_t)isr9, IDT_KERNEL_GATE);
+    idt_set_gate(0, (uint32_t)isr0, IDT_KERNEL_GATE);
+    idt_set_gate(1, (uint32_t)isr1, IDT_KERNEL_GATE);
+    idt_set_gate(2, (uint32_t)isr2, IDT_KERNEL_GATE);
+    idt_set_gate(3, (uint32_t)isr3, IDT_KERNEL_GATE);
+    idt_set_gate(4, (uint32_t)isr4, IDT_KERNEL_GATE);
+    idt_set_gate(5, (uint32_t)isr5, IDT_KERNEL_GATE);
+    idt_set_gate(6, (uint32_t)isr6, IDT_KERNEL_GATE);
+    idt_set_gate(7, (uint32_t)isr7, IDT_KERNEL_GATE);
+    idt_set_gate(8, (uint32_t)isr8, IDT_KERNEL_GATE);
+    idt_set_gate(9, (uint32_t)isr9, IDT_KERNEL_GATE);
     idt_set_gate(10, (uint32_t)isr10, IDT_KERNEL_GATE);
     idt_set_gate(11, (uint32_t)isr11, IDT_KERNEL_GATE);
     idt_set_gate(12, (uint32_t)isr12, IDT_KERNEL_GATE);
@@ -104,18 +98,12 @@ void idt_initialize(void)
 
     idt_set_gate(SYSCALL_VECTOR, (uint32_t)isr_syscall, IDT_USER_GATE);
 
-    idt_pointer.limit =
-        sizeof(idt) - 1;
+    idt_pointer.limit = sizeof(idt) - 1;
 
-    idt_pointer.base =
-        (uint32_t)&idt;
+    idt_pointer.base = (uint32_t)&idt;
 }
 
 void idt_load(void)
 {
-    __asm__ volatile (
-        "lidt %0"
-        :
-        : "m"(idt_pointer)
-    );
+    __asm__ volatile("lidt %0" : : "m"(idt_pointer));
 }

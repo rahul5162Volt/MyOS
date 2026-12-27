@@ -18,5 +18,6 @@ v0.3: locks (#13) and keyboard to processes (#14) done. Next: shared console (#1
 
 ## Ideas
 
-- `gui/` windows, layout and screen code is not reachable; `gui/render.c` calls into the editor, so `apps/editor/` is on the kernel include path. Delete or rework it for v0.7.
+- `krealloc` with a size close to 4 GB wraps to zero and reports success. Only tests call it today.
+- Editor: Enter mid-line breaks the next line join; Enter with all 25 lines full drops the last line; paste and Tab don't replace the selection. Fixed by the editor rewrite (style cleanup, PR 2).
 - Editor text is lost on restart (no disk yet).
