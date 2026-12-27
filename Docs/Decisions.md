@@ -25,3 +25,4 @@
 | Short kernel critical sections (heap, console) still turn interrupts off | They never block, and interrupt handlers use them. |
 | `clang-format` sets the layout; `STYLE.md` has the rules a tool can't check | The code had two styles. |
 | The older GUI (windows, layout, viewport) was deleted | Nothing started it; v0.7 will design its own, and git history keeps the old one. |
+| An editor change that would not fit is refused whole; it never drops text | Lines are fixed at 80 columns and the document at 25 lines. |
