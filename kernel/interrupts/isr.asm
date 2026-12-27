@@ -55,6 +55,27 @@ extern irq_dispatch
 
 section .text
 
+; User code can leave anything in the data segment registers, so each
+; interrupt saves them, loads the kernel's and puts them back.
+%macro SAVE_SEGMENTS 0
+    push ds
+    push es
+    push fs
+    push gs
+    mov ax, 0x10            ; kernel data selector
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+%endmacro
+
+%macro RESTORE_SEGMENTS 0
+    pop gs
+    pop fs
+    pop es
+    pop ds
+%endmacro
+
 ; Exceptions without CPU-pushed error code
 
 isr0:
@@ -278,13 +299,15 @@ irq15:
 irq_common:
     cli
     pusha
+    SAVE_SEGMENTS
     cld
 
     ; irq_dispatch sends the EOI itself, before any thread switch.
-    push dword [esp + 32]
+    push dword [esp + 48]   ; vector
     call irq_dispatch
     add esp, 4
 
+    RESTORE_SEGMENTS
     popa
 
     add esp, 4
@@ -295,12 +318,14 @@ irq_common:
 exception_common:
     cli
     pusha
+    SAVE_SEGMENTS
     cld
 
     push esp
     call exception_handler
     add esp, 4
 
+    RESTORE_SEGMENTS
     popa
 
     add esp, 8

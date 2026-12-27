@@ -1,6 +1,7 @@
 #include "process.h"
 
 #include "cpu/cpu.h"
+#include "cpu/usermode.h"
 #include "heap.h"
 #include "kernel_panic.h"
 #include "memory.h"
@@ -112,6 +113,85 @@ thread_t* process_start_thread(process_t* process, const char* name,
     }
 
     return thread_create_in(process, name, entry, argument);
+}
+
+int process_write_memory(process_t* process, uint32_t address,
+                         const void* data, uint32_t size)
+{
+    if (process == 0 || (uint64_t)address + size > USER_SPACE_END)
+    {
+        return 0;
+    }
+
+    uint64_t end = (uint64_t)address + size;
+    uint32_t physical;
+
+    /* Check the whole range first, so a bad one changes nothing. */
+    for (uint64_t page = address & ~(uint32_t)(MEMORY_PAGE_SIZE - 1);
+         page < end; page += MEMORY_PAGE_SIZE)
+    {
+        if (!paging_translate_user(process->page_directory,
+                                   (uint32_t)page, &physical))
+        {
+            return 0;
+        }
+    }
+
+    const uint8_t* source = (const uint8_t*)data;
+
+    while (size != 0)
+    {
+        uint32_t chunk =
+            MEMORY_PAGE_SIZE - (address & (MEMORY_PAGE_SIZE - 1));
+
+        if (chunk > size)
+        {
+            chunk = size;
+        }
+
+        paging_translate_user(process->page_directory, address, &physical);
+        memcpy(PHYS_TO_VIRT(physical), source, chunk);
+
+        address += chunk;
+        source += chunk;
+        size -= chunk;
+    }
+
+    return 1;
+}
+
+static void process_user_thread(void* argument)
+{
+    (void)argument;
+
+    thread_t* self = thread_current();
+
+    cpu_enter_user_mode(self->user_eip, self->user_esp);
+}
+
+thread_t* process_start_user_thread(process_t* process, const char* name,
+                                    uint32_t entry, uint32_t stack_top)
+{
+    if (process == 0 || entry >= USER_SPACE_END || stack_top > USER_SPACE_END)
+    {
+        return 0;
+    }
+
+    /* Off, so the thread can't run before it knows where to go. */
+    uint32_t flags = cpu_irq_save();
+
+    thread_t* thread =
+        thread_create_in(process, name, process_user_thread, 0);
+
+    if (thread != 0)
+    {
+        thread->user_eip = entry;
+        thread->user_esp = stack_top;
+    }
+
+    cpu_irq_restore(flags);
+
+    return thread;
 }
 
 process_t* process_current(void)

@@ -335,7 +335,7 @@ OS / Applications
 - [x] Virtual-to-physical mapping
 - [x] Kernel address space (higher half at `0xC0000000`)
 - [x] Page faults
-- [ ] User address space
+- [x] User address space
 
 ---
 
@@ -365,7 +365,7 @@ User Application
 
 ## Milestone 14 — User / Kernel Isolation
 
-- [ ] Ring 3
+- [x] Ring 3
 - [ ] User processes
 - [ ] Kernel/user separation
 - [ ] Protected memory

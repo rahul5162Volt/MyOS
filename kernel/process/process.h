@@ -8,7 +8,9 @@
 /*
  * A process is a PID, a page directory of its own and a list of
  * threads. Processes share the kernel half of memory and nothing else.
- * Their threads still run in ring 0: user mode comes next.
+ * A thread of a process runs either kernel code (ring 0) or a program
+ * in its own memory (ring 3). A CPU exception in ring 3 ends the whole
+ * process, with exit code PROCESS_EXIT_FAULT(vector).
  *
  * Kernel threads belong to no process (thread->process is 0) and run in
  * the kernel's own page directory. PID 0 means "the kernel".
@@ -18,6 +20,9 @@
  * its memory. There are no parent/child links yet, so ending a process
  * does not wait for the processes it created.
  */
+
+/* Exit code of a process that the CPU exception `vector` ended. */
+#define PROCESS_EXIT_FAULT(vector) (-256 - (int)(vector))
 
 typedef struct process
 {
@@ -49,6 +54,22 @@ int process_map_memory(process_t* process, uint32_t address, uint32_t size,
 /* Starts a thread in the process. 0 if out of memory. */
 thread_t* process_start_thread(process_t* process, const char* name,
                                thread_entry_t entry, void* argument);
+
+/*
+ * Copies into memory the process has mapped, read-only pages included
+ * (this is how a program gets loaded). Returns 0, having copied
+ * nothing, if any of the range is not mapped.
+ */
+int process_write_memory(process_t* process, uint32_t address,
+                         const void* data, uint32_t size);
+
+/*
+ * Starts a thread that runs in ring 3 from `entry` with its stack
+ * pointer at `stack_top`; both are addresses in the process. All other
+ * registers start at zero. 0 if out of memory or out of range.
+ */
+thread_t* process_start_user_thread(process_t* process, const char* name,
+                                    uint32_t entry, uint32_t stack_top);
 
 /* The caller's process, or 0 for a kernel thread. */
 process_t* process_current(void);

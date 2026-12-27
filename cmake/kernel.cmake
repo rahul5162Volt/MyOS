@@ -10,6 +10,7 @@ ${MYOS_ROOT}/kernel/kernel_panic.c
 
 ${MYOS_ROOT}/kernel/cpu/gdt.c
 ${MYOS_ROOT}/kernel/cpu/gdt_flush.asm
+${MYOS_ROOT}/kernel/cpu/usermode.asm
 
 ${MYOS_ROOT}/kernel/lib/string.c
 
@@ -30,6 +31,8 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_interrupts.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_paging.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_process.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_scheduler.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_user.c
+${MYOS_ROOT}/kernel/diagnostics/tests/user_programs.asm
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_memory.c
 
