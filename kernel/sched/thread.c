@@ -3,6 +3,8 @@
 #include "cpu/cpu.h"
 #include "heap.h"
 #include "kernel_panic.h"
+#include "paging.h"
+#include "process/process.h"
 #include "string.h"
 #include "time/timer.h"
 
@@ -101,6 +103,11 @@ static void schedule(void)
     next->state = THREAD_RUNNING;
     scheduler_current = next;
 
+    /* Kernel stacks are in the shared half, so this is safe here. */
+    paging_switch_directory(next->process != 0
+        ? next->process->page_directory
+        : paging_get_directory_physical());
+
     context_switch(&previous->esp, next->esp);
 }
 
@@ -160,10 +167,20 @@ void scheduler_tick(void)
 
 thread_t* thread_create(const char* name, thread_entry_t entry, void* argument)
 {
+    return thread_create_in(scheduler_current->process, name, entry, argument);
+}
+
+thread_t* thread_create_in(struct process* process, const char* name,
+                           thread_entry_t entry, void* argument)
+{
+    /* Off throughout, so that a killed thread can't leak a half-made one. */
+    uint32_t flags = cpu_irq_save();
+
     thread_t* thread = (thread_t*)kcalloc(1, sizeof(thread_t));
 
     if (thread == 0)
     {
+        cpu_irq_restore(flags);
         return 0;
     }
 
@@ -172,6 +189,7 @@ thread_t* thread_create(const char* name, thread_entry_t entry, void* argument)
     if (thread->stack == 0)
     {
         kfree(thread);
+        cpu_irq_restore(flags);
         return 0;
     }
 
@@ -194,8 +212,6 @@ thread_t* thread_create(const char* name, thread_entry_t entry, void* argument)
 
     thread->esp = (uint32_t)(uintptr_t)stack_top;
 
-    uint32_t flags = cpu_irq_save();
-
     thread->id = scheduler_next_id++;
     thread->state = THREAD_READY;
 
@@ -203,6 +219,14 @@ thread_t* thread_create(const char* name, thread_entry_t entry, void* argument)
     thread->next = scheduler_current->next;
     scheduler_current->next = thread;
     ++scheduler_count;
+
+    if (process != 0)
+    {
+        thread->process = process;
+        thread->process_next = process->threads;
+        process->threads = thread;
+        ++process->live_threads;
+    }
 
     cpu_irq_restore(flags);
 
@@ -235,6 +259,58 @@ void thread_sleep_until(uint64_t wake_tick)
     cpu_irq_restore(flags);
 }
 
+/* Interrupts must be off. */
+static void thread_mark_dead(thread_t* thread)
+{
+    thread->state = THREAD_DEAD;
+
+    if (thread->joiner != 0 && thread->joiner->state == THREAD_BLOCKED)
+    {
+        thread->joiner->state = THREAD_READY;
+    }
+
+    process_t* process = thread->process;
+
+    if (process != 0 && --process->live_threads == 0 &&
+        process->waiter != 0 && process->waiter->state == THREAD_BLOCKED)
+    {
+        process->waiter->state = THREAD_READY;
+    }
+}
+
+void thread_kill(thread_t* thread)
+{
+    if (thread == 0 || thread == scheduler_current ||
+        thread == &scheduler_main_thread || thread == scheduler_idle)
+    {
+        return;
+    }
+
+    uint32_t flags = cpu_irq_save();
+
+    if (thread->state != THREAD_DEAD)
+    {
+        /* Nothing may wake or point at it once it has been freed. */
+        thread_t* other = scheduler_current;
+
+        do
+        {
+            if (other->joiner == thread)
+            {
+                other->joiner = 0;
+            }
+
+            other = other->next;
+        }
+        while (other != scheduler_current);
+
+        process_forget_waiter(thread);
+        thread_mark_dead(thread);
+    }
+
+    cpu_irq_restore(flags);
+}
+
 void thread_exit(void)
 {
     __asm__ volatile ("cli");
@@ -245,12 +321,7 @@ void thread_exit(void)
         kernel_panic("scheduler: main or idle thread tried to exit");
     }
 
-    scheduler_current->state = THREAD_DEAD;
-
-    if (scheduler_current->joiner != 0)
-    {
-        scheduler_current->joiner->state = THREAD_READY;
-    }
+    thread_mark_dead(scheduler_current);
 
     schedule();
 
@@ -258,6 +329,18 @@ void thread_exit(void)
 }
 
 void thread_join(thread_t* thread)
+{
+    /* Only its own process may join a process thread (see process_wait). */
+    if (thread == 0 ||
+        (thread->process != 0 && thread->process != scheduler_current->process))
+    {
+        return;
+    }
+
+    thread_reap(thread);
+}
+
+void thread_reap(thread_t* thread)
 {
     if (thread == 0 || thread == scheduler_current ||
         thread == &scheduler_main_thread || thread == scheduler_idle)
@@ -285,10 +368,22 @@ void thread_join(thread_t* thread)
     previous->next = thread->next;
     --scheduler_count;
 
-    cpu_irq_restore(flags);
+    if (thread->process != 0)
+    {
+        thread_t** link = &thread->process->threads;
+
+        while (*link != thread)
+        {
+            link = &(*link)->process_next;
+        }
+
+        *link = thread->process_next;
+    }
 
     kfree(thread->stack);
     kfree(thread);
+
+    cpu_irq_restore(flags);
 }
 
 uint32_t scheduler_thread_count(void)

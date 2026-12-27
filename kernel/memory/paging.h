@@ -57,4 +57,37 @@ int paging_translate(uint32_t virtual_address, uint32_t* physical_address);
 
 int paging_is_enabled(void);
 
+/*
+ * Address spaces. Each one is a page directory whose kernel half
+ * (0xC0000000 and up) is the same as the kernel's, and whose lower
+ * 3 GiB belong to it alone. All functions take the physical address
+ * of the directory. The functions above always work on the kernel
+ * directory.
+ */
+
+/* New address space with an empty lower half. Returns 0 if out of memory. */
+uint32_t paging_create_address_space(void);
+
+/*
+ * Maps one user page (PAGE_USER is added). The address space owns the
+ * physical page from then on. Returns 0 if out of memory, if an address
+ * isn't aligned, if virtual_address isn't below USER_SPACE_END, or if
+ * it is already mapped.
+ */
+int paging_map_user_page(uint32_t directory, uint32_t virtual_address,
+                         uint32_t physical_address, uint32_t flags);
+
+/* paging_translate() for a lower-half address of one address space. */
+int paging_translate_user(uint32_t directory, uint32_t virtual_address,
+                          uint32_t* physical_address);
+
+/*
+ * Frees every user page, every user page table and the directory. The
+ * directory must not be the one loaded in CR3.
+ */
+void paging_destroy_address_space(uint32_t directory);
+
+/* Loads CR3, if it doesn't hold this directory already. */
+void paging_switch_directory(uint32_t directory);
+
 #endif

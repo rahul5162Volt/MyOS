@@ -30,6 +30,11 @@ typedef struct
     int thread_preemption;
     int thread_sleep_order;
     int thread_many;
+    int process_create_exit;
+    int process_address_spaces;
+    int process_threads;
+    int process_exit_kills_threads;
+    int process_memory_freed;
 } kernel_test_results_t;
 
 #endif

@@ -9,6 +9,7 @@
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_scheduler.h"
+#include "tests/kernel_test_process.h"
 #include "ui/kernel_test_ui.h"
 #include "ui/kernel_test_ui_config.h"
 
@@ -138,7 +139,7 @@ static void kernel_test_render_page(
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
-        kernel_test_ui_section("Time and Scheduler Tests");
+        kernel_test_ui_section("Scheduler and Process Tests");
 
         kernel_test_ui_test(
             "Timer uptime",
@@ -168,6 +169,31 @@ static void kernel_test_render_page(
         kernel_test_ui_test(
             "32 threads",
             kernel_test_results.thread_many
+        );
+
+        kernel_test_ui_test(
+            "Process create and exit",
+            kernel_test_results.process_create_exit
+        );
+
+        kernel_test_ui_test(
+            "Separate address spaces",
+            kernel_test_results.process_address_spaces
+        );
+
+        kernel_test_ui_test(
+            "Process threads",
+            kernel_test_results.process_threads
+        );
+
+        kernel_test_ui_test(
+            "Exit ends all threads",
+            kernel_test_results.process_exit_kills_threads
+        );
+
+        kernel_test_ui_test(
+            "Process memory freed",
+            kernel_test_results.process_memory_freed
         );
 
         if (irq_get_count(1) > 0)
@@ -285,6 +311,11 @@ static void kernel_test_log_results(void)
     kernel_test_log("thread_preemption", r->thread_preemption, &passed, &failed);
     kernel_test_log("thread_sleep_order", r->thread_sleep_order, &passed, &failed);
     kernel_test_log("thread_many", r->thread_many, &passed, &failed);
+    kernel_test_log("process_create_exit", r->process_create_exit, &passed, &failed);
+    kernel_test_log("process_address_spaces", r->process_address_spaces, &passed, &failed);
+    kernel_test_log("process_threads", r->process_threads, &passed, &failed);
+    kernel_test_log("process_exit_kills_threads", r->process_exit_kills_threads, &passed, &failed);
+    kernel_test_log("process_memory_freed", r->process_memory_freed, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
@@ -359,6 +390,16 @@ void kernel_test_run(void)
     kernel_test_results.thread_preemption = test_thread_preemption();
     kernel_test_results.thread_sleep_order = test_thread_sleep_order();
     kernel_test_results.thread_many = test_thread_many();
+    kernel_test_results.process_create_exit =
+        test_process_create_exit();
+    kernel_test_results.process_address_spaces =
+        test_process_address_spaces();
+    kernel_test_results.process_threads =
+        test_process_threads();
+    kernel_test_results.process_exit_kills_threads =
+        test_process_exit_kills_threads();
+    kernel_test_results.process_memory_freed =
+        test_process_memory_freed();
 
     kernel_test_log_results();
 

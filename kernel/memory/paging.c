@@ -1,10 +1,12 @@
 #include "paging.h"
 
+#include "cpu/cpu.h"
 #include "memory.h"
 #include "string.h"
 #include "vm_layout.h"
 
 #define PAGING_ENTRIES      1024
+#define PAGING_USER_ENTRIES (USER_SPACE_END >> 22)
 #define PAGING_FRAME_MASK   0xFFFFF000u
 #define PAGING_FLAGS_MASK   0x00000FFFu
 
@@ -286,4 +288,177 @@ int paging_initialize(uint64_t ram_end)
     paging_enabled = 1;
 
     return 1;
+}
+
+/* ---------------------------------------------------------------- */
+
+/* The page allocator has no lock of its own, and threads preempt. */
+static void* paging_allocate_table_page_locked(void)
+{
+    uint32_t flags = cpu_irq_save();
+    void* page = paging_allocate_table_page();
+    cpu_irq_restore(flags);
+
+    return page;
+}
+
+static void paging_free_physical(uint32_t physical_address)
+{
+    uint32_t flags = cpu_irq_save();
+    memory_free_page((void*)(uintptr_t)physical_address);
+    cpu_irq_restore(flags);
+}
+
+uint32_t paging_create_address_space(void)
+{
+    if (paging_directory == 0)
+    {
+        return 0;
+    }
+
+    void* physical = paging_allocate_table_page_locked();
+
+    if (physical == 0)
+    {
+        return 0;
+    }
+
+    uint32_t* directory = (uint32_t*)PHYS_TO_VIRT(physical);
+
+    /*
+     * The kernel-half entries never change after paging_initialize, so
+     * a copy shares all present and future kernel mappings.
+     */
+    for (uint32_t i = PAGING_USER_ENTRIES; i < PAGING_ENTRIES; ++i)
+    {
+        directory[i] = paging_directory[i];
+    }
+
+    return (uint32_t)(uintptr_t)physical;
+}
+
+int paging_map_user_page(uint32_t directory, uint32_t virtual_address,
+                         uint32_t physical_address, uint32_t flags)
+{
+    if (directory == 0 || directory == paging_directory_physical ||
+        virtual_address >= USER_SPACE_END ||
+        (virtual_address & PAGING_FLAGS_MASK) != 0 ||
+        (physical_address & PAGING_FLAGS_MASK) != 0)
+    {
+        return 0;
+    }
+
+    uint32_t* entry = &((uint32_t*)PHYS_TO_VIRT(directory))
+                          [paging_directory_index(virtual_address)];
+
+    if (!(*entry & PAGE_PRESENT))
+    {
+        void* table = paging_allocate_table_page_locked();
+
+        if (table == 0)
+        {
+            return 0;
+        }
+
+        *entry = (uint32_t)(uintptr_t)table |
+                 PAGE_PRESENT | PAGE_WRITABLE | PAGE_USER;
+    }
+
+    uint32_t* table = (uint32_t*)PHYS_TO_VIRT(*entry & PAGING_FRAME_MASK);
+    uint32_t index = paging_table_index(virtual_address);
+
+    if (table[index] & PAGE_PRESENT)
+    {
+        return 0;
+    }
+
+    /* Not present before, so no stale TLB entry to flush. */
+    table[index] = physical_address | (flags & PAGING_FLAGS_MASK) |
+                   PAGE_PRESENT | PAGE_USER;
+
+    return 1;
+}
+
+int paging_translate_user(uint32_t directory, uint32_t virtual_address,
+                          uint32_t* physical_address)
+{
+    if (directory == 0 || virtual_address >= USER_SPACE_END)
+    {
+        return 0;
+    }
+
+    uint32_t entry = ((const uint32_t*)PHYS_TO_VIRT(directory))
+                         [paging_directory_index(virtual_address)];
+
+    if (!(entry & PAGE_PRESENT))
+    {
+        return 0;
+    }
+
+    entry = ((const uint32_t*)PHYS_TO_VIRT(entry & PAGING_FRAME_MASK))
+                [paging_table_index(virtual_address)];
+
+    if (!(entry & PAGE_PRESENT))
+    {
+        return 0;
+    }
+
+    if (physical_address != 0)
+    {
+        *physical_address =
+            (entry & PAGING_FRAME_MASK) | (virtual_address & PAGING_FLAGS_MASK);
+    }
+
+    return 1;
+}
+
+static uint32_t paging_read_cr3(void)
+{
+    uint32_t cr3;
+
+    __asm__ volatile ("mov %%cr3, %0" : "=r"(cr3));
+
+    return cr3;
+}
+
+void paging_destroy_address_space(uint32_t directory)
+{
+    if (directory == 0 || directory == paging_directory_physical ||
+        directory == paging_read_cr3())
+    {
+        return;
+    }
+
+    const uint32_t* entries = (const uint32_t*)PHYS_TO_VIRT(directory);
+
+    for (uint32_t i = 0; i < PAGING_USER_ENTRIES; ++i)
+    {
+        if (!(entries[i] & PAGE_PRESENT))
+        {
+            continue;
+        }
+
+        const uint32_t* table =
+            (const uint32_t*)PHYS_TO_VIRT(entries[i] & PAGING_FRAME_MASK);
+
+        for (uint32_t j = 0; j < PAGING_ENTRIES; ++j)
+        {
+            if (table[j] & PAGE_PRESENT)
+            {
+                paging_free_physical(table[j] & PAGING_FRAME_MASK);
+            }
+        }
+
+        paging_free_physical(entries[i] & PAGING_FRAME_MASK);
+    }
+
+    paging_free_physical(directory);
+}
+
+void paging_switch_directory(uint32_t directory)
+{
+    if (directory != paging_read_cr3())
+    {
+        __asm__ volatile ("mov %0, %%cr3" :: "r"(directory) : "memory");
+    }
 }

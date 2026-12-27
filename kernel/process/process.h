@@ -1,0 +1,72 @@
+#ifndef PROCESS_H
+#define PROCESS_H
+
+#include <stdint.h>
+
+#include "sched/thread.h"
+
+/*
+ * A process is a PID, a page directory of its own and a list of
+ * threads. Processes share the kernel half of memory and nothing else.
+ * Their threads still run in ring 0: user mode comes next.
+ *
+ * Kernel threads belong to no process (thread->process is 0) and run in
+ * the kernel's own page directory. PID 0 means "the kernel".
+ *
+ * A process is over when its last thread has ended. Like threads, every
+ * process must be waited for exactly once; process_wait() is what frees
+ * its memory. There are no parent/child links yet, so ending a process
+ * does not wait for the processes it created.
+ */
+
+typedef struct process
+{
+    uint32_t pid;
+    char name[THREAD_NAME_LENGTH];
+    uint32_t page_directory;    /* physical address (CR3 value) */
+
+    thread_t* threads;          /* linked by thread->process_next */
+    uint32_t live_threads;      /* those that haven't ended */
+    int exit_code;              /* 0 unless process_exit() set it */
+    thread_t* waiter;           /* thread in process_wait */
+
+    struct process* next;       /* list of all processes */
+} process_t;
+
+/* A new process with empty memory and no threads. 0 if out of memory. */
+process_t* process_create(const char* name);
+
+/*
+ * Gives the process zeroed memory at [address, address + size). address
+ * must be page-aligned, not in page 0 and below 0xC0000000; size is
+ * rounded up to whole pages. flags is 0 (read-only) or PAGE_WRITABLE.
+ * Returns 0 on a bad range, an overlap or out of memory. Pages mapped
+ * before a failure stay with the process and are freed with it.
+ */
+int process_map_memory(process_t* process, uint32_t address, uint32_t size,
+                       uint32_t flags);
+
+/* Starts a thread in the process. 0 if out of memory. */
+thread_t* process_start_thread(process_t* process, const char* name,
+                               thread_entry_t entry, void* argument);
+
+/* The caller's process, or 0 for a kernel thread. */
+process_t* process_current(void);
+
+/* Ends the calling process: the caller and every other thread of it. */
+void process_exit(int exit_code) __attribute__((noreturn));
+
+/*
+ * Waits until the process is over, then frees its threads, its memory
+ * and the process itself, and writes its exit code if exit_code isn't 0.
+ * A process without threads is over already. Returns 0 (and does
+ * nothing) if `process` is the caller's own or is being waited for.
+ */
+int process_wait(process_t* process, int* exit_code);
+
+uint32_t process_count(void);
+
+/* For thread_kill(): the thread no longer waits for any process. */
+void process_forget_waiter(const thread_t* thread);
+
+#endif
