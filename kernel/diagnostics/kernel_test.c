@@ -253,7 +253,7 @@ static void kernel_test_render_page(
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
-        kernel_test_ui_section("Isolation, App and Lock Tests");
+        kernel_test_ui_section("Isolation, App, Lock and Input Tests");
 
         kernel_test_ui_test(
             "Bad syscall pointer ends it",
