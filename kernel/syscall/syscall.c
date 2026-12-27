@@ -7,6 +7,7 @@
 #include "keyboard.h"
 #include "kprintf.h"
 #include "process/process.h"
+#include "rtc.h"
 #include "sched/thread.h"
 #include "time/timer.h"
 
@@ -61,6 +62,13 @@ static uint32_t syscall_read_key(void)
            ((uint32_t)(uint8_t)event.ascii << 16);
 }
 
+static uint32_t syscall_time(void)
+{
+    rtc_time_t now;
+
+    return rtc_read(&now) ? rtc_unix_seconds(&now) : 0;
+}
+
 void syscall_dispatch(exception_frame_t* frame)
 {
     /* For programs only: kernel code calls the functions directly. */
@@ -100,6 +108,10 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_READ_KEY:
             result = syscall_read_key();
+            break;
+
+        case SYSCALL_TIME:
+            result = syscall_time();
             break;
 
         default:

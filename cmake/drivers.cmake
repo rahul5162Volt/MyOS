@@ -4,6 +4,7 @@
 
 set(DRIVER_SOURCES
     ${MYOS_ROOT}/drivers/input/keyboard.c
+    ${MYOS_ROOT}/drivers/rtc/rtc.c
     ${MYOS_ROOT}/drivers/serial/serial.c
     ${MYOS_ROOT}/drivers/video/framebuffer.c
 )

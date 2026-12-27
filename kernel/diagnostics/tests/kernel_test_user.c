@@ -11,6 +11,7 @@
 #include "memory.h"
 #include "paging.h"
 #include "process/process.h"
+#include "rtc.h"
 #include "sched/thread.h"
 #include "string.h"
 #include "syscall/syscall_numbers.h"
@@ -48,6 +49,7 @@ USER_PROGRAM(write_code);
 USER_PROGRAM(spin);
 USER_PROGRAM(sys_basics);
 USER_PROGRAM(sys_read_key);
+USER_PROGRAM(sys_time);
 USER_PROGRAM(sys_write);
 USER_PROGRAM(sys_exit);
 USER_PROGRAM(sys_bad_gate);
@@ -284,6 +286,22 @@ int test_syscall_read_key(void)
     keyboard_flush();
 
     return ok;
+}
+
+int test_syscall_time(void)
+{
+    rtc_time_t now;
+    user_data_t data = {0};
+
+    if (!rtc_read(&now))
+    {
+        return 0;
+    }
+
+    int code = user_run(LOAD(sys_time), &data);
+
+    /* The program asked within a moment of the kernel's own reading. */
+    return code == 7 && data.result[0] - rtc_unix_seconds(&now) <= 2;
 }
 
 int test_syscall_basics(void)

@@ -92,7 +92,7 @@ void processes_run(void)
 
         if (key == 0)
         {
-            kit_draw_uptime();
+            kit_draw_clock();
             processes_draw();
         }
     }

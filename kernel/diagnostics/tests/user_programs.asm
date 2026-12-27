@@ -30,6 +30,7 @@ SYS_GETPID equ 3
 SYS_YIELD  equ 4
 SYS_UPTIME equ 5
 SYS_READ_KEY equ 6
+SYS_TIME   equ 7
 
 ; SYSCALL number [, ebx [, ecx]]
 %macro SYSCALL 1-3
@@ -68,6 +69,14 @@ PROGRAM sys_read_key
     SYSCALL SYS_EXIT, 7
     ud2
 END_PROGRAM sys_read_key
+
+; Asks what time it is.
+PROGRAM sys_time
+    SYSCALL SYS_TIME
+    STORE 0
+    SYSCALL SYS_EXIT, 7
+    ud2
+END_PROGRAM sys_time
 
 ; Reports the segments it runs with and uses its stack.
 PROGRAM report

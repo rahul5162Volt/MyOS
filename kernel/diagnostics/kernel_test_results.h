@@ -65,6 +65,9 @@ typedef struct
     int console_lines_apart;
     int console_log_apart;
     int console_threads;
+    int clock_decode;
+    int clock_ticks;
+    int clock_time_call;
 } kernel_test_results_t;
 
 #endif

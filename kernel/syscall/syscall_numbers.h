@@ -19,6 +19,11 @@
 #define SYSCALL_YIELD    4 /* (): 0 */
 #define SYSCALL_UPTIME   5 /* (): milliseconds since boot, mod 2^32 */
 #define SYSCALL_READ_KEY 6 /* (): waits for a key event and returns it */
+/*
+ * (): the clock as seconds since 1970, unsigned, or 0 if it can't be
+ * read. The clock has no time zone: local time gives local seconds.
+ */
+#define SYSCALL_TIME 7
 
 /*
  * A key event is one value: the scancode (set 1, no release bit), the
