@@ -115,8 +115,9 @@ thread_t* process_start_thread(process_t* process, const char* name,
     return thread_create_in(process, name, entry, argument);
 }
 
-int process_write_memory(process_t* process, uint32_t address,
-                         const void* data, uint32_t size)
+/* Whether every page of [address, address + size) is mapped. */
+static int process_range_mapped(const process_t* process, uint32_t address,
+                                uint32_t size)
 {
     if (process == 0 || (uint64_t)address + size > USER_SPACE_END)
     {
@@ -126,9 +127,8 @@ int process_write_memory(process_t* process, uint32_t address,
     uint64_t end = (uint64_t)address + size;
     uint32_t physical;
 
-    /* Check the whole range first, so a bad one changes nothing. */
     for (uint64_t page = address & ~(uint32_t)(MEMORY_PAGE_SIZE - 1);
-         page < end; page += MEMORY_PAGE_SIZE)
+         size != 0 && page < end; page += MEMORY_PAGE_SIZE)
     {
         if (!paging_translate_user(process->page_directory,
                                    (uint32_t)page, &physical))
@@ -137,12 +137,18 @@ int process_write_memory(process_t* process, uint32_t address,
         }
     }
 
-    const uint8_t* source = (const uint8_t*)data;
+    return 1;
+}
 
+/* Copies between a checked range of the process and a kernel buffer. */
+static void process_copy(const process_t* process, uint32_t address,
+                         uint8_t* buffer, uint32_t size, int to_process)
+{
     while (size != 0)
     {
         uint32_t chunk =
             MEMORY_PAGE_SIZE - (address & (MEMORY_PAGE_SIZE - 1));
+        uint32_t physical = 0;
 
         if (chunk > size)
         {
@@ -150,12 +156,45 @@ int process_write_memory(process_t* process, uint32_t address,
         }
 
         paging_translate_user(process->page_directory, address, &physical);
-        memcpy(PHYS_TO_VIRT(physical), source, chunk);
+
+        if (to_process)
+        {
+            memcpy(PHYS_TO_VIRT(physical), buffer, chunk);
+        }
+        else
+        {
+            memcpy(buffer, PHYS_TO_VIRT(physical), chunk);
+        }
 
         address += chunk;
-        source += chunk;
+        buffer += chunk;
         size -= chunk;
     }
+}
+
+int process_write_memory(process_t* process, uint32_t address,
+                         const void* data, uint32_t size)
+{
+    /* Check the whole range first, so a bad one changes nothing. */
+    if (!process_range_mapped(process, address, size))
+    {
+        return 0;
+    }
+
+    process_copy(process, address, (uint8_t*)data, size, 1);
+
+    return 1;
+}
+
+int process_read_memory(const process_t* process, uint32_t address,
+                        void* buffer, uint32_t size)
+{
+    if (!process_range_mapped(process, address, size))
+    {
+        return 0;
+    }
+
+    process_copy(process, address, (uint8_t*)buffer, size, 0);
 
     return 1;
 }

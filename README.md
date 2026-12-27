@@ -42,7 +42,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Interrupt-driven keyboard
 - [x] Process / task foundation
 - [x] Virtual memory (paging, higher-half kernel at `0xC0000000`)
-- [ ] System calls
+- [x] System calls (`int 0x80`)
 - [ ] User/kernel isolation
 
 ---

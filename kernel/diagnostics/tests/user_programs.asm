@@ -1,7 +1,7 @@
 ; Small ring 3 programs for the user mode tests. The test copies one
 ; into a process at USER_CODE, so they must not depend on where they
 ; are linked: only relative jumps and the fixed user addresses below.
-; They have no system calls yet, so each one ends by faulting.
+; The programs without system calls end by faulting.
 
 bits 32
 
@@ -14,6 +14,35 @@ STACK_OK equ 8
 AFTER   equ 12                  ; written only if a bad access got through
 STOP    equ 16
 COUNT   equ 20                  ; one counter per thread
+RESULT  equ 32                  ; results of the system call tests
+LETTER  equ 96                  ; which program this copy is
+TEXT    equ 256                 ; scratch for text to write
+
+USER_STACK equ 0x00600000       ; keep in sync with kernel_test_user.c
+
+; Keep in sync with syscall_numbers.h.
+SYS_EXIT   equ 0
+SYS_WRITE  equ 1
+SYS_SLEEP  equ 2
+SYS_GETPID equ 3
+SYS_YIELD  equ 4
+SYS_UPTIME equ 5
+
+; SYSCALL number [, ebx [, ecx]]
+%macro SYSCALL 1-3
+    %if %0 > 1
+    mov ebx, %2
+    %endif
+    %if %0 > 2
+    mov ecx, %3
+    %endif
+    mov eax, %1
+    int 0x80
+%endmacro
+
+%macro STORE 1                  ; eax -> result number %1
+    mov [USER_DATA + RESULT + %1 * 4], eax
+%endmacro
 
 %macro PROGRAM 1
 global user_program_%1
@@ -97,5 +126,144 @@ PROGRAM spin
 .broken:
     int3                        ; vector 13 from ring 3
 END_PROGRAM spin
+
+; getpid, uptime, sleep, an unknown number, and that a call changes no
+; register but eax.
+PROGRAM sys_basics
+    SYSCALL SYS_GETPID
+    STORE 0
+    SYSCALL SYS_UPTIME
+    STORE 1
+    SYSCALL SYS_SLEEP, 100
+    STORE 2
+    SYSCALL SYS_UPTIME
+    STORE 3
+    SYSCALL 999
+    STORE 4
+
+    xor eax, eax
+    mov fs, ax
+    mov ebx, 0xB0B0B0B0
+    mov ecx, 0xC1C1C1C1
+    mov edx, 0xD2D2D2D2
+    mov esi, 0x51515151
+    mov edi, 0xD1D1D1D1
+    mov ebp, 0xBEBEBEBE
+    mov eax, SYS_YIELD
+    int 0x80
+    test eax, eax
+    jnz .done
+    cmp ebx, 0xB0B0B0B0
+    jne .done
+    cmp ecx, 0xC1C1C1C1
+    jne .done
+    cmp edx, 0xD2D2D2D2
+    jne .done
+    cmp esi, 0x51515151
+    jne .done
+    cmp edi, 0xD1D1D1D1
+    jne .done
+    cmp ebp, 0xBEBEBEBE
+    jne .done
+    mov ax, fs
+    test ax, ax
+    jnz .done
+    mov ax, ds
+    cmp ax, 0x23
+    jne .done
+    mov dword [USER_DATA + RESULT + 5 * 4], 1
+.done:
+    SYSCALL SYS_EXIT, 0x1234    ; only the low 8 bits count
+    ud2
+END_PROGRAM sys_basics
+
+; Where a label of sys_write and sys_print ends up once loaded.
+%define AT_WRITE(label) (0x00400000 + (label - user_program_sys_write))
+%define AT_PRINT(label) (0x00400000 + (label - user_program_sys_print))
+
+; write: good, bad and oversized buffers. The kernel must survive all.
+PROGRAM sys_write
+    SYSCALL SYS_WRITE, AT_WRITE(.hello), .hello_end - .hello
+    STORE 0
+    SYSCALL SYS_WRITE, 0xC0010000, 16               ; kernel memory
+    STORE 1
+    SYSCALL SYS_WRITE, 0, 16                        ; null
+    STORE 2
+    SYSCALL SYS_WRITE, 0x00700000, 16               ; unmapped
+    STORE 3
+    SYSCALL SYS_WRITE, USER_DATA + 0xFF0, 32        ; runs off a page
+    STORE 4
+    SYSCALL SYS_WRITE, 0xFFFFFFF0, 32               ; wraps around
+    STORE 5
+    SYSCALL SYS_WRITE, 0, 0                         ; nothing to read
+    STORE 6
+
+    ; A valid buffer across two pages of the stack.
+    mov dword [USER_STACK + 0x1000 - 4], 'spli'
+    mov dword [USER_STACK + 0x1000], 't ok'
+    mov byte [USER_STACK + 0x1004], 10
+    SYSCALL SYS_WRITE, USER_STACK + 0x1000 - 4, 9
+    STORE 7
+
+    ; Longer than one call takes.
+    mov edi, USER_DATA + TEXT
+    mov al, '.'
+    mov ecx, 300
+    rep stosb
+    SYSCALL SYS_WRITE, USER_DATA + TEXT, 300
+    STORE 8
+    SYSCALL SYS_WRITE, AT_WRITE(.hello_end - 1), 1  ; newline
+    SYSCALL SYS_EXIT, 0
+    ud2
+.hello:
+    db "hello from ring 3", 10
+.hello_end:
+END_PROGRAM sys_write
+
+; One thread calls exit while the other one spins.
+PROGRAM sys_exit
+    mov eax, esp
+    shr eax, 12
+    test eax, 1                 ; stack top at USER_STACK + one page
+    jnz .leave
+.spin:
+    jmp .spin
+.leave:
+    SYSCALL SYS_SLEEP, 20
+    SYSCALL SYS_EXIT, 7
+    ud2
+END_PROGRAM sys_exit
+
+; A vector that isn't the system call gate is a protection fault.
+PROGRAM sys_bad_gate
+    int 0x81
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM sys_bad_gate
+
+; Prints "program X: line N" three times, sleeping in between.
+PROGRAM sys_print
+    ; Build the line on the data page.
+    mov esi, AT_PRINT(.line)
+    mov edi, USER_DATA + TEXT
+    mov ecx, .line_end - .line
+    rep movsb
+    mov al, [USER_DATA + LETTER]
+    mov [USER_DATA + TEXT + 8], al
+    mov ebp, '1'
+.next:
+    mov eax, ebp
+    mov [USER_DATA + TEXT + 16], al
+    SYSCALL SYS_WRITE, USER_DATA + TEXT, .line_end - .line
+    SYSCALL SYS_SLEEP, 50
+    inc ebp
+    cmp ebp, '3'
+    jbe .next
+    SYSCALL SYS_EXIT, 0
+    ud2
+.line:
+    db "program ?: line ?", 10
+.line_end:
+END_PROGRAM sys_print
 
 section .note.GNU-stack noalloc noexec nowrite progbits

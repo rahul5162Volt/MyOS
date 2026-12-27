@@ -23,6 +23,9 @@ ${MYOS_ROOT}/kernel/process/process.c
 
 ${MYOS_ROOT}/kernel/time/timer.c
 
+${MYOS_ROOT}/kernel/syscall/syscall.c
+${MYOS_ROOT}/kernel/console/console.c
+
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
