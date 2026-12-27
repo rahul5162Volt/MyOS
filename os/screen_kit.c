@@ -3,6 +3,7 @@
 #include "font.h"
 #include "framebuffer.h"
 #include "keyboard.h"
+#include "rtc.h"
 #include "time/timer.h"
 
 void kit_line_clear(kit_line_t* line)
@@ -60,7 +61,45 @@ void kit_text(uint16_t x, uint16_t y, uint16_t width, const char* text, uint32_t
     font_draw_string_scaled(x, y, text, color, scale);
 }
 
-void kit_draw_uptime(void)
+static void kit_line_two_digits(kit_line_t* line, uint32_t value)
+{
+    if (value < 10)
+    {
+        kit_line_text(line, "0");
+    }
+
+    kit_line_number(line, value);
+}
+
+/* "Dec 27, 2026 22:48:05", left of the uptime. Blank if unreadable. */
+static void kit_draw_time(void)
+{
+    static const char* const months[12] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                                           "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+    rtc_time_t now;
+    kit_line_t line;
+
+    kit_line_clear(&line);
+
+    if (rtc_read(&now))
+    {
+        kit_line_text(&line, months[now.month - 1]);
+        kit_line_text(&line, " ");
+        kit_line_number(&line, now.day);
+        kit_line_text(&line, ", ");
+        kit_line_number(&line, now.year);
+        kit_line_text(&line, " ");
+        kit_line_two_digits(&line, now.hour);
+        kit_line_text(&line, ":");
+        kit_line_two_digits(&line, now.minute);
+        kit_line_text(&line, ":");
+        kit_line_two_digits(&line, now.second);
+    }
+
+    kit_text(KIT_SCREEN_WIDTH - 700, 8, 420, line.text, KIT_TEXT, KIT_BAR, 2);
+}
+
+void kit_draw_clock(void)
 {
     uint32_t seconds = (uint32_t)(timer_uptime_ms() / 1000);
     uint32_t minutes = seconds / 60;
@@ -69,12 +108,14 @@ void kit_draw_uptime(void)
     kit_line_clear(&line);
     kit_line_text(&line, "up ");
     kit_line_number(&line, minutes / 60);
-    kit_line_text(&line, minutes % 60 < 10 ? ":0" : ":");
-    kit_line_number(&line, minutes % 60);
-    kit_line_text(&line, seconds % 60 < 10 ? ":0" : ":");
-    kit_line_number(&line, seconds % 60);
+    kit_line_text(&line, ":");
+    kit_line_two_digits(&line, minutes % 60);
+    kit_line_text(&line, ":");
+    kit_line_two_digits(&line, seconds % 60);
 
     kit_text(KIT_SCREEN_WIDTH - 224, 8, 208, line.text, KIT_DIM, KIT_BAR, 2);
+
+    kit_draw_time();
 }
 
 void kit_frame(const char* title, const char* keys)
@@ -83,7 +124,7 @@ void kit_frame(const char* title, const char* keys)
 
     framebuffer_fill_rect(0, 0, KIT_SCREEN_WIDTH, KIT_BAR_HEIGHT, KIT_BAR);
     font_draw_string_scaled(24, 8, title, KIT_TEXT, 2);
-    kit_draw_uptime();
+    kit_draw_clock();
 
     framebuffer_fill_rect(0, KIT_SCREEN_HEIGHT - KIT_BAR_HEIGHT, KIT_SCREEN_WIDTH, KIT_BAR_HEIGHT,
                           KIT_BAR);

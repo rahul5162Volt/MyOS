@@ -15,6 +15,7 @@
 #include "tests/kernel_test_process.h"
 #include "tests/kernel_test_user.h"
 #include "tests/kernel_test_apps.h"
+#include "tests/kernel_test_clock.h"
 #include "tests/kernel_test_editor.h"
 #include "console/console.h"
 #include "ui/kernel_test_ui.h"
@@ -83,7 +84,7 @@ static void kernel_test_render_page(uint16_t page)
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
-        kernel_test_ui_section("Scheduler, Process and User Tests");
+        kernel_test_ui_section("Scheduler, User and Clock Tests");
 
         kernel_test_ui_test("Timer uptime", kernel_test_results.timer_uptime);
 
@@ -125,6 +126,12 @@ static void kernel_test_render_page(uint16_t page)
         kernel_test_ui_test("Other int vectors fault", kernel_test_results.syscall_bad_gate);
 
         kernel_test_ui_test("Two programs take turns", kernel_test_results.syscall_two_programs);
+
+        kernel_test_ui_test("Clock register decoding", kernel_test_results.clock_decode);
+
+        kernel_test_ui_test("Clock moves forward", kernel_test_results.clock_ticks);
+
+        kernel_test_ui_test("System call time", kernel_test_results.clock_time_call);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
@@ -320,6 +327,10 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("console_log_apart", r->console_log_apart, &passed, &failed);
     kernel_test_log("console_threads", r->console_threads, &passed, &failed);
 
+    kernel_test_log("clock_decode", r->clock_decode, &passed, &failed);
+    kernel_test_log("clock_ticks", r->clock_ticks, &passed, &failed);
+    kernel_test_log("clock_time_call", r->clock_time_call, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
     return failed;
@@ -399,6 +410,9 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(input_blocking_read, test_input_blocking_read);
     KERNEL_TEST_RUN(input_killed_reader, test_input_killed_reader);
     KERNEL_TEST_RUN(input_read_key_call, test_syscall_read_key);
+    KERNEL_TEST_RUN(clock_decode, test_clock_decode);
+    KERNEL_TEST_RUN(clock_ticks, test_clock_ticks);
+    KERNEL_TEST_RUN(clock_time_call, test_syscall_time);
 
 #undef KERNEL_TEST_RUN
 

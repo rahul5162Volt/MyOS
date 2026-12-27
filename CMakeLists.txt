@@ -45,6 +45,7 @@ set(MYOS_C_FLAGS
 
 include_directories(
     ${MYOS_ROOT}/drivers/input
+    ${MYOS_ROOT}/drivers/rtc
     ${MYOS_ROOT}/drivers/serial
     ${MYOS_ROOT}/drivers/video
 

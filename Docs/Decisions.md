@@ -27,3 +27,5 @@
 | `clang-format` sets the layout; `STYLE.md` has the rules a tool can't check | The code had two styles. |
 | The older GUI (windows, layout, viewport) was deleted | Nothing started it; v0.7 will design its own, and git history keeps the old one. |
 | An editor change that would not fit is refused whole; it never drops text | Lines are fixed at 80 columns and the document at 25 lines. |
+| The clock is read from the CMOS chip each time and shown as stored, with no time zone; QEMU is started with `-rtc base=localtime` | Matches the PC's own clock; time zones need settings, and there is no disk to keep them. |
+| `time` returns seconds since 1970, unsigned, 0 if unreadable | A familiar format that lasts until 2106. |

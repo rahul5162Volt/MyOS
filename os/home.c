@@ -257,7 +257,7 @@ void home_run(void)
         }
         else if (key == 0)
         {
-            kit_draw_uptime();
+            kit_draw_clock();
             home_draw_status();
         }
 

@@ -40,8 +40,8 @@ void kit_line_pad(kit_line_t* line, uint32_t column);
 /* Clears the screen and draws the top bar (title) and bottom bar (keys). */
 void kit_frame(const char* title, const char* keys);
 
-/* The uptime at the right of the top bar. Cheap enough to call often. */
-void kit_draw_uptime(void);
+/* The date, time and uptime in the top bar. Cheap enough to call every second. */
+void kit_draw_clock(void);
 
 /* Scale 1 or 2 text on a cleared strip `width` pixels wide. */
 void kit_text(uint16_t x, uint16_t y, uint16_t width, const char* text, uint32_t color,

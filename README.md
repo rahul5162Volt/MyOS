@@ -45,6 +45,8 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] System calls (`int 0x80`)
 - [x] Boot splash and home screen (editor, calculator, processes, diagnostics, restart)
 - [x] User/kernel isolation
+- [x] Locks, keyboard input for programs, shared console
+- [x] Wall clock (RTC) and `time` system call
 
 ---
 

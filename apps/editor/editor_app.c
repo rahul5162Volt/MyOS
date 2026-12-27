@@ -55,7 +55,7 @@ void editor_run(void)
 
         while ((code = kit_wait_key()) == 0)
         {
-            kit_draw_uptime();
+            kit_draw_clock();
         }
 
         if (code == KIT_KEY_ESCAPE)
