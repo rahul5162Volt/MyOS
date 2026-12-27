@@ -48,11 +48,6 @@ int serial_initialize(void)
     return 1;
 }
 
-int serial_is_available(void)
-{
-    return serial_available;
-}
-
 void serial_write_char(char character)
 {
     if (!serial_available)
@@ -75,10 +70,3 @@ void serial_write_char(char character)
     }
 }
 
-void serial_write(const char* text)
-{
-    while (*text)
-    {
-        serial_write_char(*text++);
-    }
-}

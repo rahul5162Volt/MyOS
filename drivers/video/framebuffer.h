@@ -48,19 +48,4 @@ void framebuffer_draw_rect(
     uint32_t color
 );
 
-void framebuffer_draw_line(
-    uint16_t x1,
-    uint16_t y1,
-    uint16_t x2,
-    uint16_t y2,
-    uint32_t color
-);
-
-void framebuffer_fill_circle(
-    uint16_t center_x,
-    uint16_t center_y,
-    uint16_t radius,
-    uint32_t color
-);
-
 #endif

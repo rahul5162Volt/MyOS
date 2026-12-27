@@ -26,16 +26,6 @@ void font_draw_string_scaled(
     uint8_t scale
 );
 
-uint16_t font_string_width(
-    const char* text,
-    uint8_t scale
-);
-
-uint16_t font_string_height(
-    const char* text,
-    uint8_t scale
-);
-
 void font_draw_string_centered(
     uint16_t center_x,
     uint16_t y,

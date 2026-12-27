@@ -21,29 +21,11 @@ void font_draw_string(
     uint32_t color
 );
 
-void font_draw_char_scaled(
-    uint16_t x,
-    uint16_t y,
-    char character,
-    uint32_t color,
-    uint8_t scale
-);
-
 void font_draw_string_scaled(
     uint16_t x,
     uint16_t y,
     const char* text,
     uint32_t color,
-    uint8_t scale
-);
-
-uint16_t font_string_width(
-    const char* text,
-    uint8_t scale
-);
-
-uint16_t font_string_height(
-    const char* text,
     uint8_t scale
 );
 

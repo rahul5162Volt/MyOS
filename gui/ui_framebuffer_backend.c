@@ -29,21 +29,6 @@ void ui_framebuffer_backend_init(void)
         video->height / FONT_CELL_HEIGHT;
 }
 
-unsigned int ui_framebuffer_backend_get_width(void)
-{
-    return ui_framebuffer_columns;
-}
-
-unsigned int ui_framebuffer_backend_get_height(void)
-{
-    return ui_framebuffer_rows;
-}
-
-void ui_framebuffer_backend_clear(void)
-{
-    renderer_clear(0x00000000);
-}
-
 void ui_framebuffer_backend_draw_cell(
     unsigned int row,
     unsigned int column,

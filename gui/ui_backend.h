@@ -5,8 +5,6 @@
 
 void ui_backend_init(void);
 
-void ui_backend_clear(void);
-
 void ui_backend_draw_cell(
     unsigned int row,
     unsigned int column,
