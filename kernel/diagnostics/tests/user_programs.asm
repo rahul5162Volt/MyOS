@@ -29,6 +29,7 @@ SYS_SLEEP  equ 2
 SYS_GETPID equ 3
 SYS_YIELD  equ 4
 SYS_UPTIME equ 5
+SYS_READ_KEY equ 6
 
 ; SYSCALL number [, ebx [, ecx]]
 %macro SYSCALL 1-3
@@ -57,6 +58,16 @@ user_program_%1_end:
 %endmacro
 
 section .rodata
+
+; Waits for two key events and keeps them.
+PROGRAM sys_read_key
+    SYSCALL SYS_READ_KEY
+    STORE 0
+    SYSCALL SYS_READ_KEY
+    STORE 1
+    SYSCALL SYS_EXIT, 7
+    ud2
+END_PROGRAM sys_read_key
 
 ; Reports the segments it runs with and uses its stack.
 PROGRAM report

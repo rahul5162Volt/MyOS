@@ -295,8 +295,8 @@ all, so null and other stray low pointers raise a page fault.
 - [x] Keyboard IRQ
 - [x] Interrupt-driven keyboard driver
 - [x] Input queue
-- [ ] Key events
-- [ ] Replace polling-based application input
+- [x] Key events
+- [x] Replace polling-based application input
 
 Target:
 
@@ -343,11 +343,11 @@ OS / Applications
 
 ## Milestone 13 — System Calls
 
-- [ ] Syscall mechanism
-- [ ] Process syscalls
+- [x] Syscall mechanism
+- [x] Process syscalls
 - [ ] Memory syscalls
-- [ ] Console syscalls
-- [ ] Input syscalls
+- [x] Console syscalls
+- [x] Input syscalls
 - [ ] Time syscalls
 - [ ] File syscalls
 
@@ -660,7 +660,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (27 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (57 tests, all passing).
 
 The kernel now has:
 
@@ -671,13 +671,15 @@ The kernel now has:
 - A kernel heap (`kmalloc`, `kfree`, `krealloc`, `kcalloc`) with block splitting, merging, integrity checks and double-free detection, growing on demand through paging
 - IDT, CPU exception handling with a crash screen (registers and CR2), and panic reporting
 - PIC remapping, PIT timer at 100 Hz, interrupt-driven keyboard
+- Ring 3 processes isolated from the kernel and each other, with system calls over `int 0x80`
+- Key events with modifiers, queued by the keyboard interrupt; readers (kernel or program) sleep until one arrives
 - Wait queues, mutexes and semaphores that block threads instead of spinning
 - A system clock (uptime) and `timer_sleep_ms`
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: system calls and user mode (Milestones 13 and 14).**
+**Current development target: v0.3, synchronisation and input (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 
@@ -702,7 +704,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 27 passed, 0 failed
+TESTS DONE: 57 passed, 0 failed
 ```
 
 ## Automated tests

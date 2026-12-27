@@ -4,6 +4,7 @@
 
 #include "console/console.h"
 #include "interrupts/exception_vectors.h"
+#include "keyboard.h"
 #include "kprintf.h"
 #include "process/process.h"
 #include "sched/thread.h"
@@ -11,7 +12,8 @@
 
 /*
  * Interrupts stay off for the whole call, so every call has to be
- * short or give up the CPU (sleep, yield and exit switch threads).
+ * short or give up the CPU (sleep, yield, read_key and exit switch
+ * threads).
  */
 
 /*
@@ -46,6 +48,18 @@ static int32_t syscall_write(uint32_t address, uint32_t length)
     console_write(text, length);
 
     return (int32_t)length;
+}
+
+/* Sleeps until there is a key event. */
+static uint32_t syscall_read_key(void)
+{
+    key_event_t event;
+
+    keyboard_read_event(&event);
+
+    return (uint32_t)event.code |
+           ((uint32_t)event.flags << 8) |
+           ((uint32_t)(uint8_t)event.ascii << 16);
 }
 
 void syscall_dispatch(exception_frame_t* frame)
@@ -83,6 +97,10 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_UPTIME:
             result = (uint32_t)timer_uptime_ms();
+            break;
+
+        case SYSCALL_READ_KEY:
+            result = syscall_read_key();
             break;
 
         default:

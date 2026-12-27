@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3: locks done (#13). Next: keyboard to processes (#14); see `ROADMAP.md`.
+v0.3: locks (#13) and keyboard to processes (#14) done. Next: shared console (#15), then wall clock (#16); see `ROADMAP.md`.
 
 ## Bugs and gaps
 
@@ -13,7 +13,8 @@ v0.3: locks done (#13). Next: keyboard to processes (#14); see `ROADMAP.md`.
 - Program output is on diagnostics page 4 only; it is not drawn live while programs run.
 - Nothing limits how much memory or how many threads a process takes.
 - A thread killed while holding a mutex releases it; the data behind it may be half updated.
-- System calls run with interrupts off. A slow or blocking call will need to enable them.
+- System calls run with interrupts off. A blocking call sleeps; a slow one would need to enable them.
+- One key queue for everything: any program can read keys. The shell (v0.5) needs a notion of which process has the keyboard.
 
 ## Ideas
 

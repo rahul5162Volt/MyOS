@@ -18,6 +18,22 @@
 #define SYSCALL_GETPID  3   /* (): the caller's PID */
 #define SYSCALL_YIELD   4   /* (): 0 */
 #define SYSCALL_UPTIME  5   /* (): milliseconds since boot, mod 2^32 */
+#define SYSCALL_READ_KEY 6  /* (): waits for a key event and returns it */
+
+/*
+ * A key event is one value: the scancode (set 1, no release bit), the
+ * KEY_* flags and the character, 0 if the key has none.
+ */
+#define KEY_EVENT_CODE(event)   ((event) & 0xFF)
+#define KEY_EVENT_FLAGS(event)  (((event) >> 8) & 0xFF)
+#define KEY_EVENT_ASCII(event)  (((event) >> 16) & 0xFF)
+
+#define KEY_RELEASED    0x01    /* clear: pressed (or repeating) */
+#define KEY_EXTENDED    0x02    /* arrows, right Ctrl and Alt, ... */
+#define KEY_SHIFT       0x04
+#define KEY_CTRL        0x08
+#define KEY_ALT         0x10
+#define KEY_CAPS_LOCK   0x20
 
 /* One write takes at most this much; write the rest with more calls. */
 #define SYSCALL_WRITE_MAX 128

@@ -2,6 +2,7 @@
 
 #include "cpu/cpu.h"
 #include "kernel_panic.h"
+#include "time/timer.h"
 
 /* Interrupts must be off for all the static functions here. */
 
@@ -51,10 +52,9 @@ static thread_t* wait_queue_pop(wait_queue_t* queue)
     return thread;
 }
 
-void wait_queue_sleep(wait_queue_t* queue)
+/* Queues the caller. It still has to give up the CPU. */
+static void wait_queue_add(wait_queue_t* queue, thread_t* self)
 {
-    thread_t* self = thread_current();
-
     if (cpu_irqs_enabled())
     {
         kernel_panic("sync: sleeping with interrupts on");
@@ -73,7 +73,13 @@ void wait_queue_sleep(wait_queue_t* queue)
     }
 
     queue->tail = self;
-    self->state = THREAD_BLOCKED;
+}
+
+void wait_queue_sleep(wait_queue_t* queue)
+{
+    thread_t* self = thread_current();
+
+    wait_queue_add(queue, self);
 
     /* Something else may mark us ready (a child ending): stay queued. */
     while (self->waiting_on == queue)
@@ -81,6 +87,27 @@ void wait_queue_sleep(wait_queue_t* queue)
         self->state = THREAD_BLOCKED;
         thread_yield();
     }
+}
+
+int wait_queue_sleep_until(wait_queue_t* queue, uint64_t wake_tick)
+{
+    thread_t* self = thread_current();
+
+    wait_queue_add(queue, self);
+
+    while (self->waiting_on == queue && timer_ticks() < wake_tick)
+    {
+        thread_sleep_until(wake_tick);
+    }
+
+    if (self->waiting_on != queue)
+    {
+        return 1;
+    }
+
+    wait_queue_remove(queue, self);
+
+    return 0;
 }
 
 void wait_queue_wake_one(wait_queue_t* queue)

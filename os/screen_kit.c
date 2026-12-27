@@ -93,24 +93,17 @@ void kit_frame(const char* title, const char* keys)
 
 unsigned char kit_wait_key(void)
 {
-    uint64_t second = timer_uptime_ms() / 1000;
+    /* The first tick of the next second, when the clock changes. */
+    uint64_t next_second =
+        (timer_uptime_ms() / 1000 + 1) * (uint64_t)TIMER_HZ;
 
-    while (timer_uptime_ms() / 1000 == second)
+    key_event_t event;
+
+    while (keyboard_read_event_until(&event, next_second))
     {
-        if (!keyboard_has_data())
+        if (event.code != 0 && !(event.flags & KEY_RELEASED))
         {
-            /* Sleep until the next interrupt instead of spinning. */
-            __asm__ volatile ("hlt");
-            continue;
-        }
-
-        unsigned char scancode = keyboard_read_scancode();
-
-        keyboard_update_state(scancode);
-
-        if (scancode != 0 && !keyboard_is_release(scancode))
-        {
-            return scancode;
+            return event.code;
         }
     }
 
