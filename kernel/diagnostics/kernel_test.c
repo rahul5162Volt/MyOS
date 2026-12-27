@@ -10,6 +10,7 @@
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_sync.h"
+#include "tests/kernel_test_input.h"
 #include "tests/kernel_test_process.h"
 #include "tests/kernel_test_user.h"
 #include "tests/kernel_test_apps.h"
@@ -314,6 +315,26 @@ static void kernel_test_render_page(
             kernel_test_results.sync_killed_threads
         );
 
+        kernel_test_ui_test(
+            "Key events and modifiers",
+            kernel_test_results.input_key_events
+        );
+
+        kernel_test_ui_test(
+            "Key read sleeps",
+            kernel_test_results.input_blocking_read
+        );
+
+        kernel_test_ui_test(
+            "Killed key reader",
+            kernel_test_results.input_killed_reader
+        );
+
+        kernel_test_ui_test(
+            "Program reads keys",
+            kernel_test_results.input_read_key_call
+        );
+
         if (irq_get_count(1) > 0)
         {
             kernel_test_ui_test(
@@ -470,6 +491,11 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("sync_semaphore", r->sync_semaphore, &passed, &failed);
     kernel_test_log("sync_killed_threads", r->sync_killed_threads, &passed, &failed);
 
+    kernel_test_log("input_key_events", r->input_key_events, &passed, &failed);
+    kernel_test_log("input_blocking_read", r->input_blocking_read, &passed, &failed);
+    kernel_test_log("input_killed_reader", r->input_killed_reader, &passed, &failed);
+    kernel_test_log("input_read_key_call", r->input_read_key_call, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
 
@@ -542,6 +568,10 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(sync_mutex_blocking, test_sync_mutex_blocking);
     KERNEL_TEST_RUN(sync_semaphore, test_sync_semaphore);
     KERNEL_TEST_RUN(sync_killed_threads, test_sync_killed);
+    KERNEL_TEST_RUN(input_key_events, test_input_key_events);
+    KERNEL_TEST_RUN(input_blocking_read, test_input_blocking_read);
+    KERNEL_TEST_RUN(input_killed_reader, test_input_killed_reader);
+    KERNEL_TEST_RUN(input_read_key_call, test_syscall_read_key);
 
 #undef KERNEL_TEST_RUN
 

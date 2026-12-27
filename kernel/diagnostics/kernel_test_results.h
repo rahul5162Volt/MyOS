@@ -56,6 +56,10 @@ typedef struct
     int sync_mutex_blocking;
     int sync_semaphore;
     int sync_killed_threads;
+    int input_key_events;
+    int input_blocking_read;
+    int input_killed_reader;
+    int input_read_key_call;
 } kernel_test_results_t;
 
 #endif

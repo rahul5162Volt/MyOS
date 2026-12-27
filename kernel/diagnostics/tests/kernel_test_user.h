@@ -15,6 +15,7 @@ int test_user_mode_memory_freed(void);
 
 /* System calls (int 0x80). */
 int test_syscall_basics(void);
+int test_syscall_read_key(void);
 int test_syscall_write(void);
 int test_syscall_exit(void);
 int test_syscall_bad_gate(void);

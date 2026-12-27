@@ -7,6 +7,7 @@
 #include "cpu/gdt.h"
 #include "heap.h"
 #include "interrupts/exception_vectors.h"
+#include "keyboard.h"
 #include "memory.h"
 #include "paging.h"
 #include "process/process.h"
@@ -47,6 +48,7 @@ USER_PROGRAM(read_kernel);
 USER_PROGRAM(write_code);
 USER_PROGRAM(spin);
 USER_PROGRAM(sys_basics);
+USER_PROGRAM(sys_read_key);
 USER_PROGRAM(sys_write);
 USER_PROGRAM(sys_exit);
 USER_PROGRAM(sys_bad_gate);
@@ -250,6 +252,53 @@ static int console_find(const char* text)
     }
 
     return -1;
+}
+
+int test_syscall_read_key(void)
+{
+    keyboard_flush();
+
+    process_t* process = LOAD(sys_read_key);
+
+    if (process == 0)
+    {
+        return 0;
+    }
+
+    thread_t* thread = process_start_user_thread(
+        process, "user", USER_CODE, USER_STACK + STACK_SIZE);
+
+    if (thread == 0)
+    {
+        process_wait(process, 0);
+        return 0;
+    }
+
+    timer_sleep_ms(50);
+
+    /* The program sleeps in read_key until something is typed. */
+    int ok = thread->state == THREAD_BLOCKED;
+
+    keyboard_handle_scancode(0x23);     /* h */
+    keyboard_handle_scancode(0xA3);
+
+    while (process->live_threads != 0)
+    {
+        timer_sleep_ms(10);
+    }
+
+    user_data_t data = *(const user_data_t*)user_data(process);
+    int code = 0;
+
+    ok = process_wait(process, &code) && ok && code == 7 &&
+         KEY_EVENT_CODE(data.result[0]) == 0x23 &&
+         KEY_EVENT_ASCII(data.result[0]) == 'h' &&
+         KEY_EVENT_FLAGS(data.result[0]) == 0 &&
+         KEY_EVENT_FLAGS(data.result[1]) == KEY_RELEASED;
+
+    keyboard_flush();
+
+    return ok;
 }
 
 int test_syscall_basics(void)

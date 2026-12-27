@@ -45,6 +45,12 @@ typedef struct semaphore
 void wait_queue_sleep(wait_queue_t* queue);
 
 /*
+ * wait_queue_sleep() that also ends at timer tick `wake_tick`. Returns
+ * 0 if nobody woke the caller by then.
+ */
+int wait_queue_sleep_until(wait_queue_t* queue, uint64_t wake_tick);
+
+/*
  * Safe in interrupt handlers. If the woken thread is killed before it
  * runs, the wake is lost: use wake_all where another waiter must see it.
  */
