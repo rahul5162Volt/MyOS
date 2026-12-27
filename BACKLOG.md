@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3: locks (#13) and keyboard to processes (#14) done. Next: shared console (#15), then wall clock (#16); see `ROADMAP.md`.
+v0.3: locks (#13) and keyboard to processes (#14), shared console (#15) done. Next: wall clock (#16); see `ROADMAP.md`.
 
 ## Bugs and gaps
 

@@ -194,6 +194,7 @@ Hardware
 - [x] Kernel status system
 - [x] Kernel panic system
 - [x] Kernel logging
+- [x] Shared console (screen and serial, one writer per line)
 - [ ] Kernel configuration
 - [ ] Kernel subsystem registration
 - [ ] Kernel-wide initialization ordering
@@ -660,7 +661,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (57 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (62 tests, all passing).
 
 The kernel now has:
 
@@ -674,6 +675,7 @@ The kernel now has:
 - Ring 3 processes isolated from the kernel and each other, with system calls over `int 0x80`
 - Key events with modifiers, queued by the keyboard interrupt; readers (kernel or program) sleep until one arrives
 - Wait queues, mutexes and semaphores that block threads instead of spinning
+- A console that programs share without mixing lines, on screen and serial
 - A system clock (uptime) and `timer_sleep_ms`
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
@@ -704,7 +706,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 57 passed, 0 failed
+TESTS DONE: 62 passed, 0 failed
 ```
 
 ## Automated tests
