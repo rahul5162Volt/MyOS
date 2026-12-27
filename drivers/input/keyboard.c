@@ -58,7 +58,8 @@ static unsigned char inb(unsigned short port)
 
 static char keyboard_character(uint8_t scancode, uint8_t flags)
 {
-    /* clang-format off: laid out like the keyboard */
+    /* Laid out like the keyboard. */
+    /* clang-format off */
     static const char normal[128] = {
         [0x02] = '1', [0x03] = '2', [0x04] = '3', [0x05] = '4',
         [0x06] = '5', [0x07] = '6', [0x08] = '7', [0x09] = '8',
@@ -76,7 +77,8 @@ static char keyboard_character(uint8_t scancode, uint8_t flags)
     };
     /* clang-format on */
 
-    /* clang-format off: laid out like the keyboard */
+    /* Laid out like the keyboard. */
+    /* clang-format off */
     static const char shifted[128] = {
         [0x02] = '!', [0x03] = '@', [0x04] = '#', [0x05] = '$',
         [0x06] = '%', [0x07] = '^', [0x08] = '&', [0x09] = '*',
