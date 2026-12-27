@@ -40,7 +40,18 @@ static const uint8_t* font_get_glyph(char character)
         }
     }
 
+    for (uint32_t i = 0; font_symbol_characters[i] != '\0'; ++i)
+    {
+        if (font_symbol_characters[i] == character)
+            return font_symbols[i];
+    }
+
     return 0;
+}
+
+int font_has_glyph(char character)
+{
+    return font_get_glyph(character) != 0;
 }
 
 static void font_draw_glyph(

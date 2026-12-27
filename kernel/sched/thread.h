@@ -101,4 +101,17 @@ void thread_reap(thread_t* thread);
 
 uint32_t scheduler_thread_count(void);
 
+/* A copy of one thread's facts, safe to read after the thread is gone. */
+typedef struct
+{
+    uint32_t id;
+    uint32_t pid;               /* 0 for a kernel thread */
+    char name[THREAD_NAME_LENGTH];
+    thread_state_t state;
+    uint64_t ticks_run;
+} thread_info_t;
+
+/* Fills up to `capacity` entries, "main" first. Returns how many. */
+uint32_t scheduler_list_threads(thread_info_t* list, uint32_t capacity);
+
 #endif

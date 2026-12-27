@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 
+/* 0 for a space and for characters that draw nothing. */
+int font_has_glyph(char character);
+
 void font_render_char(
     uint16_t x,
     uint16_t y,

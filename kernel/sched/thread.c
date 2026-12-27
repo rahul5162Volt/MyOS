@@ -401,3 +401,31 @@ uint32_t scheduler_thread_count(void)
 {
     return scheduler_count;
 }
+
+uint32_t scheduler_list_threads(thread_info_t* list, uint32_t capacity)
+{
+    uint32_t flags = cpu_irq_save();
+    uint32_t count = 0;
+    const thread_t* thread = &scheduler_main_thread;
+
+    do
+    {
+        if (count == capacity)
+        {
+            break;
+        }
+
+        thread_info_t* info = &list[count++];
+
+        info->id = thread->id;
+        info->pid = thread->process ? thread->process->pid : 0;
+        memcpy(info->name, thread->name, sizeof(info->name));
+        info->state = thread->state;
+        info->ticks_run = thread->ticks_run;
+
+        thread = thread->next;
+    } while (thread != &scheduler_main_thread);
+
+    cpu_irq_restore(flags);
+    return count;
+}

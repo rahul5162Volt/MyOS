@@ -1,89 +1,174 @@
 #include "calculator.h"
-#include "application_runtime.h"
 
-#include "ui_draw.h"
-#include "keyboard/keyboard.h"
+#include "calculator_eval.h"
+#include "home/screen_kit.h"
 
-#define CALCULATOR_NORMAL_COLOR \
-(ui_color_t){ \
-    .foreground = 0x00FFFFFF, \
-    .background = 0x00000000 \
-}
+#include "framebuffer.h"
+#include "keyboard.h"
 
-#define CALCULATOR_BUTTON_COLOR \
-(ui_color_t){ \
-    .foreground = 0x00000000, \
-    .background = 0x00FFFFFF \
-}
+#define CALCULATOR_INPUT_LENGTH 46
+#define CALCULATOR_HISTORY      8
 
-static void calculator_draw(void)
+static char calculator_input[CALCULATOR_INPUT_LENGTH + 1];
+static uint32_t calculator_length;
+
+static kit_line_t calculator_history[CALCULATOR_HISTORY];
+
+static void calculator_set_input(const char* text)
 {
-    ui_draw_clear();
+    calculator_length = 0;
 
-    ui_draw_cell(4, 10, 'C', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 11, 'a', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 12, 'l', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 13, 'c', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 14, 'u', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 15, 'l', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 16, 'a', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 17, 't', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 18, 'o', CALCULATOR_NORMAL_COLOR);
-    ui_draw_cell(4, 19, 'r', CALCULATOR_NORMAL_COLOR);
+    while (text[calculator_length] != '\0' &&
+           calculator_length < CALCULATOR_INPUT_LENGTH)
+    {
+        calculator_input[calculator_length] = text[calculator_length];
+        ++calculator_length;
+    }
 
-    ui_draw_fill_rect(
-        6,
-        10,
-        30,
-        3,
-        ' ',
-        CALCULATOR_BUTTON_COLOR
-    );
+    calculator_input[calculator_length] = '\0';
+}
 
-    ui_draw_cell(7, 15, '0', CALCULATOR_BUTTON_COLOR);
+static void calculator_draw_input(void)
+{
+    framebuffer_fill_rect(32, 96, 960, 56, KIT_BAR);
+    kit_text(48, 108, 928, calculator_input, KIT_TEXT, KIT_BAR, 2);
 
-    ui_draw_cell(10, 10, '7', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(10, 14, '8', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(10, 18, '9', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(10, 22, '/', CALCULATOR_BUTTON_COLOR);
+    framebuffer_fill_rect(
+        (uint16_t)(48 + calculator_length * KIT_BIG_ADVANCE),
+        138, 16, 4, KIT_ACCENT);
+}
 
-    ui_draw_cell(13, 10, '4', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(13, 14, '5', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(13, 18, '6', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(13, 22, '*', CALCULATOR_BUTTON_COLOR);
+static void calculator_draw_history(void)
+{
+    for (uint32_t i = 0; i < CALCULATOR_HISTORY; ++i)
+    {
+        kit_text(48, (uint16_t)(188 + i * 56), 944,
+                 calculator_history[i].text,
+                 i == 0 ? KIT_TEXT : KIT_DIM, KIT_BACKGROUND, 2);
+    }
+}
 
-    ui_draw_cell(16, 10, '1', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(16, 14, '2', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(16, 18, '3', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(16, 22, '-', CALCULATOR_BUTTON_COLOR);
+/* Evaluates the input. Returns 1 if the input is now the result. */
+static int calculator_enter(void)
+{
+    int64_t result = 0;
+    int64_t remainder = 0;
+    calculator_status_t status;
+    kit_line_t line;
+    kit_line_t value;
 
-    ui_draw_cell(19, 10, 'C', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(19, 14, '=', CALCULATOR_BUTTON_COLOR);
-    ui_draw_cell(19, 18, '+', CALCULATOR_BUTTON_COLOR);
+    if (calculator_length == 0)
+    {
+        return 0;
+    }
+
+    status = calculator_evaluate(calculator_input, &result, &remainder);
+
+    kit_line_clear(&line);
+    kit_line_text(&line, calculator_input);
+
+    if (status == CALCULATOR_OK)
+    {
+        kit_line_text(&line, " = ");
+        kit_line_number(&line, result);
+
+        if (remainder != 0)
+        {
+            kit_line_text(&line, " r ");
+            kit_line_number(&line, remainder);
+        }
+    }
+    else
+    {
+        kit_line_text(&line,
+            status == CALCULATOR_DIVIDE_BY_ZERO ? " : can't divide by 0" :
+            status == CALCULATOR_TOO_LARGE ? " : too large" :
+            " : not a sum");
+    }
+
+    for (uint32_t i = CALCULATOR_HISTORY - 1; i > 0; --i)
+    {
+        calculator_history[i] = calculator_history[i - 1];
+    }
+
+    calculator_history[0] = line;
+
+    if (status != CALCULATOR_OK)
+    {
+        return 0;
+    }
+
+    kit_line_clear(&value);
+    kit_line_number(&value, result);
+    calculator_set_input(value.text);
+    return 1;
 }
 
 void calculator_run(void)
 {
-    ui_draw_init();
+    /* After a result, a digit starts over and an operator carries on. */
+    int fresh_result = 0;
 
-    calculator_draw();
+    kit_frame("Calculator", "Enter result   C clear   Esc back");
+    calculator_draw_input();
+    calculator_draw_history();
 
-    while (!application_should_exit())
+    for (;;)
     {
-        if (keyboard_has_data())
+        unsigned char key = kit_wait_key();
+        char character;
+
+        if (key == 0)
         {
-            unsigned char scancode =
-                keyboard_read_scancode();
+            kit_draw_uptime();
+            continue;
+        }
 
-            keyboard_update_state(scancode);
+        if (key == KIT_KEY_ESCAPE)
+        {
+            return;
+        }
 
-            if (!keyboard_is_release(scancode))
+        character = keyboard_scancode_to_ascii(key);
+
+        if (keyboard_is_enter(key) || character == '=')
+        {
+            fresh_result = calculator_enter();
+            calculator_draw_history();
+        }
+        else if (keyboard_is_backspace(key))
+        {
+            if (calculator_length > 0)
             {
-                if (scancode == 0x01)
-                {
-                    application_exit();
-                }
+                calculator_input[--calculator_length] = '\0';
+            }
+
+            fresh_result = 0;
+        }
+        else if (character == 'c' || character == 'C')
+        {
+            calculator_set_input("");
+            fresh_result = 0;
+        }
+        else if ((character >= '0' && character <= '9') ||
+                 character == '+' || character == '-' ||
+                 character == '*' || character == '/' ||
+                 character == '(' || character == ')' || character == ' ')
+        {
+            if (fresh_result && character >= '0' && character <= '9')
+            {
+                calculator_set_input("");
+            }
+
+            fresh_result = 0;
+
+            if (calculator_length < CALCULATOR_INPUT_LENGTH)
+            {
+                calculator_input[calculator_length++] = character;
+                calculator_input[calculator_length] = '\0';
             }
         }
+
+        calculator_draw_input();
     }
 }

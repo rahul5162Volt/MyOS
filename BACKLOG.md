@@ -16,4 +16,5 @@ Exceptions in ring 3 already end the process. `write` rejects a bad pointer with
 
 ## Ideas
 
-- The OS menu and apps are not reachable from `kernel_main`, which only runs diagnostics.
+- The older menu in `os/main/` is unused since the home screen; delete it.
+- Editor text is lost on restart (no disk yet).
