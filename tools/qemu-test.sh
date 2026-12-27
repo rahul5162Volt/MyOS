@@ -21,9 +21,14 @@ QEMU_LOG="$LOG_DIR/qemu-$MEMORY.log"
 
 rm -f "$SERIAL_LOG" "$QEMU_LOG"
 
+# The disk tests write here; each boot gets a fresh copy.
+SCRATCH="$LOG_DIR/scratch-$MEMORY.img"
+cp "$(dirname "$IMAGE")/scratch.img" "$SCRATCH"
+
 qemu-system-i386 \
     -m "$MEMORY" \
     -drive "format=raw,file=$IMAGE,snapshot=on" \
+    -drive "format=raw,file=$SCRATCH" \
     -display none \
     -no-reboot \
     -serial "file:$SERIAL_LOG" \
@@ -64,11 +69,18 @@ resets=$(grep -c 'CPU Reset' "$QEMU_LOG" 2>/dev/null || true)
 
 case "$result" in
     done)
-        if grep -qE 'TESTS DONE: [0-9]+ passed, 0 failed' "$SERIAL_LOG"; then
+        # The first words of sectors 256 and 512 (the last one written by
+        # the long transfer) must be their own numbers.
+        first=$(od -An -tu4 -j $((256 * 512)) -N4 "$SCRATCH" | tr -d ' ')
+        last=$(od -An -tu4 -j $((512 * 512)) -N4 "$SCRATCH" | tr -d ' ')
+        if grep -q 'test skipped' "$SERIAL_LOG" || [[ $first != 256 || $last != 512 ]]; then
+            echo "FAIL ($MEMORY): the disk tests did not reach the scratch disk"
+        elif grep -qE 'TESTS DONE: [0-9]+ passed, 0 failed' "$SERIAL_LOG"; then
             echo "PASS ($MEMORY): $(grep 'TESTS DONE:' "$SERIAL_LOG")"
             exit 0
+        else
+            echo "FAIL ($MEMORY): some kernel tests failed:"
         fi
-        echo "FAIL ($MEMORY): some kernel tests failed:"
         grep -E '^TEST .* FAIL' "$SERIAL_LOG" || true
         ;;
     crash)  echo "FAIL ($MEMORY): kernel panic or CPU exception (see log above)" ;;

@@ -16,6 +16,7 @@
 #include "tests/kernel_test_user.h"
 #include "tests/kernel_test_apps.h"
 #include "tests/kernel_test_clock.h"
+#include "tests/kernel_test_disk.h"
 #include "tests/kernel_test_editor.h"
 #include "console/console.h"
 #include "ui/kernel_test_ui.h"
@@ -195,15 +196,31 @@ static void kernel_test_render_page(uint16_t page)
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
+        kernel_test_ui_section("Disk Tests");
+
+        kernel_test_ui_test("Block range checks", kernel_test_results.disk_block_bounds);
+
+        kernel_test_ui_test("Boot disk read", kernel_test_results.disk_read);
+
+        kernel_test_ui_test("Disk write and read back", kernel_test_results.disk_write);
+
+        kernel_test_ui_test("Two threads share a disk", kernel_test_results.disk_threads);
+
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
+    else if (page == 5)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
         kernel_test_ui_section("Program Output");
 
         console_draw(KERNEL_TEST_MARGIN_X, KERNEL_TEST_TEST_START_Y, KERNEL_TEST_LABEL_COLOR);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
-    else if (page == 5 || page == 6)
+    else if (page == 6 || page == 7)
     {
-        uint16_t start_index = page == 5 ? 0 : 16;
+        uint16_t start_index = page == 6 ? 0 : 16;
 
         uint16_t end_index = start_index + 16;
 
@@ -331,6 +348,11 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("clock_ticks", r->clock_ticks, &passed, &failed);
     kernel_test_log("clock_time_call", r->clock_time_call, &passed, &failed);
 
+    kernel_test_log("disk_block_bounds", r->disk_block_bounds, &passed, &failed);
+    kernel_test_log("disk_read", r->disk_read, &passed, &failed);
+    kernel_test_log("disk_write", r->disk_write, &passed, &failed);
+    kernel_test_log("disk_threads", r->disk_threads, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
     return failed;
@@ -413,6 +435,10 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(clock_decode, test_clock_decode);
     KERNEL_TEST_RUN(clock_ticks, test_clock_ticks);
     KERNEL_TEST_RUN(clock_time_call, test_syscall_time);
+    KERNEL_TEST_RUN(disk_block_bounds, test_disk_block_bounds);
+    KERNEL_TEST_RUN(disk_read, test_disk_read);
+    KERNEL_TEST_RUN(disk_write, test_disk_write);
+    KERNEL_TEST_RUN(disk_threads, test_disk_threads);
 
 #undef KERNEL_TEST_RUN
 

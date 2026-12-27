@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. Next: v0.4 (disk, FAT, ELF), starting with the disk driver; see `ROADMAP.md`.
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. Next: FAT read only (#18), then VFS, ELF loader, FAT write; see `ROADMAP.md`.
 
 ## Bugs and gaps
 
@@ -16,7 +16,10 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - System calls run with interrupts off. A blocking call sleeps; a slow one would need to enable them.
 - One key queue for everything: any program can read keys. The shell (v0.5) needs a notion of which process has the keyboard.
 
+- Disk transfers busy-wait and hold one lock; with interrupts off (in a system call) a large one would delay the clock. Matters from the file system calls (#19) on.
+- Only the primary ATA channel; no AHCI, no LBA48 (disks are limited to 128 GiB).
+
 ## Ideas
 
 - `krealloc` with a size close to 4 GB wraps to zero and reports success. Only tests call it today.
-- Editor text is lost on restart (no disk yet).
+- Editor text is lost on restart (no filesystem yet).

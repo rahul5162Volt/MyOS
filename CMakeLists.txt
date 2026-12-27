@@ -44,6 +44,7 @@ set(MYOS_C_FLAGS
 # --------------------------------------------------
 
 include_directories(
+    ${MYOS_ROOT}/drivers/disk
     ${MYOS_ROOT}/drivers/input
     ${MYOS_ROOT}/drivers/rtc
     ${MYOS_ROOT}/drivers/serial
@@ -98,10 +99,26 @@ add_custom_command(
     COMMENT "Creating OS image..."
 )
 
+# Second drive for the disk tests.
+set(SCRATCH_IMAGE ${MYOS_BUILD}/scratch.img)
+
+add_custom_command(
+    OUTPUT ${SCRATCH_IMAGE}
+
+    COMMAND nasm
+            -f bin
+            ${MYOS_ROOT}/tools/scratch_disk.asm
+            -o ${SCRATCH_IMAGE}
+
+    DEPENDS ${MYOS_ROOT}/tools/scratch_disk.asm
+
+    COMMENT "Creating scratch disk..."
+)
+
 add_custom_target(
     os_image
     ALL
-    DEPENDS ${OS_IMAGE}
+    DEPENDS ${OS_IMAGE} ${SCRATCH_IMAGE}
 )
 
 add_dependencies(
