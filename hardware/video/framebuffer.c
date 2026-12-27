@@ -60,6 +60,42 @@ void framebuffer_put_pixel(
     *pixel = color;
 }
 
+uint32_t framebuffer_mix(uint32_t under, uint32_t over, uint8_t alpha)
+{
+    uint32_t result = 0;
+
+    for (uint32_t shift = 0; shift < 24; shift += 8)
+    {
+        uint32_t from = (under >> shift) & 0xFF;
+        uint32_t to = (over >> shift) & 0xFF;
+
+        result |= ((from * (255 - alpha) + to * alpha + 127) / 255) << shift;
+    }
+
+    return result;
+}
+
+void framebuffer_blend_pixel(
+    uint16_t x,
+    uint16_t y,
+    uint32_t color,
+    uint8_t alpha
+)
+{
+    volatile uint32_t* pixel;
+
+    if (x >= framebuffer_width || y >= framebuffer_height)
+        return;
+
+    if (framebuffer_bpp != 32)
+        return;
+
+    pixel = (volatile uint32_t*)
+        (framebuffer_address + (y * framebuffer_pitch) + (x * 4));
+
+    *pixel = alpha == 255 ? color : framebuffer_mix(*pixel, color, alpha);
+}
+
 void framebuffer_fill_rect(
     uint16_t x,
     uint16_t y,

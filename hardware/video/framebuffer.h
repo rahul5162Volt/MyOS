@@ -22,6 +22,16 @@ void framebuffer_put_pixel(
     uint32_t color
 );
 
+/* alpha 0 keeps under, 255 gives over. */
+uint32_t framebuffer_mix(uint32_t under, uint32_t over, uint8_t alpha);
+
+void framebuffer_blend_pixel(
+    uint16_t x,
+    uint16_t y,
+    uint32_t color,
+    uint8_t alpha
+);
+
 void framebuffer_fill_rect(
     uint16_t x,
     uint16_t y,

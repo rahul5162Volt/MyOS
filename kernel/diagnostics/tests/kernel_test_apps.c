@@ -2,6 +2,7 @@
 
 #include "calculator/calculator_eval.h"
 #include "font_render.h"
+#include "framebuffer.h"
 
 int test_font_printable_ascii(void)
 {
@@ -14,6 +15,13 @@ int test_font_printable_ascii(void)
     }
 
     return 1;
+}
+
+int test_font_blending(void)
+{
+    return framebuffer_mix(0x102030, 0xFFFFFF, 0) == 0x102030 &&
+           framebuffer_mix(0x102030, 0xFFFFFF, 255) == 0xFFFFFF &&
+           framebuffer_mix(0x000000, 0xFF8040, 128) == 0x804020;
 }
 
 static int calculates(const char* text, int64_t expected, int64_t left_over)

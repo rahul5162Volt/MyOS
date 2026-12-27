@@ -251,6 +251,11 @@ static void kernel_test_render_page(
         );
 
         kernel_test_ui_test(
+            "Font: smooth blending",
+            kernel_test_results.font_blending
+        );
+
+        kernel_test_ui_test(
             "Calculator arithmetic",
             kernel_test_results.calculator_eval
         );
@@ -397,6 +402,7 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("syscall_two_programs", r->syscall_two_programs, &passed, &failed);
 
     kernel_test_log("font_printable_ascii", r->font_printable_ascii, &passed, &failed);
+    kernel_test_log("font_blending", r->font_blending, &passed, &failed);
     kernel_test_log("calculator_eval", r->calculator_eval, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n",
@@ -460,6 +466,7 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(syscall_bad_gate, test_syscall_bad_gate);
     KERNEL_TEST_RUN(syscall_two_programs, test_syscall_two_programs);
     KERNEL_TEST_RUN(font_printable_ascii, test_font_printable_ascii);
+    KERNEL_TEST_RUN(font_blending, test_font_blending);
     KERNEL_TEST_RUN(calculator_eval, test_calculator_eval);
 
 #undef KERNEL_TEST_RUN
