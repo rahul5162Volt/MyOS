@@ -50,6 +50,8 @@ include_directories(
     ${MYOS_ROOT}/drivers/serial
     ${MYOS_ROOT}/drivers/video
 
+    ${MYOS_ROOT}/fs
+
     ${MYOS_ROOT}/kernel
     ${MYOS_ROOT}/kernel/cpu
     ${MYOS_ROOT}/kernel/memory

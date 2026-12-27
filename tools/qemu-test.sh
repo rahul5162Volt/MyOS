@@ -8,6 +8,9 @@
 # Passes when the serial log contains "TESTS DONE: N passed, 0 failed"
 # and no panic or CPU exception. Used by CI; works locally on Linux,
 # macOS and WSL.
+#
+# SCRATCH_SOURCE=<img> boots with another scratch disk, such as one
+# from tools/make-fat-test-disk.sh.
 # ------------------------------------------------------------------
 set -euo pipefail
 
@@ -23,7 +26,7 @@ rm -f "$SERIAL_LOG" "$QEMU_LOG"
 
 # The disk tests write here; each boot gets a fresh copy.
 SCRATCH="$LOG_DIR/scratch-$MEMORY.img"
-cp "$(dirname "$IMAGE")/scratch.img" "$SCRATCH"
+cp "${SCRATCH_SOURCE:-$(dirname "$IMAGE")/scratch.img}" "$SCRATCH"
 
 qemu-system-i386 \
     -m "$MEMORY" \

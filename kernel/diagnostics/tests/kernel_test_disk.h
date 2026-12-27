@@ -6,6 +6,11 @@
  * without it the tests that need it are skipped, and say so in the log.
  */
 
+#include "block.h"
+
+/* The disk that may be written to, or 0. */
+block_device_t* test_scratch_disk(void);
+
 /* The block layer refuses ranges past the end of a device. */
 int test_disk_block_bounds(void);
 

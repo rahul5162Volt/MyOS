@@ -1,10 +1,238 @@
 ; ================================================================
-; Scratch disk for the disk tests: 4 MiB, attached as the second
-; drive. The tests write only to a disk that starts with this text,
-; so they can never touch a real one.
+; Scratch disk for the disk and FAT tests: 4 MiB, attached as the
+; second drive.
+;
+; The disk tests write only to a disk that starts with this text, so
+; they can never touch a real one. They write below the partition and
+; to the last sector.
+;
+; The partition at 1 MiB is a FAT12 volume with the files the FAT
+; tests read. tools/make-fat-test-disk.sh fills the same files in with
+; the usual Linux tools; keep the two in step.
 ; ================================================================
 
-%define IMAGE_SIZE (4 * 1024 * 1024)
+%define SECTOR          512
+%define IMAGE_SECTORS   8192
+%define PART_START      2048
+%define PART_SECTORS    6000
 
-db "MYOS SCRATCH DISK"
-times IMAGE_SIZE - ($ - $$) db 0
+%define CLUSTER_SECTORS 2
+%define CLUSTER_BYTES   (CLUSTER_SECTORS * SECTOR)
+%define FAT_COUNT       2
+%define FAT_SECTORS     9
+%define ROOT_ENTRIES    224
+%define EOC             0xFFF
+
+%define ATTR_FILE       0x20
+%define ATTR_LABEL      0x08
+%define ATTR_DIRECTORY  0x10
+%define LOWER_NAME      0x18
+
+; BIG.BIN is in two pieces, the second across a FAT sector boundary.
+%define BIG_BYTES       20000
+%define BIG_FIRST       10
+%define BIG_SECOND      338
+%define BIG_PIECE       10
+%define MANY_FILES      40
+
+; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
+%macro short_entry 4-5 0
+    db %1
+    db %2, %5
+    times 13 db 0
+    dw %3
+    dd %4
+%endmacro
+
+; One long-name entry: sequence byte, checksum, name, first character.
+%macro long_part 4
+    %strlen %%length %3
+    db %1
+    %assign %%i 0
+    %rep 13
+        %if %%i == 5
+            db 0x0F, 0, %2
+        %endif
+        %if %%i == 11
+            dw 0
+        %endif
+        %assign %%at %4 + %%i
+        %if %%at < %%length
+            %substr %%c %3 %%at + 1
+            dw %%c
+        %elif %%at == %%length
+            dw 0
+        %else
+            dw 0xFFFF
+        %endif
+        %assign %%i %%i + 1
+    %endrep
+%endmacro
+
+; long_entry "long name", "SHORT   NAM", attributes, cluster, size
+%macro long_entry 5
+    %assign %%sum 0
+    %assign %%i 1
+    %rep 11
+        %substr %%c %2 %%i
+        %assign %%sum (((%%sum & 1) << 7) + (%%sum >> 1) + %%c) & 0xFF
+        %assign %%i %%i + 1
+    %endrep
+    %strlen %%length %1
+    %assign %%parts (%%length + 12) / 13
+    %assign %%part %%parts
+    %rep %%parts
+        %if %%part == %%parts
+            long_part 0x40 | %%part, %%sum, %1, (%%part - 1) * 13
+        %else
+            long_part %%part, %%sum, %1, (%%part - 1) * 13
+        %endif
+        %assign %%part %%part - 1
+    %endrep
+    short_entry %2, %3, %4, %5
+%endmacro
+
+; Two 12-bit FAT entries in three bytes.
+%macro fat_pair 2
+    db (%1) & 0xFF, (((%1) >> 8) & 0x0F) | (((%2) & 0x0F) << 4), (%2) >> 4
+%endmacro
+
+%macro fat_table 0
+%%start:
+    fat_pair 0xFF8, EOC                  ; reserved
+    fat_pair EOC, EOC                    ; 2 HELLO.TXT, 3 long name
+    fat_pair EOC, EOC                    ; 4 docs, 5 notes
+    fat_pair EOC, 8                      ; 6 deep.txt, 7-9 many
+    fat_pair 9, EOC
+    %assign %%c BIG_FIRST
+    %rep BIG_PIECE / 2
+        %if %%c + 2 == BIG_FIRST + BIG_PIECE
+            fat_pair %%c + 1, BIG_SECOND
+        %else
+            fat_pair %%c + 1, %%c + 2
+        %endif
+        %assign %%c %%c + 2
+    %endrep
+    times (BIG_SECOND * 3 / 2) - ($ - %%start) db 0
+    %assign %%c BIG_SECOND
+    %rep BIG_PIECE / 2
+        %if %%c + 2 == BIG_SECOND + BIG_PIECE
+            fat_pair %%c + 1, EOC
+        %else
+            fat_pair %%c + 1, %%c + 2
+        %endif
+        %assign %%c %%c + 2
+    %endrep
+    times FAT_SECTORS * SECTOR - ($ - %%start) db 0
+%endmacro
+
+; ---- sector 0: the mark, and a partition table ------------------
+disk_start:
+    db "MYOS SCRATCH DISK"
+    times 446 - ($ - disk_start) db 0
+    db 0, 0, 0, 0                        ; not bootable, CHS unused
+    db 0x01, 0, 0, 0                     ; FAT12
+    dd PART_START, PART_SECTORS
+    times 510 - ($ - disk_start) db 0
+    db 0x55, 0xAA
+
+    times PART_START * SECTOR - ($ - disk_start) db 0
+
+; ---- boot sector of the volume ----------------------------------
+volume_start:
+    db 0xEB, 0x3C, 0x90
+    db "MYOS    "
+    dw SECTOR
+    db CLUSTER_SECTORS
+    dw 1                                 ; reserved sectors
+    db FAT_COUNT
+    dw ROOT_ENTRIES
+    dw PART_SECTORS
+    db 0xF8
+    dw FAT_SECTORS
+    dw 32, 2                             ; CHS geometry, unused
+    dd PART_START, 0
+    db 0x80, 0, 0x29
+    dd 0x4D594F53
+    db "MYOS TEST  "
+    db "FAT12   "
+    times 510 - ($ - volume_start) db 0
+    db 0x55, 0xAA
+
+    fat_table
+    fat_table
+
+; ---- root directory ---------------------------------------------
+root_start:
+    short_entry "MYOS TEST  ", ATTR_LABEL, 0, 0
+    short_entry "HELLO   TXT", ATTR_FILE, 2, hello_end - hello
+    short_entry {0xE5, "ELETED TXT"}, ATTR_FILE, 0, 0
+    long_entry "A long file name.txt", "ALONGF~1TXT", ATTR_FILE, 3, long_end - long_text
+    short_entry "EMPTY   TXT", ATTR_FILE, 0, 0, LOWER_NAME
+    short_entry "DOCS       ", ATTR_DIRECTORY, 4, 0, LOWER_NAME
+    short_entry "MANY       ", ATTR_DIRECTORY, 7, 0, LOWER_NAME
+    short_entry "BIG     BIN", ATTR_FILE, BIG_FIRST, BIG_BYTES
+    times ROOT_ENTRIES * 32 - ($ - root_start) db 0
+
+; ---- clusters, from number 2 ------------------------------------
+data_start:
+
+%macro cluster 1
+    times (%1 - 2) * CLUSTER_BYTES - ($ - data_start) db 0
+%endmacro
+
+    cluster 2
+hello:
+    db "Hello from FAT", 10
+hello_end:
+
+    cluster 3
+long_text:
+    db "A long name", 10
+long_end:
+
+    cluster 4
+    short_entry ".          ", ATTR_DIRECTORY, 4, 0
+    short_entry "..         ", ATTR_DIRECTORY, 0, 0
+    short_entry "NOTES      ", ATTR_DIRECTORY, 5, 0, LOWER_NAME
+
+    cluster 5
+    short_entry ".          ", ATTR_DIRECTORY, 5, 0
+    short_entry "..         ", ATTR_DIRECTORY, 4, 0
+    short_entry "DEEP    TXT", ATTR_FILE, 6, deep_end - deep, LOWER_NAME
+
+    cluster 6
+deep:
+    db "Deep down", 10
+deep_end:
+
+    cluster 7
+    short_entry ".          ", ATTR_DIRECTORY, 7, 0
+    short_entry "..         ", ATTR_DIRECTORY, 0, 0
+%assign i 0
+%rep MANY_FILES
+    %assign tens i / 10
+    %assign ones i % 10
+    %defstr tens_text tens
+    %defstr ones_text ones
+    %strcat long_name "entry ", tens_text, ones_text, ".txt"
+    %strcat short_name "ENTRY", tens_text, ones_text, " TXT"
+    long_entry long_name, short_name, ATTR_FILE, 0, 0
+    %assign i i + 1
+%endrep
+
+; BIG.BIN: each 32-bit word holds its own index.
+    cluster BIG_FIRST
+%assign word 0
+%rep BIG_PIECE * CLUSTER_BYTES / 4
+    dd word
+    %assign word word + 1
+%endrep
+
+    cluster BIG_SECOND
+%rep BIG_BYTES / 4 - word
+    dd word
+    %assign word word + 1
+%endrep
+
+    times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0

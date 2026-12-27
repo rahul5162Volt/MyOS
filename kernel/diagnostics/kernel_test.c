@@ -18,6 +18,7 @@
 #include "tests/kernel_test_clock.h"
 #include "tests/kernel_test_disk.h"
 #include "tests/kernel_test_editor.h"
+#include "tests/kernel_test_fat.h"
 #include "console/console.h"
 #include "ui/kernel_test_ui.h"
 #include "ui/kernel_test_ui_config.h"
@@ -196,7 +197,7 @@ static void kernel_test_render_page(uint16_t page)
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
-        kernel_test_ui_section("Disk Tests");
+        kernel_test_ui_section("Disk and File System Tests");
 
         kernel_test_ui_test("Block range checks", kernel_test_results.disk_block_bounds);
 
@@ -205,6 +206,16 @@ static void kernel_test_render_page(uint16_t page)
         kernel_test_ui_test("Disk write and read back", kernel_test_results.disk_write);
 
         kernel_test_ui_test("Two threads share a disk", kernel_test_results.disk_threads);
+
+        kernel_test_ui_test("FAT volume found", kernel_test_results.fat_mount);
+
+        kernel_test_ui_test("FAT paths and long names", kernel_test_results.fat_names);
+
+        kernel_test_ui_test("FAT directory listing", kernel_test_results.fat_directories);
+
+        kernel_test_ui_test("FAT file across clusters", kernel_test_results.fat_large_file);
+
+        kernel_test_ui_test("FAT damaged volume", kernel_test_results.fat_damaged);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
@@ -352,6 +363,11 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("disk_read", r->disk_read, &passed, &failed);
     kernel_test_log("disk_write", r->disk_write, &passed, &failed);
     kernel_test_log("disk_threads", r->disk_threads, &passed, &failed);
+    kernel_test_log("fat_mount", r->fat_mount, &passed, &failed);
+    kernel_test_log("fat_names", r->fat_names, &passed, &failed);
+    kernel_test_log("fat_directories", r->fat_directories, &passed, &failed);
+    kernel_test_log("fat_large_file", r->fat_large_file, &passed, &failed);
+    kernel_test_log("fat_damaged", r->fat_damaged, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
@@ -439,6 +455,11 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(disk_read, test_disk_read);
     KERNEL_TEST_RUN(disk_write, test_disk_write);
     KERNEL_TEST_RUN(disk_threads, test_disk_threads);
+    KERNEL_TEST_RUN(fat_mount, test_fat_mount);
+    KERNEL_TEST_RUN(fat_names, test_fat_names);
+    KERNEL_TEST_RUN(fat_directories, test_fat_directories);
+    KERNEL_TEST_RUN(fat_large_file, test_fat_large_file);
+    KERNEL_TEST_RUN(fat_damaged, test_fat_damaged);
 
 #undef KERNEL_TEST_RUN
 
