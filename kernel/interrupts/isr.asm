@@ -52,7 +52,6 @@ global irq15
 
 extern exception_handler
 extern irq_dispatch
-extern pic_send_eoi
 
 section .text
 
@@ -281,13 +280,9 @@ irq_common:
     pusha
     cld
 
+    ; irq_dispatch sends the EOI itself, before any thread switch.
     push dword [esp + 32]
     call irq_dispatch
-    add esp, 4
-
-    push dword [esp + 32]
-    sub dword [esp], 32
-    call pic_send_eoi
     add esp, 4
 
     popa

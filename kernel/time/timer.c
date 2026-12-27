@@ -1,0 +1,70 @@
+#include "timer.h"
+
+#include "cpu/cpu.h"
+#include "interrupts/pit.h"
+#include "sched/thread.h"
+
+static volatile uint64_t timer_tick_count;
+
+void timer_initialize(void)
+{
+    timer_tick_count = 0;
+    pit_initialize(TIMER_HZ);
+}
+
+void timer_irq_handler(void)
+{
+    ++timer_tick_count;
+
+    /* May switch to another thread; returns when this one runs again. */
+    scheduler_tick();
+}
+
+uint64_t timer_ticks(void)
+{
+    /*
+     * Lock-free read: the 64-bit counter is two 32-bit halves, so re-read
+     * the high half until it is stable. No cli/sti here, so a busy loop
+     * that polls the clock never holds interrupts off.
+     */
+    const volatile uint32_t *halves = (const volatile uint32_t *)&timer_tick_count;
+    uint32_t high;
+    uint32_t low;
+
+    do
+    {
+        high = halves[1];
+        low = halves[0];
+    } while (high != halves[1]);
+
+    return ((uint64_t)high << 32) | low;
+}
+
+uint64_t timer_uptime_ms(void)
+{
+    return timer_ticks() * TIMER_MS_PER_TICK;
+}
+
+void timer_sleep_ms(uint32_t milliseconds)
+{
+    uint64_t ticks =
+        ((uint64_t)milliseconds + TIMER_MS_PER_TICK - 1) / TIMER_MS_PER_TICK;
+
+    if (ticks == 0)
+    {
+        ticks = 1;
+    }
+
+    uint64_t wake_tick = timer_ticks() + ticks;
+
+    if (scheduler_is_running())
+    {
+        thread_sleep_until(wake_tick);
+        return;
+    }
+
+    while (timer_ticks() < wake_tick)
+    {
+        cpu_halt();
+    }
+}

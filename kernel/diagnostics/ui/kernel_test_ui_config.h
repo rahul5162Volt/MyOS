@@ -39,6 +39,7 @@
 
 #define KERNEL_TEST_STATUS_Y             704
 
+#define KERNEL_TEST_PAGE_COUNT   4
 #define KERNEL_TEST_PAGE_X       820
 #define KERNEL_TEST_PAGE_Y       32
 #define KERNEL_TEST_PAGE_SCALE   1

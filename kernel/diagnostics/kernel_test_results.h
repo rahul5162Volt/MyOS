@@ -23,6 +23,12 @@ typedef struct
     int paging_identity_map;
     int paging_null_page;
     int paging_map_unmap;
+    int timer_uptime;
+    int timer_sleep;
+    int thread_create_join;
+    int thread_preemption;
+    int thread_sleep_order;
+    int thread_many;
 } kernel_test_results_t;
 
 #endif

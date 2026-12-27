@@ -272,8 +272,8 @@ null-pointer accesses raise a page fault.
 - [x] PIT initialization
 - [x] Timer IRQ
 - [x] Tick counter
-- [ ] Timekeeping
-- [ ] Timer abstraction
+- [x] Timekeeping (uptime in ticks and milliseconds)
+- [x] Timer abstraction (`timer_ticks`, `timer_uptime_ms`, `timer_sleep_ms`)
 
 ---
 
@@ -303,12 +303,12 @@ OS / Applications
 
 ## Milestone 11 — Process & Task Foundation
 
-- [ ] Task structure
+- [x] Task structure (kernel threads)
 - [ ] Process structure
 - [ ] Process IDs
-- [ ] Context storage
-- [ ] Context switching
-- [ ] Scheduler foundation
+- [x] Context storage
+- [x] Context switching
+- [x] Scheduler foundation (preemptive round-robin, sleep, join, idle thread)
 - [ ] Process states
 - [ ] Process creation
 - [ ] Process termination
@@ -667,7 +667,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (20 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (26 tests, all passing).
 
 The kernel now has:
 
@@ -678,10 +678,12 @@ The kernel now has:
 - A kernel heap (`kmalloc`, `kfree`, `krealloc`, `kcalloc`) with block splitting, merging, integrity checks and double-free detection, growing on demand through paging
 - IDT, CPU exception handling with a crash screen (registers and CR2), and panic reporting
 - PIC remapping, PIT timer at 100 Hz, interrupt-driven keyboard
+- A system clock (uptime) and `timer_sleep_ms`
+- Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: timekeeping and multitasking (Milestones 9 and 11).**
+**Current development target: system calls and user mode (Milestones 13 and 14).**
 
 ---
 
@@ -706,7 +708,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 20 passed, 0 failed
+TESTS DONE: 26 passed, 0 failed
 ```
 
 ## Automated tests

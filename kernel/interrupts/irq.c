@@ -1,6 +1,8 @@
 #include "irq.h"
 
 #include "../../drivers/keyboard/keyboard.h"
+#include "pic.h"
+#include "time/timer.h"
 
 static volatile uint32_t irq_counts[16];
 
@@ -24,7 +26,18 @@ void irq_dispatch(uint32_t vector)
 
     irq_counts[irq]++;
 
-    if (irq == 1)
+    /*
+     * Acknowledge first: the timer handler may switch to another
+     * thread and not come back here for a while, and the PIC must not
+     * be left waiting for an EOI in the meantime.
+     */
+    pic_send_eoi(irq);
+
+    if (irq == 0)
+    {
+        timer_irq_handler();
+    }
+    else if (irq == 1)
     {
         keyboard_irq_handler();
     }

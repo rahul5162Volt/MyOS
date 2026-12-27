@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "serial.h"
+#include "cpu/cpu.h"
 
 static void kprintf_put(char character)
 {
@@ -244,7 +245,12 @@ void kprintf(const char* format, ...)
 {
     va_list arguments;
 
+    /* Keep each message in one piece when threads print at once. */
+    uint32_t flags = cpu_irq_save();
+
     va_start(arguments, format);
     kvprintf(format, arguments);
     va_end(arguments);
+
+    cpu_irq_restore(flags);
 }
