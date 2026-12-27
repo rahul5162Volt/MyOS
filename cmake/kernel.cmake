@@ -18,7 +18,6 @@ ${MYOS_ROOT}/kernel/log/kprintf.c
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
-${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap_advanced.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_interrupts.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_paging.c

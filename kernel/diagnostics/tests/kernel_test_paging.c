@@ -42,7 +42,7 @@ int test_paging_identity_map(void)
         0x00010000,                         /* kernel load address */
         (uint32_t)(uintptr_t)&kernel_end,   /* end of kernel .bss  */
         0x0008F000,                         /* kernel stack        */
-        MEMORY_HEAP_START                   /* placeholder heap    */
+        0x00100000                          /* first page above 1 MiB */
     };
 
     for (uint32_t i = 0; i < sizeof(addresses) / sizeof(addresses[0]); ++i)

@@ -9,10 +9,6 @@
 
 #define MEMORY_MAX_PHYSICAL_ADDRESS 0xFFFFFFFFULL
 
-/* Placeholder heap window (see kernel/memory/heap). */
-#define MEMORY_HEAP_START 0x00100000
-#define MEMORY_HEAP_SIZE  0x00100000
-
 /*
  * Builds the physical page allocator from the BIOS E820 map.
  * Returns 0 if no place for the page bitmaps could be found.

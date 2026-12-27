@@ -13,7 +13,11 @@ typedef struct
     int heap_allocation;
     int heap_multiple_allocation;
     int heap_allocation_sizes;
-    int heap_exhaustion;
+    int heap_free_reuse;
+    int heap_coalescing;
+    int heap_realloc;
+    int heap_stress;
+    int heap_out_of_memory;
     int timer_irq;
     int paging_enabled;
     int paging_identity_map;

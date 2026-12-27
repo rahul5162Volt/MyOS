@@ -34,7 +34,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Proper physical page-frame allocator
 - [x] Page freeing
 - [x] Reserved-memory tracking
-- [ ] Kernel heap (placeholder page-granular bump allocator only)
+- [x] Kernel heap (`kmalloc` / `kfree` / `krealloc` / `kcalloc`)
 - [x] Interrupt / exception infrastructure
 - [x] Timer
 - [x] Interrupt-driven keyboard
@@ -232,8 +232,8 @@ Current memory layout:
 0x00010000  Kernel load address (.text, .rodata, .data, then .bss)
 0x00080000  Limit for kernel + .bss (checked by the linker)
 0x00090000  Kernel stack top (grows down)
-0x00100000  Placeholder heap (1 MiB)
-0x00200000  Physical page bitmaps (sized to installed RAM)
+0x00100000  Physical page bitmaps (sized to installed RAM)
+<RAM end>   Kernel heap (virtual, 4 MiB aligned, grows on demand, max 256 MiB)
 ```
 
 Paging is on: all usable RAM and the framebuffer are identity-mapped
@@ -245,12 +245,12 @@ null-pointer accesses raise a page fault.
 ## Milestone 7 — Kernel Heap
 
 - [x] Heap initialization
-- [ ] Heap region management
-- [ ] Small allocations
-- [ ] Free blocks
-- [ ] Block coalescing
-- [ ] Heap integrity checks
-- [ ] Allocation failure handling
+- [x] Heap region management
+- [x] Small allocations
+- [x] Free blocks
+- [x] Block coalescing
+- [x] Heap integrity checks
+- [x] Allocation failure handling
 
 ---
 
@@ -667,7 +667,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (16 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (20 tests, all passing).
 
 The kernel now has:
 
@@ -675,13 +675,13 @@ The kernel now has:
 - Serial logging (COM1) with `kprintf`
 - BIOS E820 memory map and a bitmap physical page allocator sized to installed RAM, with freeing and reserved-memory tracking
 - 32-bit paging with map / unmap / translate, identity-mapped RAM and framebuffer, unmapped null page
-- A placeholder page-granular heap
+- A kernel heap (`kmalloc`, `kfree`, `krealloc`, `kcalloc`) with block splitting, merging, integrity checks and double-free detection, growing on demand through paging
 - IDT, CPU exception handling with a crash screen (registers and CR2), and panic reporting
 - PIC remapping, PIT timer at 100 Hz, interrupt-driven keyboard
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: a real kernel heap (`kmalloc` / `kfree`, Milestone 7).**
+**Current development target: timekeeping and multitasking (Milestones 9 and 11).**
 
 ---
 
@@ -706,7 +706,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 16 passed, 0 failed
+TESTS DONE: 20 passed, 0 failed
 ```
 
 The CMake build itself has no Windows-only steps; on Linux or macOS run the same `cmake` commands as `build.bat` with an `i686-elf` cross toolchain.
