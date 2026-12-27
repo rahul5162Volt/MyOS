@@ -44,6 +44,10 @@ typedef struct
     int syscall_exit;
     int syscall_bad_gate;
     int syscall_two_programs;
+    int isolation_bad_pointers;
+    int isolation_kernel_memory;
+    int isolation_other_process;
+    int isolation_neighbor;
     int font_printable_ascii;
     int font_blending;
     int calculator_eval;

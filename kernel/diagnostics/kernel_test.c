@@ -245,6 +245,34 @@ static void kernel_test_render_page(
             kernel_test_results.syscall_two_programs
         );
 
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
+    else if (page == 3)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section("Isolation and App Tests");
+
+        kernel_test_ui_test(
+            "Bad syscall pointer ends it",
+            kernel_test_results.isolation_bad_pointers
+        );
+
+        kernel_test_ui_test(
+            "Kernel memory protected",
+            kernel_test_results.isolation_kernel_memory
+        );
+
+        kernel_test_ui_test(
+            "Process memory private",
+            kernel_test_results.isolation_other_process
+        );
+
+        kernel_test_ui_test(
+            "Other programs keep running",
+            kernel_test_results.isolation_neighbor
+        );
+
         kernel_test_ui_test(
             "Font: printable ASCII",
             kernel_test_results.font_printable_ascii
@@ -270,7 +298,7 @@ static void kernel_test_render_page(
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
-    else if (page == 3)
+    else if (page == 4)
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
@@ -281,10 +309,10 @@ static void kernel_test_render_page(
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
-    else if (page == 4 || page == 5)
+    else if (page == 5 || page == 6)
     {
         uint16_t start_index =
-            page == 4 ? 0 : 16;
+            page == 5 ? 0 : 16;
 
         uint16_t end_index =
             start_index + 16;
@@ -401,6 +429,11 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("syscall_bad_gate", r->syscall_bad_gate, &passed, &failed);
     kernel_test_log("syscall_two_programs", r->syscall_two_programs, &passed, &failed);
 
+    kernel_test_log("isolation_bad_pointers", r->isolation_bad_pointers, &passed, &failed);
+    kernel_test_log("isolation_kernel_memory", r->isolation_kernel_memory, &passed, &failed);
+    kernel_test_log("isolation_other_process", r->isolation_other_process, &passed, &failed);
+    kernel_test_log("isolation_neighbor", r->isolation_neighbor, &passed, &failed);
+
     kernel_test_log("font_printable_ascii", r->font_printable_ascii, &passed, &failed);
     kernel_test_log("font_blending", r->font_blending, &passed, &failed);
     kernel_test_log("calculator_eval", r->calculator_eval, &passed, &failed);
@@ -465,6 +498,10 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(syscall_exit, test_syscall_exit);
     KERNEL_TEST_RUN(syscall_bad_gate, test_syscall_bad_gate);
     KERNEL_TEST_RUN(syscall_two_programs, test_syscall_two_programs);
+    KERNEL_TEST_RUN(isolation_bad_pointers, test_isolation_bad_pointers);
+    KERNEL_TEST_RUN(isolation_kernel_memory, test_isolation_kernel_memory);
+    KERNEL_TEST_RUN(isolation_other_process, test_isolation_other_process);
+    KERNEL_TEST_RUN(isolation_neighbor, test_isolation_neighbor);
     KERNEL_TEST_RUN(font_printable_ascii, test_font_printable_ascii);
     KERNEL_TEST_RUN(font_blending, test_font_blending);
     KERNEL_TEST_RUN(calculator_eval, test_calculator_eval);

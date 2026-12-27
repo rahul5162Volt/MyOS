@@ -16,3 +16,4 @@
 | Boot goes to a keyboard-only home screen; test pages are under Diagnostics and open by themselves on a failure | A usable first screen; mouse and windows wait for v0.7. |
 | Calculator uses whole numbers (64-bit) with remainders | FPU registers are not saved on a thread switch yet. |
 | Text is JetBrains Mono (OFL), pre-rasterized with 4-bit anti-aliasing by `tools/gen_font.py`; same character grid as before | Easier to read; no font engine in the kernel and no layout changes. |
+| A bad pointer in a system call ends the process, like a page fault | It is what would have happened had the program touched it itself, and a broken program cannot ignore it. |

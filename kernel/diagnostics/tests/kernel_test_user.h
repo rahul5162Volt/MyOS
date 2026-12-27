@@ -22,13 +22,16 @@ int test_syscall_bad_gate(void);
 /* Two programs print in turn (the v0.2 goal). */
 int test_syscall_two_programs(void);
 
-/* System calls (int 0x80). */
-int test_syscall_basics(void);
-int test_syscall_write(void);
-int test_syscall_exit(void);
-int test_syscall_bad_gate(void);
+/* A bad pointer in a system call ends the program, not the kernel. */
+int test_isolation_bad_pointers(void);
 
-/* Two programs print in turn (the v0.2 goal). */
-int test_syscall_two_programs(void);
+/* A program can't read, write or run kernel memory. */
+int test_isolation_kernel_memory(void);
+
+/* A program can't reach another process's memory. */
+int test_isolation_other_process(void);
+
+/* Ending one program leaves the others running. */
+int test_isolation_neighbor(void);
 
 #endif

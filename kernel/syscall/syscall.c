@@ -3,6 +3,8 @@
 #include <stdint.h>
 
 #include "console/console.h"
+#include "interrupts/exception_vectors.h"
+#include "kprintf.h"
 #include "process/process.h"
 #include "sched/thread.h"
 #include "time/timer.h"
@@ -11,6 +13,20 @@
  * Interrupts stay off for the whole call, so every call has to be
  * short or give up the CPU (sleep, yield and exit switch threads).
  */
+
+/*
+ * A program that hands the kernel memory it doesn't own is broken or
+ * hostile: it ends the way it would have if it had touched it itself.
+ */
+static void syscall_bad_pointer(uint32_t address) __attribute__((noreturn));
+
+static void syscall_bad_pointer(uint32_t address)
+{
+    kprintf("user fault: pid %u: bad system call pointer %08x: process ended\n",
+        (unsigned)process_current()->pid, (unsigned)address);
+
+    process_exit(PROCESS_EXIT_FAULT(EXCEPTION_PAGE_FAULT));
+}
 
 static int32_t syscall_write(uint32_t address, uint32_t length)
 {
@@ -24,7 +40,7 @@ static int32_t syscall_write(uint32_t address, uint32_t length)
     /* Never read through the program's pointer: it could be anything. */
     if (!process_read_memory(process_current(), address, text, length))
     {
-        return SYSCALL_ERROR_BAD_ADDRESS;
+        syscall_bad_pointer(address);
     }
 
     console_write(text, length);

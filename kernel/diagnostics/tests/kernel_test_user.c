@@ -33,6 +33,8 @@ typedef struct
     uint32_t unused;
     uint32_t result[16];
     uint32_t letter;
+    uint32_t address;
+    uint32_t length;
 } user_data_t;
 
 #define USER_PROGRAM(name) \
@@ -49,6 +51,10 @@ USER_PROGRAM(sys_write);
 USER_PROGRAM(sys_exit);
 USER_PROGRAM(sys_bad_gate);
 USER_PROGRAM(sys_print);
+USER_PROGRAM(sys_bad_write);
+USER_PROGRAM(poke);
+USER_PROGRAM(blind_write);
+USER_PROGRAM(jump);
 
 #define LOAD(name) \
     user_load(user_program_##name, \
@@ -273,14 +279,6 @@ int test_syscall_write(void)
         return 0;
     }
 
-    for (int i = 1; i <= 5; ++i)
-    {
-        if (data.result[i] != (uint32_t)SYSCALL_ERROR_BAD_ADDRESS)
-        {
-            return 0;
-        }
-    }
-
     return data.result[6] == 0 &&
            data.result[7] == 9 &&
            data.result[8] == SYSCALL_WRITE_MAX &&
@@ -374,4 +372,138 @@ int test_syscall_two_programs(void)
     }
 
     return started && codes[0] == 0 && codes[1] == 0;
+}
+
+/* Puts the address (and length) a program goes after in its data page. */
+static int user_aim(process_t* process, uint32_t address, uint32_t length)
+{
+    uint32_t target[2] = { address, length };
+
+    return process_write_memory(process,
+        USER_DATA + __builtin_offsetof(user_data_t, address),
+        target, sizeof(target));
+}
+
+/* Whether the program is ended by a page fault before it gets further. */
+static int user_expect_killed(process_t* process, uint32_t address,
+                              uint32_t length)
+{
+    int aimed = user_aim(process, address, length);
+
+    return user_expect_fault(process, EXCEPTION_PAGE_FAULT) && aimed;
+}
+
+int test_isolation_bad_pointers(void)
+{
+    static const uint32_t bad[][2] = {
+        { 0xC0010000,        16 },  /* kernel memory */
+        { 0,                 16 },  /* null */
+        { 0x00700000,        16 },  /* unmapped */
+        { USER_DATA + 0xFF0, 32 },  /* runs off a page */
+        { 0xFFFFFFF0,        32 },  /* wraps around */
+    };
+    uint32_t processes_before = process_count();
+
+    for (uint32_t i = 0; i < sizeof(bad) / sizeof(bad[0]); ++i)
+    {
+        if (!user_expect_killed(LOAD(sys_bad_write), bad[i][0], bad[i][1]))
+        {
+            return 0;
+        }
+    }
+
+    return process_count() == processes_before;
+}
+
+/* Kernel memory a program goes after; it must still hold this after. */
+static volatile uint32_t isolation_canary;
+
+int test_isolation_kernel_memory(void)
+{
+    isolation_canary = 0x600DCAFE;
+
+    uint32_t address = (uint32_t)(uintptr_t)&isolation_canary;
+
+    return user_expect_killed(LOAD(poke), address, 0) &&
+           user_expect_killed(LOAD(blind_write), address, 0) &&
+           user_expect_killed(LOAD(jump), address, 0) &&
+           isolation_canary == 0x600DCAFE;
+}
+
+/* A program can't reach memory that only another process has. */
+int test_isolation_other_process(void)
+{
+    const uint32_t address = 0x00700000;
+    uint32_t secret = 0x5EC2E7;
+    uint32_t seen = 0;
+    process_t* owner = LOAD(report);    /* never started */
+
+    int passed =
+        owner != 0 &&
+        process_map_memory(owner, address, MEMORY_PAGE_SIZE,
+                           PAGE_WRITABLE) &&
+        process_write_memory(owner, address, &secret, sizeof(secret)) &&
+        user_expect_killed(LOAD(poke), address, 0);
+
+    /* With a page of its own there, a program sees only that one. */
+    process_t* other = LOAD(poke);
+    user_data_t data = { 0 };
+
+    passed = passed && other != 0 &&
+        process_map_memory(other, address, MEMORY_PAGE_SIZE,
+                           PAGE_WRITABLE) &&
+        user_aim(other, address, 0);
+
+    int code = user_run(other, &data);
+
+    passed = passed &&
+        code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE) &&
+        data.after == 1 && data.result[0] == 0 &&
+        process_read_memory(owner, address, &seen, sizeof(seen)) &&
+        seen == secret;
+
+    if (owner != 0)
+    {
+        process_wait(owner, 0);
+    }
+
+    return passed;
+}
+
+/* Ending one program leaves another that is running alone. */
+int test_isolation_neighbor(void)
+{
+    process_t* neighbor = LOAD(spin);
+
+    if (neighbor == 0)
+    {
+        return 0;
+    }
+
+    int passed =
+        process_start_user_thread(neighbor, "neighbor", USER_CODE,
+                                  USER_STACK + STACK_SIZE) != 0 &&
+        user_expect_killed(LOAD(poke), 0xC0010000, 0) &&
+        user_expect_killed(LOAD(sys_bad_write), 0, 16);
+
+    if (passed)
+    {
+        uint32_t before = user_data(neighbor)->count[0];
+
+        timer_sleep_ms(100);
+
+        passed = user_data(neighbor)->count[0] != before &&
+                 neighbor->live_threads == 1;
+    }
+
+    uint32_t stop = 1;
+    int code = 0;
+
+    process_write_memory(neighbor,
+        USER_DATA + __builtin_offsetof(user_data_t, stop),
+        &stop, sizeof(stop));
+    process_wait(neighbor, &code);
+
+    return passed &&
+           code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE);
 }

@@ -18,7 +18,7 @@ This file gives the **order** of work. The README checklist (Milestones 1 to 32)
 
 Startup fix, serial logging and `kprintf`, own GDT/TSS, crash screen, E820 fix, paging, RAM-sized page allocator, `kmalloc`/`kfree`, CI boot tests, system clock and `sleep`, preemptive kernel threads (PRs #2 to #7).
 
-## v0.2 User mode and system calls
+## v0.2 User mode and system calls (done)
 
 Goal: A program runs in ring 3, talks to the kernel only through system calls, and cannot crash the kernel. README Milestones 11, 12, 13 and 14.
 

@@ -16,6 +16,8 @@ STOP    equ 16
 COUNT   equ 20                  ; one counter per thread
 RESULT  equ 32                  ; results of the system call tests
 LETTER  equ 96                  ; which program this copy is
+ADDRESS equ 100                 ; what the isolation programs go after
+LENGTH  equ 104
 TEXT    equ 256                 ; scratch for text to write
 
 USER_STACK equ 0x00600000       ; keep in sync with kernel_test_user.c
@@ -181,20 +183,10 @@ END_PROGRAM sys_basics
 %define AT_WRITE(label) (0x00400000 + (label - user_program_sys_write))
 %define AT_PRINT(label) (0x00400000 + (label - user_program_sys_print))
 
-; write: good, bad and oversized buffers. The kernel must survive all.
+; write: good and oversized buffers.
 PROGRAM sys_write
     SYSCALL SYS_WRITE, AT_WRITE(.hello), .hello_end - .hello
     STORE 0
-    SYSCALL SYS_WRITE, 0xC0010000, 16               ; kernel memory
-    STORE 1
-    SYSCALL SYS_WRITE, 0, 16                        ; null
-    STORE 2
-    SYSCALL SYS_WRITE, 0x00700000, 16               ; unmapped
-    STORE 3
-    SYSCALL SYS_WRITE, USER_DATA + 0xFF0, 32        ; runs off a page
-    STORE 4
-    SYSCALL SYS_WRITE, 0xFFFFFFF0, 32               ; wraps around
-    STORE 5
     SYSCALL SYS_WRITE, 0, 0                         ; nothing to read
     STORE 6
 
@@ -265,5 +257,35 @@ PROGRAM sys_print
     db "program ?: line ?", 10
 .line_end:
 END_PROGRAM sys_print
+
+; write with the pointer the test chose. A bad one must not return.
+PROGRAM sys_bad_write
+    SYSCALL SYS_WRITE, [USER_DATA + ADDRESS], [USER_DATA + LENGTH]
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM sys_bad_write
+
+; Reads the chosen address, then writes to it.
+PROGRAM poke
+    mov ebx, [USER_DATA + ADDRESS]
+    mov eax, [ebx]
+    STORE 0
+    mov dword [ebx], 0x0BADF00D
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM poke
+
+; Writes to the chosen address without reading it first.
+PROGRAM blind_write
+    mov ebx, [USER_DATA + ADDRESS]
+    mov dword [ebx], 0x0BADF00D
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM blind_write
+
+; Jumps to the chosen address.
+PROGRAM jump
+    jmp [USER_DATA + ADDRESS]
+END_PROGRAM jump
 
 section .note.GNU-stack noalloc noexec nowrite progbits

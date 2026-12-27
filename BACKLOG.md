@@ -2,16 +2,16 @@
 
 ## RESUME HERE
 
-Next: user/kernel isolation (issue #12), the last v0.2 step.
+v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-Exceptions in ring 3 already end the process. `write` rejects a bad pointer with `SYSCALL_ERROR_BAD_ADDRESS`; #12 says it should end the process instead.
+Next: v0.3 (locks, input); see `ROADMAP.md`.
 
 ## Bugs and gaps
 
 - FPU/SSE registers are not saved on a thread switch, so programs cannot use floating point yet.
 - No guard page under kernel stacks; an overflow corrupts the heap silently.
-
-- Program output is on diagnostics page 3 only; it is not drawn live while programs run.
+- Program output is on diagnostics page 4 only; it is not drawn live while programs run.
+- Nothing limits how much memory or how many threads a process takes.
 - System calls run with interrupts off. A slow or blocking call will need to enable them.
 
 ## Ideas
