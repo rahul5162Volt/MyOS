@@ -11,6 +11,7 @@
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_process.h"
 #include "tests/kernel_test_user.h"
+#include "console/console.h"
 #include "ui/kernel_test_ui.h"
 #include "ui/kernel_test_ui_config.h"
 
@@ -217,6 +218,31 @@ static void kernel_test_render_page(
             kernel_test_results.user_memory_freed
         );
 
+        kernel_test_ui_test(
+            "System call basics",
+            kernel_test_results.syscall_basics
+        );
+
+        kernel_test_ui_test(
+            "System call write",
+            kernel_test_results.syscall_write
+        );
+
+        kernel_test_ui_test(
+            "System call exit",
+            kernel_test_results.syscall_exit
+        );
+
+        kernel_test_ui_test(
+            "Other int vectors fault",
+            kernel_test_results.syscall_bad_gate
+        );
+
+        kernel_test_ui_test(
+            "Two programs take turns",
+            kernel_test_results.syscall_two_programs
+        );
+
         if (irq_get_count(1) > 0)
         {
             kernel_test_ui_test(
@@ -227,10 +253,21 @@ static void kernel_test_render_page(
 
         kernel_test_ui_status("All tests completed");
     }
-    else if (page == 3 || page == 4)
+    else if (page == 3)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section("Program Output");
+
+        console_draw(KERNEL_TEST_MARGIN_X, KERNEL_TEST_TEST_START_Y,
+                     KERNEL_TEST_LABEL_COLOR);
+
+        kernel_test_ui_status("Also sent to the serial port");
+    }
+    else if (page == 4 || page == 5)
     {
         uint16_t start_index =
-            page == 3 ? 0 : 16;
+            page == 4 ? 0 : 16;
 
         uint16_t end_index =
             start_index + 16;
@@ -341,6 +378,11 @@ static void kernel_test_log_results(void)
     kernel_test_log("user_mode_faults", r->user_faults, &passed, &failed);
     kernel_test_log("user_mode_preemption", r->user_preemption, &passed, &failed);
     kernel_test_log("user_mode_memory_freed", r->user_memory_freed, &passed, &failed);
+    kernel_test_log("syscall_basics", r->syscall_basics, &passed, &failed);
+    kernel_test_log("syscall_write", r->syscall_write, &passed, &failed);
+    kernel_test_log("syscall_exit", r->syscall_exit, &passed, &failed);
+    kernel_test_log("syscall_bad_gate", r->syscall_bad_gate, &passed, &failed);
+    kernel_test_log("syscall_two_programs", r->syscall_two_programs, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
@@ -433,6 +475,16 @@ void kernel_test_run(void)
         test_user_mode_preemption();
     kernel_test_results.user_memory_freed =
         test_user_mode_memory_freed();
+    kernel_test_results.syscall_basics =
+        test_syscall_basics();
+    kernel_test_results.syscall_write =
+        test_syscall_write();
+    kernel_test_results.syscall_exit =
+        test_syscall_exit();
+    kernel_test_results.syscall_bad_gate =
+        test_syscall_bad_gate();
+    kernel_test_results.syscall_two_programs =
+        test_syscall_two_programs();
 
     kernel_test_log_results();
 

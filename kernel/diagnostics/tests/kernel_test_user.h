@@ -13,4 +13,22 @@ int test_user_mode_preemption(void);
 /* Running and ending programs leaks nothing. */
 int test_user_mode_memory_freed(void);
 
+/* System calls (int 0x80). */
+int test_syscall_basics(void);
+int test_syscall_write(void);
+int test_syscall_exit(void);
+int test_syscall_bad_gate(void);
+
+/* Two programs print in turn (the v0.2 goal). */
+int test_syscall_two_programs(void);
+
+/* System calls (int 0x80). */
+int test_syscall_basics(void);
+int test_syscall_write(void);
+int test_syscall_exit(void);
+int test_syscall_bad_gate(void);
+
+/* Two programs print in turn (the v0.2 goal). */
+int test_syscall_two_programs(void);
+
 #endif

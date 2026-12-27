@@ -64,6 +64,14 @@ int process_write_memory(process_t* process, uint32_t address,
                          const void* data, uint32_t size);
 
 /*
+ * Copies out of memory the process has mapped. Returns 0, having
+ * copied nothing, if any of the range is not mapped (which includes
+ * every kernel address).
+ */
+int process_read_memory(const process_t* process, uint32_t address,
+                        void* buffer, uint32_t size);
+
+/*
  * Starts a thread that runs in ring 3 from `entry` with its stack
  * pointer at `stack_top`; both are addresses in the process. All other
  * registers start at zero. 0 if out of memory or out of range.

@@ -39,6 +39,11 @@ typedef struct
     int user_faults;
     int user_preemption;
     int user_memory_freed;
+    int syscall_basics;
+    int syscall_write;
+    int syscall_exit;
+    int syscall_bad_gate;
+    int syscall_two_programs;
 } kernel_test_results_t;
 
 #endif

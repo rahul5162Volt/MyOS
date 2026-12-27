@@ -2,6 +2,8 @@
 
 #include <stdint.h>
 
+#include "console/console.h"
+#include "cpu/cpu.h"
 #include "cpu/gdt.h"
 #include "heap.h"
 #include "interrupts/exception_vectors.h"
@@ -9,6 +11,8 @@
 #include "paging.h"
 #include "process/process.h"
 #include "sched/thread.h"
+#include "string.h"
+#include "syscall/syscall_numbers.h"
 #include "time/timer.h"
 #include "vm_layout.h"
 
@@ -26,6 +30,9 @@ typedef struct
     uint32_t after;
     uint32_t stop;
     uint32_t count[2];
+    uint32_t unused;
+    uint32_t result[16];
+    uint32_t letter;
 } user_data_t;
 
 #define USER_PROGRAM(name) \
@@ -37,6 +44,11 @@ USER_PROGRAM(port_io);
 USER_PROGRAM(read_kernel);
 USER_PROGRAM(write_code);
 USER_PROGRAM(spin);
+USER_PROGRAM(sys_basics);
+USER_PROGRAM(sys_write);
+USER_PROGRAM(sys_exit);
+USER_PROGRAM(sys_bad_gate);
+USER_PROGRAM(sys_print);
 
 #define LOAD(name) \
     user_load(user_program_##name, \
@@ -215,4 +227,151 @@ int test_user_mode_memory_freed(void)
     return memory_get_free_pages() == pages_before &&
            heap_after.used_bytes == heap_before.used_bytes &&
            heap_check();
+}
+
+/* Index of the newest console line equal to `text`, or -1. */
+static int console_find(const char* text)
+{
+    for (int i = CONSOLE_LINES - 1; i >= 0; --i)
+    {
+        const char* line = console_line((uint32_t)i);
+        size_t length = strlen(text);
+
+        if (strlen(line) == length && memcmp(line, text, length) == 0)
+        {
+            return i;
+        }
+    }
+
+    return -1;
+}
+
+int test_syscall_basics(void)
+{
+    user_data_t data = { 0 };
+    process_t* process = LOAD(sys_basics);
+    uint32_t pid = process != 0 ? process->pid : 0;
+
+    int code = user_run(process, &data);
+
+    return code == 0x34 &&
+           data.result[0] == pid &&
+           data.result[2] == 0 &&
+           data.result[3] - data.result[1] >= 100 &&
+           data.result[4] == (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL &&
+           data.result[5] == 1;
+}
+
+int test_syscall_write(void)
+{
+    user_data_t data = { 0 };
+
+    /* This program ends with exit(0), which user_run can't tell apart
+     * from a failure to start, so the results have to show it ran. */
+    if (user_run(LOAD(sys_write), &data) != 0 || data.result[0] != 18)
+    {
+        return 0;
+    }
+
+    for (int i = 1; i <= 5; ++i)
+    {
+        if (data.result[i] != (uint32_t)SYSCALL_ERROR_BAD_ADDRESS)
+        {
+            return 0;
+        }
+    }
+
+    return data.result[6] == 0 &&
+           data.result[7] == 9 &&
+           data.result[8] == SYSCALL_WRITE_MAX &&
+           console_find("hello from ring 3") >= 0 &&
+           console_find("split ok") >= 0;
+}
+
+int test_syscall_exit(void)
+{
+    uint32_t threads_before = scheduler_thread_count();
+    process_t* process = LOAD(sys_exit);
+
+    int started =
+        process != 0 &&
+        process_start_user_thread(process, "spin", USER_CODE,
+                                  USER_STACK + STACK_SIZE) != 0 &&
+        process_start_user_thread(process, "exit", USER_CODE,
+                                  USER_STACK + MEMORY_PAGE_SIZE) != 0;
+
+    int code = 0;
+
+    return process_wait(process, &code) && started && code == 7 &&
+           scheduler_thread_count() == threads_before;
+}
+
+int test_syscall_bad_gate(void)
+{
+    return user_expect_fault(LOAD(sys_bad_gate),
+                             EXCEPTION_GENERAL_PROTECTION);
+}
+
+int test_syscall_two_programs(void)
+{
+    process_t* processes[2] = { LOAD(sys_print), LOAD(sys_print) };
+    int started = 1;
+
+    /* Off, so both start in the same time slice. */
+    uint32_t flags = cpu_irq_save();
+
+    for (uint32_t i = 0; i < 2; ++i)
+    {
+        uint32_t letter = 'A' + i;
+
+        started =
+            process_write_memory(processes[i],
+                USER_DATA + __builtin_offsetof(user_data_t, letter),
+                &letter, sizeof(letter)) &&
+            process_start_user_thread(processes[i], "print", USER_CODE,
+                                      USER_STACK + STACK_SIZE) != 0 &&
+            started;
+    }
+
+    cpu_irq_restore(flags);
+
+    int codes[2] = { -1, -1 };
+
+    for (int i = 0; i < 2; ++i)
+    {
+        process_wait(processes[i], &codes[i]);
+    }
+
+    char line[] = "program ?: line ?";
+    int at[2][3];
+
+    for (int program = 0; program < 2; ++program)
+    {
+        for (int number = 0; number < 3; ++number)
+        {
+            line[8] = (char)('A' + program);
+            line[16] = (char)('1' + number);
+            at[program][number] = console_find(line);
+
+            if (at[program][number] < 0)
+            {
+                return 0;
+            }
+        }
+    }
+
+    /* In turn: both print line N before either prints line N + 1. */
+    for (int number = 0; number < 2; ++number)
+    {
+        for (int program = 0; program < 2; ++program)
+        {
+            if (at[program][number] > at[0][number + 1] ||
+                at[program][number] > at[1][number + 1])
+            {
+                return 0;
+            }
+        }
+    }
+
+    return started && codes[0] == 0 && codes[1] == 0;
 }

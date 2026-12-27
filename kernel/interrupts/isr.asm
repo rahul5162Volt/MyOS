@@ -33,6 +33,8 @@ global isr29
 global isr30
 global isr31
 
+global isr_syscall
+
 global irq0
 global irq1
 global irq2
@@ -52,6 +54,7 @@ global irq15
 
 extern exception_handler
 extern irq_dispatch
+extern syscall_dispatch
 
 section .text
 
@@ -294,6 +297,27 @@ irq14:
 irq15:
     push dword 47
     jmp irq_common
+
+
+; int 0x80. Same stack layout as an exception (exception_frame_t), so
+; the dispatcher can read the arguments and set the saved eax.
+isr_syscall:
+    push dword 0            ; no error code
+    push dword 0x80         ; vector
+    pusha
+    SAVE_SEGMENTS
+    cld
+
+    push esp
+    call syscall_dispatch
+    add esp, 4
+
+    RESTORE_SEGMENTS
+    popa
+
+    add esp, 8
+
+    iretd
 
 
 irq_common:

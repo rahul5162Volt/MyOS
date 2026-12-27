@@ -10,3 +10,6 @@
 | Each process is waited for exactly once | Simple ownership; no parent/child links yet. |
 | A CPU exception in ring 3 ends the whole process | The only way a program can end before system calls exist, and the kernel must survive it. NMI, double fault and machine check still halt. |
 | Interrupt stubs save and reload DS/ES/FS/GS | A program can load a null selector; the kernel must not run with it. |
+| System calls: number in `eax`, arguments in `ebx`/`ecx`, result in `eax` | The usual i386 convention; numbers are our own. |
+| `write` takes at most 128 bytes and runs with interrupts off | Lines from two programs don't mix, and no clock tick is lost. |
+| `exit` keeps the low 8 bits of the code | A program can't pose as one ended by a CPU exception. |
