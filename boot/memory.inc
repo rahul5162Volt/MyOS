@@ -12,6 +12,11 @@
 %define KERNEL_LOAD_ADDRESS       0x10000
 %define KERNEL_LOAD_SEGMENT       0x1000
 
+; The kernel image and its .bss must end below this address
+; (keep in sync with KERNEL_MEMORY_LIMIT in linker/linker.ld).
+%define KERNEL_MEMORY_LIMIT       0x80000
+%define KERNEL_MAX_SECTORS        ((KERNEL_MEMORY_LIMIT - KERNEL_LOAD_ADDRESS) / 512)
+
 ; Video information passed from stage2 to the kernel
 %define VIDEO_INFO_ADDRESS        0x9000
 

@@ -24,10 +24,9 @@ set(MYOS_BUILD ${CMAKE_BINARY_DIR})
 # Kernel configuration
 # --------------------------------------------------
 
+# Stage 2 size is fixed; the kernel sector count is
+# computed from kernel.bin at build time (see cmake/boot.cmake).
 set(STAGE2_SECTORS 4)
-set(KERNEL_SECTORS 128)
-set(KERNEL_BYTES 65536)
-set(OS_IMAGE_SIZE 1474560)
 
 # --------------------------------------------------
 # Include directories
@@ -106,17 +105,17 @@ set(OS_IMAGE ${MYOS_BUILD}/os.bin)
 add_custom_command(
     OUTPUT ${OS_IMAGE}
 
-    COMMAND ${CMAKE_COMMAND}
-            -DBOOT=${BOOT_BIN}
-            -DSTAGE2=${STAGE2_BIN}
-            -DKERNEL=${KERNEL_BIN}
-            -DOUTPUT=${OS_IMAGE}
-            -P ${MYOS_ROOT}/cmake/create_image.cmake
+    COMMAND nasm
+            -I${MYOS_BUILD}/
+            -f bin
+            ${MYOS_ROOT}/boot/image.asm
+            -o ${OS_IMAGE}
 
     DEPENDS
         ${BOOT_BIN}
         ${STAGE2_BIN}
         ${KERNEL_BIN}
+        ${MYOS_ROOT}/boot/image.asm
 
     COMMENT "Creating OS image..."
 )

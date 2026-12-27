@@ -37,4 +37,5 @@ target_compile_options(
     -ffreestanding
     -fno-stack-protector
     -fno-pie
+    -fno-asynchronous-unwind-tables
 )

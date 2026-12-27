@@ -3,6 +3,9 @@ bits 16
 
 %include "memory.inc"
 
+; 64 sectors = 32 KiB per BIOS read
+%define DISK_CHUNK_SECTORS 64
+
 ; ================================================================
 ; Load kernel from disk using BIOS INT 13h Extensions (LBA / EDD)
 ; ================================================================
@@ -29,15 +32,36 @@ disk_load_kernel:
     jz disk_fail
 
     ; ------------------------------------------------------------
-    ; First read: 127 sectors
-    ; Destination: 1000:0000 (physical 0x10000)
+    ; Read the kernel in chunks of up to DISK_CHUNK_SECTORS.
+    ;
+    ; Each chunk is 32 KiB and starts at a 32 KiB-aligned physical
+    ; address, so no single read crosses a 64 KiB boundary (some
+    ; BIOSes cannot DMA across one).
     ; ------------------------------------------------------------
 
-    mov word [disk_address_packet + 2], 127
-    mov word [disk_address_packet + 4], 0x0000
-    mov word [disk_address_packet + 6], KERNEL_LOAD_SEGMENT
+    mov word [kernel_sectors_left], KERNEL_SECTORS
+    mov dword [kernel_next_lba], KERNEL_START_SECTOR - 1
+    mov word [kernel_next_segment], KERNEL_LOAD_SEGMENT
 
-    mov dword [disk_address_packet + 8], KERNEL_START_SECTOR - 1
+.read_chunk:
+    mov ax, [kernel_sectors_left]
+    test ax, ax
+    jz .done
+
+    cmp ax, DISK_CHUNK_SECTORS
+    jbe .count_ok
+    mov ax, DISK_CHUNK_SECTORS
+
+.count_ok:
+    mov [kernel_chunk_sectors], ax
+
+    mov [disk_address_packet + 2], ax
+    mov word [disk_address_packet + 4], 0x0000
+    mov bx, [kernel_next_segment]
+    mov [disk_address_packet + 6], bx
+
+    mov eax, [kernel_next_lba]
+    mov [disk_address_packet + 8], eax
     mov dword [disk_address_packet + 12], 0
 
     mov dl, [BOOT_DRIVE_ADDRESS]
@@ -47,26 +71,32 @@ disk_load_kernel:
 
     jc disk_fail
 
-    ; ------------------------------------------------------------
-    ; Second read: 1 sector
-    ; Destination: 1FE0:0000 (physical 0x1FE00)
-    ; ------------------------------------------------------------
+    ; Advance by the number of sectors requested.
+    ; (The BIOS may overwrite the count in the packet.)
+    movzx eax, word [kernel_chunk_sectors]
 
-    mov word [disk_address_packet + 2], 1
-    mov word [disk_address_packet + 4], 0x0000
-    mov word [disk_address_packet + 6], 0x1FE0
+    sub [kernel_sectors_left], ax
+    add [kernel_next_lba], eax
 
-    mov dword [disk_address_packet + 8], KERNEL_START_SECTOR - 1 + 127
-    mov dword [disk_address_packet + 12], 0
+    shl ax, 5                       ; sectors * 512 / 16 = segment step
+    add [kernel_next_segment], ax
 
-    mov dl, [BOOT_DRIVE_ADDRESS]
-    mov si, disk_address_packet
-    mov ah, 0x42
-    int 0x13
+    jmp .read_chunk
 
-    jc disk_fail
-
+.done:
     ret
+
+
+; ================================================================
+; Kernel load state
+; ================================================================
+
+kernel_sectors_left:  dw 0
+kernel_chunk_sectors: dw 0
+kernel_next_segment:  dw 0
+
+align 4
+kernel_next_lba:      dd 0
 
 
 ; ================================================================

@@ -83,6 +83,7 @@ target_compile_options(
         $<$<COMPILE_LANGUAGE:C>:-ffreestanding>
         $<$<COMPILE_LANGUAGE:C>:-fno-stack-protector>
         $<$<COMPILE_LANGUAGE:C>:-fno-pie>
+        $<$<COMPILE_LANGUAGE:C>:-fno-asynchronous-unwind-tables>
 )
 
 # --------------------------------------------------
@@ -135,11 +136,6 @@ add_custom_command(
             -O binary
             ${KERNEL_ELF}
             ${KERNEL_BIN}
-
-    COMMAND powershell
-            -NoProfile
-            -Command
-            "if ((Get-Item '${KERNEL_BIN}').Length -gt ${KERNEL_BYTES}) { Write-Error 'Kernel is too large'; exit 1 }; fsutil file seteof '${KERNEL_BIN}' ${KERNEL_BYTES}"
 
     DEPENDS ${KERNEL_ELF}
 
