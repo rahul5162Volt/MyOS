@@ -30,7 +30,7 @@ Goal: A program runs in ring 3, talks to the kernel only through system calls, a
 
 Done when: Two user programs, built into the kernel image for now, print in turn while the diagnostics keep passing.
 
-## v0.3 Synchronisation and input
+## v0.3 Synchronisation and input (done)
 
 Goal: Threads and processes wait for each other and for the keyboard without busy loops. README Milestones 10 and 13.
 

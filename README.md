@@ -351,7 +351,7 @@ OS / Applications
 - [ ] Memory syscalls
 - [x] Console syscalls
 - [x] Input syscalls
-- [ ] Time syscalls
+- [x] Time syscalls
 - [ ] File syscalls
 
 Architecture:
@@ -663,7 +663,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (62 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (65 tests, all passing).
 
 The kernel now has:
 
@@ -683,7 +683,7 @@ The kernel now has:
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: v0.3, synchronisation and input (see [ROADMAP.md](ROADMAP.md)).**
+**Current development target: v0.4, disk, files and loading programs (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 
@@ -708,7 +708,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 62 passed, 0 failed
+TESTS DONE: 65 passed, 0 failed
 ```
 
 ## Automated tests
