@@ -15,3 +15,4 @@
 | `exit` keeps the low 8 bits of the code | A program can't pose as one ended by a CPU exception. |
 | Boot goes to a keyboard-only home screen; test pages are under Diagnostics and open by themselves on a failure | A usable first screen; mouse and windows wait for v0.7. |
 | Calculator uses whole numbers (64-bit) with remainders | FPU registers are not saved on a thread switch yet. |
+| Text is JetBrains Mono (OFL), pre-rasterized with 4-bit anti-aliasing by `tools/gen_font.py`; same character grid as before | Easier to read; no font engine in the kernel and no layout changes. |

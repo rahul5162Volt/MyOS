@@ -45,6 +45,7 @@ typedef struct
     int syscall_bad_gate;
     int syscall_two_programs;
     int font_printable_ascii;
+    int font_blending;
     int calculator_eval;
 } kernel_test_results_t;
 
