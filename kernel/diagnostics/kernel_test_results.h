@@ -51,6 +51,8 @@ typedef struct
     int font_printable_ascii;
     int font_blending;
     int calculator_eval;
+    int editor_lines;
+    int editor_selection;
     int sync_wait_queue;
     int sync_mutex_exclusion;
     int sync_mutex_blocking;
