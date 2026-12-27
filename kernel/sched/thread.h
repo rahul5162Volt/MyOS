@@ -24,13 +24,16 @@ typedef enum
     THREAD_READY,
     THREAD_RUNNING,
     THREAD_SLEEPING,
-    THREAD_BLOCKED,     /* waiting in thread_join or process_wait */
+    THREAD_BLOCKED,     /* waiting for a thread, a process or a lock */
     THREAD_DEAD
 } thread_state_t;
 
 typedef void (*thread_entry_t)(void* argument);
 
 struct process;     /* process/process.h */
+struct wait_queue;  /* sync/sync.h */
+struct mutex;
+struct semaphore;
 
 typedef struct thread
 {
@@ -53,6 +56,12 @@ typedef struct thread
     uint64_t ticks_run;         /* time slices this thread has used */
 
     struct thread* next;        /* circular list of all threads */
+
+    /* Used by sync/. */
+    struct wait_queue* waiting_on;  /* queue the thread sleeps in */
+    struct thread* wait_next;       /* next sleeper in that queue */
+    struct mutex* held_mutexes;
+    struct semaphore* granted;      /* unit handed over, not yet used */
 
     struct process* process;    /* 0 for a kernel thread */
     struct thread* process_next; /* next thread of the same process */

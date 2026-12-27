@@ -322,6 +322,7 @@ OS / Applications
 - [x] Context storage
 - [x] Context switching
 - [x] Scheduler foundation (preemptive round-robin, sleep, join, idle thread)
+- [x] Wait queues, mutexes and semaphores
 - [ ] Process states
 - [x] Process creation
 - [x] Process termination
@@ -670,6 +671,7 @@ The kernel now has:
 - A kernel heap (`kmalloc`, `kfree`, `krealloc`, `kcalloc`) with block splitting, merging, integrity checks and double-free detection, growing on demand through paging
 - IDT, CPU exception handling with a crash screen (registers and CR2), and panic reporting
 - PIC remapping, PIT timer at 100 Hz, interrupt-driven keyboard
+- Wait queues, mutexes and semaphores that block threads instead of spinning
 - A system clock (uptime) and `timer_sleep_ms`
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 

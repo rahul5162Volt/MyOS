@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-Next: v0.3 (locks, input); see `ROADMAP.md`.
+v0.3: locks done (#13). Next: keyboard to processes (#14); see `ROADMAP.md`.
 
 ## Bugs and gaps
 
@@ -12,6 +12,7 @@ Next: v0.3 (locks, input); see `ROADMAP.md`.
 - No guard page under kernel stacks; an overflow corrupts the heap silently.
 - Program output is on diagnostics page 4 only; it is not drawn live while programs run.
 - Nothing limits how much memory or how many threads a process takes.
+- A thread killed while holding a mutex releases it; the data behind it may be half updated.
 - System calls run with interrupts off. A slow or blocking call will need to enable them.
 
 ## Ideas

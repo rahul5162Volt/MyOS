@@ -18,3 +18,6 @@
 | Text is JetBrains Mono (OFL), pre-rasterized with 4-bit anti-aliasing by `tools/gen_font.py`; same character grid as before | Easier to read; no font engine in the kernel and no layout changes. |
 | A bad pointer in a system call ends the process, like a page fault | It is what would have happened had the program touched it itself, and a broken program cannot ignore it. |
 | One source folder per subsystem, not per file, about two levels deep, created when its code arrives | Many tiny folders made files hard to find and every one needed an include path. |
+| Mutexes and semaphores hand over to the longest waiter | Fair, and a thread that keeps relocking can't starve the others. |
+| A thread that ends releases its mutexes and passes on an unused semaphore unit | Killing a process must not deadlock the rest of the kernel. |
+| Short kernel critical sections (heap, console) still turn interrupts off | They never block, and interrupt handlers use them. |
