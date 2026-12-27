@@ -1,0 +1,217 @@
+#include "process.h"
+
+#include "cpu/cpu.h"
+#include "heap.h"
+#include "kernel_panic.h"
+#include "memory.h"
+#include "paging.h"
+#include "string.h"
+#include "vm_layout.h"
+
+static process_t* process_list;
+static uint32_t process_next_pid = 1;
+static uint32_t process_total;
+
+process_t* process_create(const char* name)
+{
+    /* Off throughout, so that a killed thread can't leak a half-made one. */
+    uint32_t flags = cpu_irq_save();
+
+    process_t* process = (process_t*)kcalloc(1, sizeof(process_t));
+
+    if (process == 0)
+    {
+        cpu_irq_restore(flags);
+        return 0;
+    }
+
+    process->page_directory = paging_create_address_space();
+
+    if (process->page_directory == 0)
+    {
+        kfree(process);
+        cpu_irq_restore(flags);
+        return 0;
+    }
+
+    /* kcalloc left the last byte 0, so the name stays terminated. */
+    for (uint32_t i = 0;
+         name != 0 && i < THREAD_NAME_LENGTH - 1 && name[i] != '\0'; ++i)
+    {
+        process->name[i] = name[i];
+    }
+
+    process->pid = process_next_pid++;
+    process->next = process_list;
+    process_list = process;
+    ++process_total;
+
+    cpu_irq_restore(flags);
+
+    return process;
+}
+
+int process_map_memory(process_t* process, uint32_t address, uint32_t size,
+                       uint32_t flags)
+{
+    if (process == 0 || size == 0 || address < MEMORY_PAGE_SIZE ||
+        (address & (MEMORY_PAGE_SIZE - 1)) != 0 ||
+        (uint64_t)address + size > USER_SPACE_END)
+    {
+        return 0;
+    }
+
+    uint32_t pages = (size - 1) / MEMORY_PAGE_SIZE + 1;
+
+    for (uint32_t i = 0; i < pages; ++i)
+    {
+        /*
+         * One page per critical section: the page allocator has no lock,
+         * and other threads of the process may be mapping too.
+         */
+        uint32_t irq_flags = cpu_irq_save();
+
+        /* Below the direct-map limit, so the kernel can fill it. */
+        void* page =
+            memory_allocate_page_below(KERNEL_DIRECT_MAP_PHYSICAL_LIMIT);
+        int mapped = 0;
+
+        if (page != 0)
+        {
+            memset(PHYS_TO_VIRT(page), 0, MEMORY_PAGE_SIZE);
+
+            mapped = paging_map_user_page(
+                process->page_directory,
+                address + i * MEMORY_PAGE_SIZE,
+                (uint32_t)(uintptr_t)page,
+                flags & PAGE_WRITABLE);
+
+            if (!mapped)
+            {
+                memory_free_page(page);
+            }
+        }
+
+        cpu_irq_restore(irq_flags);
+
+        if (!mapped)
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+thread_t* process_start_thread(process_t* process, const char* name,
+                               thread_entry_t entry, void* argument)
+{
+    if (process == 0)
+    {
+        return 0;
+    }
+
+    return thread_create_in(process, name, entry, argument);
+}
+
+process_t* process_current(void)
+{
+    return thread_current()->process;
+}
+
+void process_exit(int exit_code)
+{
+    cpu_irq_save();
+
+    process_t* process = process_current();
+
+    if (process == 0)
+    {
+        kernel_panic("process: a kernel thread called process_exit");
+    }
+
+    process->exit_code = exit_code;
+
+    for (thread_t* thread = process->threads; thread != 0;
+         thread = thread->process_next)
+    {
+        thread_kill(thread);    /* skips the caller */
+    }
+
+    thread_exit();
+}
+
+int process_wait(process_t* process, int* exit_code)
+{
+    if (process == 0 || process == process_current())
+    {
+        return 0;
+    }
+
+    uint32_t flags = cpu_irq_save();
+
+    if (process->waiter != 0)
+    {
+        cpu_irq_restore(flags);
+        return 0;
+    }
+
+    process->waiter = thread_current();
+
+    while (process->live_threads != 0)
+    {
+        thread_current()->state = THREAD_BLOCKED;
+        thread_yield();
+    }
+
+    /*
+     * Interrupts stay off until everything is freed: the caller's own
+     * process could otherwise kill it halfway through.
+     */
+
+    /* All dead, so this doesn't block. */
+    while (process->threads != 0)
+    {
+        thread_reap(process->threads);
+    }
+
+    if (exit_code != 0)
+    {
+        *exit_code = process->exit_code;
+    }
+
+    paging_destroy_address_space(process->page_directory);
+
+    process_t** link = &process_list;
+
+    while (*link != process)
+    {
+        link = &(*link)->next;
+    }
+
+    *link = process->next;
+    --process_total;
+
+    kfree(process);
+
+    cpu_irq_restore(flags);
+
+    return 1;
+}
+
+uint32_t process_count(void)
+{
+    return process_total;
+}
+
+void process_forget_waiter(const thread_t* thread)
+{
+    for (process_t* process = process_list; process != 0;
+         process = process->next)
+    {
+        if (process->waiter == thread)
+        {
+            process->waiter = 0;
+        }
+    }
+}

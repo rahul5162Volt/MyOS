@@ -40,7 +40,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Interrupt / exception infrastructure
 - [x] Timer
 - [x] Interrupt-driven keyboard
-- [ ] Process / task foundation
+- [x] Process / task foundation
 - [x] Virtual memory (paging, higher-half kernel at `0xC0000000`)
 - [ ] System calls
 - [ ] User/kernel isolation
@@ -316,14 +316,14 @@ OS / Applications
 ## Milestone 11 — Process & Task Foundation
 
 - [x] Task structure (kernel threads)
-- [ ] Process structure
-- [ ] Process IDs
+- [x] Process structure
+- [x] Process IDs
 - [x] Context storage
 - [x] Context switching
 - [x] Scheduler foundation (preemptive round-robin, sleep, join, idle thread)
 - [ ] Process states
-- [ ] Process creation
-- [ ] Process termination
+- [x] Process creation
+- [x] Process termination
 
 ---
 

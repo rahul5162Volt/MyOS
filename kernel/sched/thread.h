@@ -23,11 +23,13 @@ typedef enum
     THREAD_READY,
     THREAD_RUNNING,
     THREAD_SLEEPING,
-    THREAD_BLOCKED,     /* waiting in thread_join */
+    THREAD_BLOCKED,     /* waiting in thread_join or process_wait */
     THREAD_DEAD
 } thread_state_t;
 
 typedef void (*thread_entry_t)(void* argument);
+
+struct process;     /* process/process.h */
 
 typedef struct thread
 {
@@ -47,6 +49,9 @@ typedef struct thread
     uint64_t ticks_run;         /* time slices this thread has used */
 
     struct thread* next;        /* circular list of all threads */
+
+    struct process* process;    /* 0 for a kernel thread */
+    struct thread* process_next; /* next thread of the same process */
 } thread_t;
 
 void scheduler_initialize(void);
@@ -55,8 +60,21 @@ int scheduler_is_running(void);
 /* Called by the timer on every tick (interrupts disabled). */
 void scheduler_tick(void);
 
-/* Starts a new thread. Returns 0 if out of memory. */
+/*
+ * Starts a new thread in the caller's process (or as a kernel thread if
+ * the caller is one). Returns 0 if out of memory.
+ */
 thread_t* thread_create(const char* name, thread_entry_t entry, void* argument);
+
+/* Same, but in `process` (0 for a kernel thread). */
+thread_t* thread_create_in(struct process* process, const char* name,
+                           thread_entry_t entry, void* argument);
+
+/*
+ * Stops another thread for good. It must still be joined. Anything it
+ * had allocated by hand stays allocated.
+ */
+void thread_kill(thread_t* thread);
 
 thread_t* thread_current(void);
 
@@ -67,10 +85,15 @@ void thread_sleep_until(uint64_t wake_tick);
 void thread_exit(void) __attribute__((noreturn));
 
 /*
- * Waits for `thread` to finish, then frees it. Every thread must be
- * joined exactly once, or its stack stays allocated.
+ * Waits for `thread` to finish, then frees it. Every kernel thread must
+ * be joined exactly once, or its stack stays allocated. A thread of a
+ * process may be joined only by that process (others are ignored);
+ * process_wait() frees whatever wasn't.
  */
 void thread_join(thread_t* thread);
+
+/* thread_join() without the process check, for process_wait(). */
+void thread_reap(thread_t* thread);
 
 uint32_t scheduler_thread_count(void);
 
