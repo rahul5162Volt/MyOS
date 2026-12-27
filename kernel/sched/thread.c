@@ -7,6 +7,7 @@
 #include "paging.h"
 #include "process/process.h"
 #include "string.h"
+#include "sync/sync.h"
 #include "time/timer.h"
 
 /* switch.asm */
@@ -274,6 +275,7 @@ void thread_sleep_until(uint64_t wake_tick)
 static void thread_mark_dead(thread_t* thread)
 {
     thread->state = THREAD_DEAD;
+    sync_thread_ended(thread);
 
     if (thread->joiner != 0 && thread->joiner->state == THREAD_BLOCKED)
     {

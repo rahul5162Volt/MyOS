@@ -9,6 +9,7 @@
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_scheduler.h"
+#include "tests/kernel_test_sync.h"
 #include "tests/kernel_test_process.h"
 #include "tests/kernel_test_user.h"
 #include "tests/kernel_test_apps.h"
@@ -251,7 +252,7 @@ static void kernel_test_render_page(
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
-        kernel_test_ui_section("Isolation and App Tests");
+        kernel_test_ui_section("Isolation, App and Lock Tests");
 
         kernel_test_ui_test(
             "Bad syscall pointer ends it",
@@ -286,6 +287,31 @@ static void kernel_test_render_page(
         kernel_test_ui_test(
             "Calculator arithmetic",
             kernel_test_results.calculator_eval
+        );
+
+        kernel_test_ui_test(
+            "Wait queue wake order",
+            kernel_test_results.sync_wait_queue
+        );
+
+        kernel_test_ui_test(
+            "Mutex keeps one owner",
+            kernel_test_results.sync_mutex_exclusion
+        );
+
+        kernel_test_ui_test(
+            "Mutex waiters block",
+            kernel_test_results.sync_mutex_blocking
+        );
+
+        kernel_test_ui_test(
+            "Semaphore bounded buffer",
+            kernel_test_results.sync_semaphore
+        );
+
+        kernel_test_ui_test(
+            "Killed threads free locks",
+            kernel_test_results.sync_killed_threads
         );
 
         if (irq_get_count(1) > 0)
@@ -438,6 +464,12 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("font_blending", r->font_blending, &passed, &failed);
     kernel_test_log("calculator_eval", r->calculator_eval, &passed, &failed);
 
+    kernel_test_log("sync_wait_queue", r->sync_wait_queue, &passed, &failed);
+    kernel_test_log("sync_mutex_exclusion", r->sync_mutex_exclusion, &passed, &failed);
+    kernel_test_log("sync_mutex_blocking", r->sync_mutex_blocking, &passed, &failed);
+    kernel_test_log("sync_semaphore", r->sync_semaphore, &passed, &failed);
+    kernel_test_log("sync_killed_threads", r->sync_killed_threads, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
 
@@ -505,6 +537,11 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(font_printable_ascii, test_font_printable_ascii);
     KERNEL_TEST_RUN(font_blending, test_font_blending);
     KERNEL_TEST_RUN(calculator_eval, test_calculator_eval);
+    KERNEL_TEST_RUN(sync_wait_queue, test_sync_wait_queue);
+    KERNEL_TEST_RUN(sync_mutex_exclusion, test_sync_mutex_exclusion);
+    KERNEL_TEST_RUN(sync_mutex_blocking, test_sync_mutex_blocking);
+    KERNEL_TEST_RUN(sync_semaphore, test_sync_semaphore);
+    KERNEL_TEST_RUN(sync_killed_threads, test_sync_killed);
 
 #undef KERNEL_TEST_RUN
 

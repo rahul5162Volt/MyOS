@@ -51,6 +51,11 @@ typedef struct
     int font_printable_ascii;
     int font_blending;
     int calculator_eval;
+    int sync_wait_queue;
+    int sync_mutex_exclusion;
+    int sync_mutex_blocking;
+    int sync_semaphore;
+    int sync_killed_threads;
 } kernel_test_results_t;
 
 #endif
