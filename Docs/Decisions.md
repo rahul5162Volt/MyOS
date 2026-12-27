@@ -1,0 +1,12 @@
+# Decisions
+
+| Decision | Why |
+| --- | --- |
+| Own two-stage BIOS bootloader | Already works; learning the boot path is part of the project. |
+| Stay 32-bit until after v0.7 | Finish a whole small OS before a port. |
+| Higher-half kernel at `0xC0000000` before user mode | Programs need the lower 3 GiB. |
+| FAT for the first filesystem | Disk images can be filled from Windows and Linux. |
+| Kernel heap at a fixed address (`0xF0000000`) | Cannot clash with device memory mappings. |
+| Each process is waited for exactly once | Simple ownership; no parent/child links yet. |
+| A CPU exception in ring 3 ends the whole process | The only way a program can end before system calls exist, and the kernel must survive it. NMI, double fault and machine check still halt. |
+| Interrupt stubs save and reload DS/ES/FS/GS | A program can load a null selector; the kernel must not run with it. |

@@ -1,6 +1,7 @@
 #include "thread.h"
 
 #include "cpu/cpu.h"
+#include "cpu/gdt.h"
 #include "heap.h"
 #include "kernel_panic.h"
 #include "paging.h"
@@ -102,6 +103,16 @@ static void schedule(void)
 
     next->state = THREAD_RUNNING;
     scheduler_current = next;
+
+    /*
+     * The TSS points at the running thread's kernel stack. "main" has
+     * no stack of its own and never enters ring 3.
+     */
+    if (next->stack != 0)
+    {
+        gdt_set_kernel_stack(
+            (uint32_t)(uintptr_t)next->stack + THREAD_STACK_SIZE);
+    }
 
     /* Kernel stacks are in the shared half, so this is safe here. */
     paging_switch_directory(next->process != 0

@@ -10,6 +10,7 @@
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_process.h"
+#include "tests/kernel_test_user.h"
 #include "ui/kernel_test_ui.h"
 #include "ui/kernel_test_ui_config.h"
 
@@ -139,7 +140,7 @@ static void kernel_test_render_page(
     {
         kernel_test_ui_title("Kernel Diagnostics");
 
-        kernel_test_ui_section("Scheduler and Process Tests");
+        kernel_test_ui_section("Scheduler, Process and User Tests");
 
         kernel_test_ui_test(
             "Timer uptime",
@@ -194,6 +195,26 @@ static void kernel_test_render_page(
         kernel_test_ui_test(
             "Process memory freed",
             kernel_test_results.process_memory_freed
+        );
+
+        kernel_test_ui_test(
+            "Ring 3 entry",
+            kernel_test_results.user_entry
+        );
+
+        kernel_test_ui_test(
+            "User faults contained",
+            kernel_test_results.user_faults
+        );
+
+        kernel_test_ui_test(
+            "Ring 3 preemption",
+            kernel_test_results.user_preemption
+        );
+
+        kernel_test_ui_test(
+            "User memory freed",
+            kernel_test_results.user_memory_freed
         );
 
         if (irq_get_count(1) > 0)
@@ -316,6 +337,10 @@ static void kernel_test_log_results(void)
     kernel_test_log("process_threads", r->process_threads, &passed, &failed);
     kernel_test_log("process_exit_kills_threads", r->process_exit_kills_threads, &passed, &failed);
     kernel_test_log("process_memory_freed", r->process_memory_freed, &passed, &failed);
+    kernel_test_log("user_mode_entry", r->user_entry, &passed, &failed);
+    kernel_test_log("user_mode_faults", r->user_faults, &passed, &failed);
+    kernel_test_log("user_mode_preemption", r->user_preemption, &passed, &failed);
+    kernel_test_log("user_mode_memory_freed", r->user_memory_freed, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
@@ -400,6 +425,14 @@ void kernel_test_run(void)
         test_process_exit_kills_threads();
     kernel_test_results.process_memory_freed =
         test_process_memory_freed();
+    kernel_test_results.user_entry =
+        test_user_mode_entry();
+    kernel_test_results.user_faults =
+        test_user_mode_faults();
+    kernel_test_results.user_preemption =
+        test_user_mode_preemption();
+    kernel_test_results.user_memory_freed =
+        test_user_mode_memory_freed();
 
     kernel_test_log_results();
 

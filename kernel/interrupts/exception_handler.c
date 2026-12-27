@@ -8,6 +8,7 @@
 #include "framebuffer.h"
 #include "font.h"
 #include "kprintf.h"
+#include "process/process.h"
 
 #define EXCEPTION_BACKGROUND 0x001F0000
 #define EXCEPTION_FOREGROUND 0x00FFFFFF
@@ -67,6 +68,20 @@ static void exception_log(
     kprintf("*** System halted.\n");
 }
 
+/*
+ * A fault in ring 3 is the program's own problem: its process ends and
+ * the kernel carries on. NMI, double fault and machine check are about
+ * the machine, not the program.
+ */
+static int exception_is_user_fault(const exception_frame_t* frame)
+{
+    return (frame->cs & 3) == 3 &&
+           frame->vector != EXCEPTION_NMI &&
+           frame->vector != EXCEPTION_DOUBLE_FAULT &&
+           frame->vector != EXCEPTION_MACHINE_CHECK &&
+           process_current() != 0;
+}
+
 void exception_handler(exception_frame_t* frame)
 {
     if (frame == 0)
@@ -84,6 +99,15 @@ void exception_handler(exception_frame_t* frame)
 
     const char* name =
         exception_name((unsigned char)frame->vector);
+
+    if (exception_is_user_fault(frame))
+    {
+        kprintf("user fault: pid %u: %s, eip=%08x cr2=%08x: process ended\n",
+            (unsigned)process_current()->pid, name, (unsigned)frame->eip,
+            frame->vector == EXCEPTION_PAGE_FAULT ? (unsigned)cr2 : 0u);
+
+        process_exit(PROCESS_EXIT_FAULT(frame->vector));
+    }
 
     exception_log(frame, name, cr2);
 

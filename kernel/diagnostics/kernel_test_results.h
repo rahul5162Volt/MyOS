@@ -35,6 +35,10 @@ typedef struct
     int process_threads;
     int process_exit_kills_threads;
     int process_memory_freed;
+    int user_entry;
+    int user_faults;
+    int user_preemption;
+    int user_memory_freed;
 } kernel_test_results_t;
 
 #endif

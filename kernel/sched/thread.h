@@ -6,7 +6,8 @@
 /*
  * Kernel threads with a preemptive round-robin scheduler.
  *
- * Every thread has its own kernel stack. The timer interrupt calls
+ * Every thread has its own kernel stack, which is also where the CPU
+ * goes when an interrupt or fault arrives while it runs in ring 3. The timer interrupt calls
  * scheduler_tick() every 10 ms, which switches to the next ready
  * thread. A thread can also give up the CPU early with thread_yield()
  * or block with timer_sleep_ms() / thread_join().
@@ -45,6 +46,9 @@ typedef struct thread
 
     thread_entry_t entry;
     void* argument;
+
+    uint32_t user_eip;          /* where a user thread enters ring 3 */
+    uint32_t user_esp;          /* and the stack it starts with there */
 
     uint64_t ticks_run;         /* time slices this thread has used */
 
