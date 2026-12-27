@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). v0.4 step 1, the ATA disk driver (#17), is done. Next: FAT read only (#18), then VFS, ELF loader, FAT write; see `ROADMAP.md`.
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. Next: FAT read only (#18), then VFS, ELF loader, FAT write; see `ROADMAP.md`.
 
 ## Bugs and gaps
 
