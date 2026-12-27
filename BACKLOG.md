@@ -16,5 +16,5 @@ Next: v0.3 (locks, input); see `ROADMAP.md`.
 
 ## Ideas
 
-- The older menu in `os/main/` is unused since the home screen; delete it.
+- `gui/` windows, layout and screen code is not reachable; `gui/render.c` calls into the editor, so `apps/editor/` is on the kernel include path. Delete or rework it for v0.7.
 - Editor text is lost on restart (no disk yet).

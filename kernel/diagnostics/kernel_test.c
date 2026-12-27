@@ -20,7 +20,7 @@
 
 #include "keyboard.h"
 #include "kprintf.h"
-#include "home/screen_kit.h"
+#include "screen_kit.h"
 
 static kernel_test_results_t kernel_test_results;
 

@@ -1,7 +1,7 @@
 #include "calculator.h"
 
 #include "calculator_eval.h"
-#include "home/screen_kit.h"
+#include "screen_kit.h"
 
 #include "framebuffer.h"
 #include "keyboard.h"

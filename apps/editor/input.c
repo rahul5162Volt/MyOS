@@ -5,7 +5,7 @@
 #include "editor_text.h"
 #include "clipboard.h"
 #include "undo.h"
-#include "keyboard/keyboard.h"
+#include "keyboard.h"
 
 void editor_handle_key(unsigned char scancode)
 {

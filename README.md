@@ -641,37 +641,16 @@ After the 32-bit architecture is mature:
 
 ```text
 MyOS/
-├── boot/
-│   ├── boot.asm
-│   ├── stage2.asm
-│   ├── vbe.asm
-│   ├── disk.asm
-│   ├── memory_map.asm
-│   ├── memory.inc
-│   └── vbe.inc
-│
-├── kernel/
-│   ├── kernel.c
-│   ├── kernel.h
-│   ├── kernel_entry.asm
-│   ├── kernel_panic.c
-│   ├── kernel_panic.h
-│   ├── kernel_status.h
-│   └── memory/
-│       ├── memory.c
-│       ├── memory.h
-│       └── memory_map.h
-│
-├── hardware/
-├── graphics/
-├── drivers/
-├── ui/
-├── os/
-├── apps/
-├── editor/
-├── tests/
+├── boot/          bootloader
+├── kernel/        cpu, interrupts, memory, scheduler, processes, system calls, diagnostics
+├── drivers/       input, serial, video
+├── gui/           drawing, text, fonts
+├── os/            boot splash, home screen
+├── apps/          calculator, editor
 ├── linker/
 ├── cmake/
+├── tools/
+├── Docs/
 ├── CMakeLists.txt
 └── build.bat
 ```

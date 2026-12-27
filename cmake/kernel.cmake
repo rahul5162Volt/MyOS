@@ -11,6 +11,7 @@ ${MYOS_ROOT}/kernel/kernel_panic.c
 ${MYOS_ROOT}/kernel/cpu/gdt.c
 ${MYOS_ROOT}/kernel/cpu/gdt_flush.asm
 ${MYOS_ROOT}/kernel/cpu/usermode.asm
+${MYOS_ROOT}/kernel/cpu/io.c
 
 ${MYOS_ROOT}/kernel/lib/string.c
 
@@ -68,21 +69,7 @@ ${MYOS_ROOT}/kernel/memory/paging.c
 
 ${MYOS_ROOT}/kernel/memory/heap/heap.c
 
-# Hardware------------------------------------------
-${MYOS_ROOT}/hardware/io/io.c
-${MYOS_ROOT}/hardware/video/framebuffer.c
-
-# Graphics------------------------------------------
-${MYOS_ROOT}/graphics/renderer.c
-
-# UI------------------------------------------------
-${MYOS_ROOT}/ui/font/font.c
-${MYOS_ROOT}/ui/font/font_render.c
-${MYOS_ROOT}/ui/font/font_layout.c
-${MYOS_ROOT}/ui/font/font_align.c
-
 ${DRIVER_SOURCES}
-${FILESYSTEM_SOURCES}
 )
 
 # --------------------------------------------------
@@ -91,9 +78,7 @@ ${FILESYSTEM_SOURCES}
 
 add_library(kernel_objects OBJECT
     ${KERNEL_SOURCES}
-    ${EDITOR_SOURCES}
-    ${UI_SOURCES}
-    ${UI_TEST_SOURCES}
+    ${GUI_SOURCES}
     ${OS_SOURCES}
 )
 

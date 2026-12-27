@@ -1,6 +1,6 @@
 #include "irq.h"
 
-#include "../../drivers/keyboard/keyboard.h"
+#include "keyboard.h"
 #include "pic.h"
 #include "time/timer.h"
 
