@@ -43,6 +43,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Process / task foundation
 - [x] Virtual memory (paging, higher-half kernel at `0xC0000000`)
 - [x] System calls (`int 0x80`)
+- [x] Boot splash and home screen (editor, calculator, processes, diagnostics, restart)
 - [ ] User/kernel isolation
 
 ---

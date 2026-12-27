@@ -1,35 +1,55 @@
 #include "editor.h"
 
-#include "ui.h"
-#include "keyboard/keyboard.h"
-#include "input.h"
-#include "application_runtime.h"
+#include "home/screen_kit.h"
+
+/* The editor core's header (editor/core), not this app's. */
+#include "core/editor.h"
+#include "core/state.h"
+
+#include "framebuffer.h"
+#include "keyboard.h"
+#include "ui_draw.h"
+
+/* In 8x16 text cells: the 80x25 document, centred. */
+#define EDITOR_APP_ROW    8
+#define EDITOR_APP_COLUMN 24
 
 void editor_run(void)
 {
-    ui_init();
-    ui_render();
+    static int initialized;
 
-    while (!application_should_exit())
+    /* Once: the text stays while the machine is on. */
+    if (!initialized)
     {
-        if (keyboard_has_data())
+        editor_init();
+        initialized = 1;
+    }
+
+    ui_draw_init();
+    kit_frame("Editor", "Ctrl+Z undo   Ctrl+C/X/V clipboard   Esc back");
+
+    framebuffer_draw_rect(
+        EDITOR_APP_COLUMN * 8 - 9, EDITOR_APP_ROW * 16 - 9,
+        EDITOR_MAX_COLUMNS * 8 + 18, EDITOR_MAX_LINES * 16 + 18,
+        KIT_DIM);
+
+    for (;;)
+    {
+        editor_render(EDITOR_APP_ROW, EDITOR_APP_COLUMN,
+                      EDITOR_MAX_COLUMNS, EDITOR_MAX_LINES);
+
+        unsigned char key;
+
+        while ((key = kit_wait_key()) == 0)
         {
-            unsigned char scancode =
-                keyboard_read_scancode();
-
-            keyboard_update_state(scancode);
-
-            if (!keyboard_is_release(scancode))
-            {
-                if (scancode == 0x01)
-                {
-                    application_exit();
-                    continue;
-                }
-
-                editor_handle_key(scancode);
-                ui_render();
-            }
+            kit_draw_uptime();
         }
+
+        if (key == KIT_KEY_ESCAPE)
+        {
+            return;
+        }
+
+        editor_handle_key(key);
     }
 }

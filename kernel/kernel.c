@@ -14,7 +14,7 @@
 #include "paging.h"
 #include "vm_layout.h"
 #include "heap.h"
-#include "diagnostics/kernel_test.h"
+#include "home/home.h"
 
 #include "framebuffer.h"
 #include "video_info.h"
@@ -152,5 +152,5 @@ void kernel_main(void)
         kernel_panic("kernel initialization failed");
     }
 
-    kernel_test_run();
+    home_run();
 }

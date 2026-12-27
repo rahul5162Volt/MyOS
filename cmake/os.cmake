@@ -3,6 +3,10 @@
 # --------------------------------------------------
 
 set(OS_SOURCES
+    ${MYOS_ROOT}/os/home/home.c
+    ${MYOS_ROOT}/os/home/processes.c
+    ${MYOS_ROOT}/os/home/screen_kit.c
+
     ${MYOS_ROOT}/os/startup/os_startup.c
     ${MYOS_ROOT}/os/startup/os_startup_screen.c
     

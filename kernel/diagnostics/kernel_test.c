@@ -11,6 +11,7 @@
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_process.h"
 #include "tests/kernel_test_user.h"
+#include "tests/kernel_test_apps.h"
 #include "console/console.h"
 #include "ui/kernel_test_ui.h"
 #include "ui/kernel_test_ui_config.h"
@@ -19,6 +20,7 @@
 
 #include "keyboard.h"
 #include "kprintf.h"
+#include "home/screen_kit.h"
 
 static kernel_test_results_t kernel_test_results;
 
@@ -135,7 +137,7 @@ static void kernel_test_render_page(
             kernel_test_results.paging_map_unmap
         );
 
-        kernel_test_ui_status("Arrow keys: more pages");
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 2)
     {
@@ -243,6 +245,16 @@ static void kernel_test_render_page(
             kernel_test_results.syscall_two_programs
         );
 
+        kernel_test_ui_test(
+            "Font: printable ASCII",
+            kernel_test_results.font_printable_ascii
+        );
+
+        kernel_test_ui_test(
+            "Calculator arithmetic",
+            kernel_test_results.calculator_eval
+        );
+
         if (irq_get_count(1) > 0)
         {
             kernel_test_ui_test(
@@ -251,7 +263,7 @@ static void kernel_test_render_page(
             );
         }
 
-        kernel_test_ui_status("All tests completed");
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 3)
     {
@@ -262,7 +274,7 @@ static void kernel_test_render_page(
         console_draw(KERNEL_TEST_MARGIN_X, KERNEL_TEST_TEST_START_Y,
                      KERNEL_TEST_LABEL_COLOR);
 
-        kernel_test_ui_status("Also sent to the serial port");
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 4 || page == 5)
     {
@@ -307,7 +319,7 @@ static void kernel_test_render_page(
             );
         }
 
-        kernel_test_ui_status("Memory map displayed");
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
 }
 
@@ -334,7 +346,7 @@ static void kernel_test_log(
  * Machine-readable results on the serial port, so a script (or CI)
  * can check a boot without looking at the screen.
  */
-static void kernel_test_log_results(void)
+static uint32_t kernel_test_log_results(void)
 {
     uint32_t passed = 0;
     uint32_t failed = 0;
@@ -384,154 +396,101 @@ static void kernel_test_log_results(void)
     kernel_test_log("syscall_bad_gate", r->syscall_bad_gate, &passed, &failed);
     kernel_test_log("syscall_two_programs", r->syscall_two_programs, &passed, &failed);
 
+    kernel_test_log("font_printable_ascii", r->font_printable_ascii, &passed, &failed);
+    kernel_test_log("calculator_eval", r->calculator_eval, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
+
+    return failed;
 }
 
-void kernel_test_run(void)
+uint32_t kernel_test_run(kernel_test_progress_t progress)
 {
-    kernel_test_ui_init();
+    const uint32_t total =
+        sizeof(kernel_test_results_t) / sizeof(int);
+    uint32_t done = 0;
 
-    kernel_test_results.page_allocation =
-        test_page_allocation();
+#define KERNEL_TEST_RUN(result, test)        \
+    do                                       \
+    {                                        \
+        kernel_test_results.result = test(); \
+        progress(++done, total);             \
+    } while (0)
 
-    kernel_test_results.reserved_memory =
-        test_reserved_memory();
+    KERNEL_TEST_RUN(page_allocation, test_page_allocation);
+    KERNEL_TEST_RUN(reserved_memory, test_reserved_memory);
+    KERNEL_TEST_RUN(multiple_page_allocation, test_multiple_page_allocation);
+    KERNEL_TEST_RUN(multiple_page_reuse, test_multiple_page_reuse);
+    KERNEL_TEST_RUN(invalid_page_free, test_invalid_page_free);
+    KERNEL_TEST_RUN(page_fragmentation, test_page_fragmentation);
+    KERNEL_TEST_RUN(pmm_stress, test_pmm_stress);
+    KERNEL_TEST_RUN(heap_allocation, test_heap_allocation);
+    KERNEL_TEST_RUN(heap_multiple_allocation, test_heap_multiple_allocation);
+    KERNEL_TEST_RUN(heap_allocation_sizes, test_heap_allocation_sizes);
+    KERNEL_TEST_RUN(heap_free_reuse, test_heap_free_reuse);
+    KERNEL_TEST_RUN(heap_coalescing, test_heap_coalescing);
+    KERNEL_TEST_RUN(heap_realloc, test_heap_realloc);
+    KERNEL_TEST_RUN(heap_stress, test_heap_stress);
+    KERNEL_TEST_RUN(heap_out_of_memory, test_heap_out_of_memory);
+    KERNEL_TEST_RUN(timer_irq, kernel_test_timer_irq);
+    KERNEL_TEST_RUN(paging_enabled, test_paging_enabled);
+    KERNEL_TEST_RUN(paging_higher_half, test_paging_higher_half);
+    KERNEL_TEST_RUN(paging_direct_map, test_paging_direct_map);
+    KERNEL_TEST_RUN(paging_null_page, test_paging_lower_half_unmapped);
+    KERNEL_TEST_RUN(paging_map_unmap, test_paging_map_unmap);
+    KERNEL_TEST_RUN(timer_uptime, test_timer_uptime);
+    KERNEL_TEST_RUN(timer_sleep, test_timer_sleep);
+    KERNEL_TEST_RUN(thread_create_join, test_thread_create_join);
+    KERNEL_TEST_RUN(thread_preemption, test_thread_preemption);
+    KERNEL_TEST_RUN(thread_sleep_order, test_thread_sleep_order);
+    KERNEL_TEST_RUN(thread_many, test_thread_many);
+    KERNEL_TEST_RUN(process_create_exit, test_process_create_exit);
+    KERNEL_TEST_RUN(process_address_spaces, test_process_address_spaces);
+    KERNEL_TEST_RUN(process_threads, test_process_threads);
+    KERNEL_TEST_RUN(process_exit_kills_threads, test_process_exit_kills_threads);
+    KERNEL_TEST_RUN(process_memory_freed, test_process_memory_freed);
+    KERNEL_TEST_RUN(user_entry, test_user_mode_entry);
+    KERNEL_TEST_RUN(user_faults, test_user_mode_faults);
+    KERNEL_TEST_RUN(user_preemption, test_user_mode_preemption);
+    KERNEL_TEST_RUN(user_memory_freed, test_user_mode_memory_freed);
+    KERNEL_TEST_RUN(syscall_basics, test_syscall_basics);
+    KERNEL_TEST_RUN(syscall_write, test_syscall_write);
+    KERNEL_TEST_RUN(syscall_exit, test_syscall_exit);
+    KERNEL_TEST_RUN(syscall_bad_gate, test_syscall_bad_gate);
+    KERNEL_TEST_RUN(syscall_two_programs, test_syscall_two_programs);
+    KERNEL_TEST_RUN(font_printable_ascii, test_font_printable_ascii);
+    KERNEL_TEST_RUN(calculator_eval, test_calculator_eval);
 
-    kernel_test_results.multiple_page_allocation =
-        test_multiple_page_allocation();
+#undef KERNEL_TEST_RUN
 
-    kernel_test_results.multiple_page_reuse =
-        test_multiple_page_reuse();
+    return kernel_test_log_results();
+}
 
-    kernel_test_results.invalid_page_free =
-        test_invalid_page_free();
-
-    kernel_test_results.page_fragmentation =
-        test_page_fragmentation();
-
-    kernel_test_results.pmm_stress =
-        test_pmm_stress();
-
-    kernel_test_results.heap_allocation =
-        test_heap_allocation();
-
-    kernel_test_results.heap_multiple_allocation =
-        test_heap_multiple_allocation();
-
-    kernel_test_results.heap_allocation_sizes =
-        test_heap_allocation_sizes();
-
-    kernel_test_results.heap_free_reuse =
-        test_heap_free_reuse();
-    kernel_test_results.heap_coalescing =
-        test_heap_coalescing();
-    kernel_test_results.heap_realloc =
-        test_heap_realloc();
-    kernel_test_results.heap_stress =
-        test_heap_stress();
-    kernel_test_results.heap_out_of_memory =
-        test_heap_out_of_memory();
-
-    kernel_test_results.timer_irq =
-        kernel_test_timer_irq();
-
-    kernel_test_results.paging_enabled =
-        test_paging_enabled();
-
-    kernel_test_results.paging_higher_half =
-        test_paging_higher_half();
-
-    kernel_test_results.paging_direct_map =
-        test_paging_direct_map();
-
-    kernel_test_results.paging_null_page =
-        test_paging_lower_half_unmapped();
-
-    kernel_test_results.paging_map_unmap =
-        test_paging_map_unmap();
-
-    kernel_test_results.timer_uptime = test_timer_uptime();
-    kernel_test_results.timer_sleep = test_timer_sleep();
-    kernel_test_results.thread_create_join = test_thread_create_join();
-    kernel_test_results.thread_preemption = test_thread_preemption();
-    kernel_test_results.thread_sleep_order = test_thread_sleep_order();
-    kernel_test_results.thread_many = test_thread_many();
-    kernel_test_results.process_create_exit =
-        test_process_create_exit();
-    kernel_test_results.process_address_spaces =
-        test_process_address_spaces();
-    kernel_test_results.process_threads =
-        test_process_threads();
-    kernel_test_results.process_exit_kills_threads =
-        test_process_exit_kills_threads();
-    kernel_test_results.process_memory_freed =
-        test_process_memory_freed();
-    kernel_test_results.user_entry =
-        test_user_mode_entry();
-    kernel_test_results.user_faults =
-        test_user_mode_faults();
-    kernel_test_results.user_preemption =
-        test_user_mode_preemption();
-    kernel_test_results.user_memory_freed =
-        test_user_mode_memory_freed();
-    kernel_test_results.syscall_basics =
-        test_syscall_basics();
-    kernel_test_results.syscall_write =
-        test_syscall_write();
-    kernel_test_results.syscall_exit =
-        test_syscall_exit();
-    kernel_test_results.syscall_bad_gate =
-        test_syscall_bad_gate();
-    kernel_test_results.syscall_two_programs =
-        test_syscall_two_programs();
-
-    kernel_test_log_results();
-
+void kernel_test_show(void)
+{
     uint16_t current_page = 1;
 
+    kernel_test_ui_init();
     kernel_test_render_page(current_page);
 
-    while (1)
+    for (;;)
     {
-        if (!keyboard_has_data())
+        unsigned char key = kit_wait_key();
+
+        if (key == KIT_KEY_ESCAPE)
         {
-            /* Sleep until the next interrupt instead of spinning. */
-            __asm__ volatile ("hlt");
-            continue;
+            return;
         }
 
+        if (keyboard_is_arrow_down(key) &&
+            current_page < KERNEL_TEST_PAGE_COUNT)
         {
-            unsigned char scancode =
-                keyboard_read_scancode();
-
-            keyboard_update_state(scancode);
-
-            if (keyboard_is_arrow_down(scancode) &&
-                !keyboard_is_release(scancode))
-            {
-                if (current_page < KERNEL_TEST_PAGE_COUNT)
-                {
-                    current_page++;
-
-                    kernel_test_render_page(
-                        current_page
-                    );
-                }
-            }
-
-            if (keyboard_is_arrow_up(scancode) &&
-                !keyboard_is_release(scancode))
-            {
-                if (current_page > 1)
-                {
-                    current_page--;
-
-                    kernel_test_render_page(
-                        current_page
-                    );
-                }
-            }
+            kernel_test_render_page(++current_page);
+        }
+        else if (keyboard_is_arrow_up(key) && current_page > 1)
+        {
+            kernel_test_render_page(--current_page);
         }
     }
 }
