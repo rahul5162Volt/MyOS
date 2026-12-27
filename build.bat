@@ -42,7 +42,6 @@ qemu-system-i386 ^
     -serial stdio ^
     -d int,cpu_reset,guest_errors,in_asm ^
     -D qemu-cmake.log ^
-    -no-reboot ^
     -no-shutdown
 
 goto end

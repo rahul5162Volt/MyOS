@@ -23,6 +23,10 @@
 #define SYSCALL_WRITE_MAX 128
 
 #define SYSCALL_ERROR_UNKNOWN_CALL  (-1)
-#define SYSCALL_ERROR_BAD_ADDRESS   (-2)
+
+/*
+ * A pointer argument must be memory of the program's own. A bad one is
+ * not an error code: the process ends, as after a page fault.
+ */
 
 #endif

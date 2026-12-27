@@ -44,7 +44,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Virtual memory (paging, higher-half kernel at `0xC0000000`)
 - [x] System calls (`int 0x80`)
 - [x] Boot splash and home screen (editor, calculator, processes, diagnostics, restart)
-- [ ] User/kernel isolation
+- [x] User/kernel isolation
 
 ---
 
@@ -367,11 +367,11 @@ User Application
 ## Milestone 14 — User / Kernel Isolation
 
 - [x] Ring 3
-- [ ] User processes
-- [ ] Kernel/user separation
-- [ ] Protected memory
-- [ ] Syscall boundary
-- [ ] Process isolation
+- [x] User processes
+- [x] Kernel/user separation
+- [x] Protected memory
+- [x] Syscall boundary
+- [x] Process isolation
 
 ---
 
