@@ -10,6 +10,7 @@
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_sync.h"
+#include "tests/kernel_test_console.h"
 #include "tests/kernel_test_input.h"
 #include "tests/kernel_test_process.h"
 #include "tests/kernel_test_user.h"
@@ -170,6 +171,12 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Program reads keys", kernel_test_results.input_read_key_call);
 
+        kernel_test_ui_test("Console lines stay whole", kernel_test_results.console_lines_apart);
+
+        kernel_test_ui_test("Kernel log ends lines", kernel_test_results.console_log_apart);
+
+        kernel_test_ui_test("Threads share console", kernel_test_results.console_threads);
+
         if (irq_get_count(1) > 0)
         {
             kernel_test_ui_test("Keyboard IRQ1", 1);
@@ -309,6 +316,9 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("input_blocking_read", r->input_blocking_read, &passed, &failed);
     kernel_test_log("input_killed_reader", r->input_killed_reader, &passed, &failed);
     kernel_test_log("input_read_key_call", r->input_read_key_call, &passed, &failed);
+    kernel_test_log("console_lines_apart", r->console_lines_apart, &passed, &failed);
+    kernel_test_log("console_log_apart", r->console_log_apart, &passed, &failed);
+    kernel_test_log("console_threads", r->console_threads, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
@@ -359,6 +369,9 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(process_threads, test_process_threads);
     KERNEL_TEST_RUN(process_exit_kills_threads, test_process_exit_kills_threads);
     KERNEL_TEST_RUN(process_memory_freed, test_process_memory_freed);
+    KERNEL_TEST_RUN(console_lines_apart, test_console_lines_apart);
+    KERNEL_TEST_RUN(console_log_apart, test_console_log_apart);
+    KERNEL_TEST_RUN(console_threads, test_console_threads);
     KERNEL_TEST_RUN(user_entry, test_user_mode_entry);
     KERNEL_TEST_RUN(user_faults, test_user_mode_faults);
     KERNEL_TEST_RUN(user_preemption, test_user_mode_preemption);

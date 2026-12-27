@@ -45,7 +45,7 @@ static int32_t syscall_write(uint32_t address, uint32_t length)
         syscall_bad_pointer(address);
     }
 
-    console_write(text, length);
+    console_write(process_current()->pid, text, length);
 
     return (int32_t)length;
 }

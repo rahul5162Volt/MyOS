@@ -23,6 +23,7 @@
 | Mutexes and semaphores hand over to the longest waiter | Fair, and a thread that keeps relocking can't starve the others. |
 | A thread that ends releases its mutexes and passes on an unused semaphore unit | Killing a process must not deadlock the rest of the kernel. |
 | Short kernel critical sections (heap, console) still turn interrupts off | They never block, and interrupt handlers use them. |
+| A console line has one writer; another writer or `kprintf` ends an unfinished line | No mixed lines, and prompts without a newline still show at once (a line buffer per program would hold them back). |
 | `clang-format` sets the layout; `STYLE.md` has the rules a tool can't check | The code had two styles. |
 | The older GUI (windows, layout, viewport) was deleted | Nothing started it; v0.7 will design its own, and git history keeps the old one. |
 | An editor change that would not fit is refused whole; it never drops text | Lines are fixed at 80 columns and the document at 25 lines. |

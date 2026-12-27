@@ -2,8 +2,9 @@
 
 #include <stdint.h>
 
-#include "serial.h"
+#include "console/console.h"
 #include "cpu/cpu.h"
+#include "serial.h"
 
 static void kprintf_put(char character)
 {
@@ -221,6 +222,9 @@ void kprintf(const char* format, ...)
 
     /* Keep each message in one piece when threads print at once. */
     uint32_t flags = cpu_irq_save();
+
+    /* A program's unfinished line must not run into the log. */
+    console_end_line();
 
     va_start(arguments, format);
     kvprintf(format, arguments);

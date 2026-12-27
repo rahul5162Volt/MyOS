@@ -32,6 +32,7 @@ ${MYOS_ROOT}/kernel/console/console.c
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_apps.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_console.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_editor.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c

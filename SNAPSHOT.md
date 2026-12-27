@@ -11,7 +11,7 @@ Boot: `boot/` stage 1 (`0x7C00`) -> stage 2 (`0x8000`, VBE 1024x768x32, E820) ->
 | `kernel/sync/` | Wait queues, mutexes, semaphores |
 | `kernel/process/` | Processes, kernel and user threads |
 | `kernel/syscall/` | `int 0x80` gate and call table; numbers in `syscall_numbers.h` |
-| `kernel/console/` | Program output: serial and an on-screen scrollback |
+| `kernel/console/` | Program output: serial and an on-screen scrollback, one writer per line |
 | `kernel/diagnostics/` | Boot-time tests and their pages; results also on COM1 |
 | `os/` | Boot splash (runs the tests), home screen, Processes screen, shared screen look (`screen_kit`) |
 | `drivers/input/`, `drivers/serial/`, `drivers/video/` | Keyboard (key events; readers sleep), COM1, framebuffer |

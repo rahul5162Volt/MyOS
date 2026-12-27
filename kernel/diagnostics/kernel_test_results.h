@@ -62,6 +62,9 @@ typedef struct
     int input_blocking_read;
     int input_killed_reader;
     int input_read_key_call;
+    int console_lines_apart;
+    int console_log_apart;
+    int console_threads;
 } kernel_test_results_t;
 
 #endif

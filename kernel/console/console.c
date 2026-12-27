@@ -9,6 +9,7 @@ static char console_lines[CONSOLE_LINES][CONSOLE_COLUMNS + 1];
 static uint32_t console_row;
 static uint32_t console_column;
 static int console_line_pending; /* a newline not yet scrolled for */
+static uint32_t console_writer;  /* who the unfinished line belongs to */
 
 static void console_new_line(void)
 {
@@ -26,9 +27,47 @@ static void console_new_line(void)
     console_column = 0;
 }
 
-void console_write(const char* text, uint32_t length)
+/* Call with interrupts off. */
+static void console_end_line_locked(void)
+{
+    if (!console_line_pending && console_column != 0)
+    {
+        serial_write_char('\n');
+        console_line_pending = 1;
+    }
+}
+
+void console_end_line(void)
 {
     uint32_t flags = cpu_irq_save();
+
+    console_end_line_locked();
+
+    cpu_irq_restore(flags);
+}
+
+void console_clear(void)
+{
+    uint32_t flags = cpu_irq_save();
+
+    console_end_line_locked();
+    memset(console_lines, 0, sizeof(console_lines));
+    console_row = 0;
+    console_column = 0;
+    console_line_pending = 0;
+
+    cpu_irq_restore(flags);
+}
+
+void console_write(uint32_t writer, const char* text, uint32_t length)
+{
+    uint32_t flags = cpu_irq_save();
+
+    if (writer != console_writer)
+    {
+        console_end_line_locked();
+        console_writer = writer;
+    }
 
     for (uint32_t i = 0; i < length; ++i)
     {
@@ -63,8 +102,17 @@ const char* console_line(uint32_t index)
 
 void console_draw(uint16_t x, uint16_t y, uint32_t color)
 {
+    /* Drawn from a copy: a scroll halfway through would mix lines up. */
+    static char snapshot[CONSOLE_LINES][CONSOLE_COLUMNS + 1];
+
+    uint32_t flags = cpu_irq_save();
+
+    memcpy(snapshot, console_lines, sizeof(snapshot));
+
+    cpu_irq_restore(flags);
+
     for (uint32_t i = 0; i < CONSOLE_LINES; ++i)
     {
-        font_draw_string(x, (uint16_t)(y + i * FONT_CELL_HEIGHT), console_lines[i], color);
+        font_draw_string(x, (uint16_t)(y + i * FONT_CELL_HEIGHT), snapshot[i], color);
     }
 }
