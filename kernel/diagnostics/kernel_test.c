@@ -8,6 +8,7 @@
 #include "tests/kernel_test_heap.h"
 #include "tests/kernel_test_heap_advanced.h"
 #include "tests/kernel_test_interrupts.h"
+#include "tests/kernel_test_paging.h"
 #include "ui/kernel_test_ui.h"
 
 #include "../interrupts/irq.h"
@@ -87,6 +88,26 @@ static void kernel_test_render_page(
         kernel_test_ui_test(
             "Timer IRQ0",
             kernel_test_results.timer_irq
+        );
+
+        kernel_test_ui_test(
+            "Paging enabled",
+            kernel_test_results.paging_enabled
+        );
+
+        kernel_test_ui_test(
+            "Paging identity map",
+            kernel_test_results.paging_identity_map
+        );
+
+        kernel_test_ui_test(
+            "Null page unmapped",
+            kernel_test_results.paging_null_page
+        );
+
+        kernel_test_ui_test(
+            "Page map and unmap",
+            kernel_test_results.paging_map_unmap
         );
 
         if (irq_get_count(1) > 0)
@@ -189,6 +210,10 @@ static void kernel_test_log_results(void)
     kernel_test_log("heap_allocation_sizes", r->heap_allocation_sizes, &passed, &failed);
     kernel_test_log("heap_exhaustion", r->heap_exhaustion, &passed, &failed);
     kernel_test_log("timer_irq", r->timer_irq, &passed, &failed);
+    kernel_test_log("paging_enabled", r->paging_enabled, &passed, &failed);
+    kernel_test_log("paging_identity_map", r->paging_identity_map, &passed, &failed);
+    kernel_test_log("paging_null_page_unmapped", r->paging_null_page, &passed, &failed);
+    kernel_test_log("paging_map_unmap", r->paging_map_unmap, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n",
         (unsigned)passed, (unsigned)failed);
@@ -233,6 +258,18 @@ void kernel_test_run(void)
 
     kernel_test_results.timer_irq =
         kernel_test_timer_irq();
+
+    kernel_test_results.paging_enabled =
+        test_paging_enabled();
+
+    kernel_test_results.paging_identity_map =
+        test_paging_identity_map();
+
+    kernel_test_results.paging_null_page =
+        test_paging_null_page_unmapped();
+
+    kernel_test_results.paging_map_unmap =
+        test_paging_map_unmap();
 
     kernel_test_log_results();
 

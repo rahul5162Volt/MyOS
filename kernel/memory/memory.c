@@ -6,95 +6,188 @@ extern unsigned char kernel_end;
 
 #define MEMORY_REGION_USABLE 1
 
-#define MEMORY_PROTECTED_END 0x00100000
+#define MEMORY_LOW_END        0x00100000ULL
+#define MEMORY_4GIB           0x100000000ULL
 
-#define MEMORY_HEAP_START 0x00100000
-#define MEMORY_HEAP_SIZE  0x00100000
+/* Kernel stack: top 0x90000, one guard page reserved below it. */
+#define MEMORY_STACK_BASE     0x0008F000
+#define MEMORY_STACK_SIZE     0x00002000
 
-static uintptr_t memory_align_up(uintptr_t address)
+/* Page bitmaps go above the placeholder heap. */
+#define MEMORY_BITMAP_MIN_ADDRESS (MEMORY_HEAP_START + MEMORY_HEAP_SIZE)
+
+static uint64_t memory_usable_end;
+static uint64_t memory_bitmap_address;
+static uint32_t memory_bitmap_size;
+
+static uint64_t memory_align_up(uint64_t address)
 {
     return (address + MEMORY_PAGE_SIZE - 1) &
-           ~(MEMORY_PAGE_SIZE - 1);
+           ~(uint64_t)(MEMORY_PAGE_SIZE - 1);
 }
 
-void memory_initialize(
-    const memory_region_t* regions,
-    uint32_t region_count
-)
+static uint64_t memory_region_end(const memory_region_t* region)
 {
-    /*
-     * Start with every physical page reserved.
-     */
-    memory_bitmap_initialize();
+    uint64_t end = region->base + region->length;
 
-    if (regions == 0 || region_count == 0)
+    /* Clamp to 4 GiB and guard against overflow. */
+    if (end < region->base || end > MEMORY_4GIB)
     {
-        return;
+        end = MEMORY_4GIB;
     }
 
-    /*
-     * Mark BIOS-reported usable memory as free.
-     */
+    return end;
+}
+
+/*
+ * Finds page-aligned room for `size` bytes inside a usable region, at
+ * or above MEMORY_BITMAP_MIN_ADDRESS. Returns 0 if there is none.
+ */
+static uint64_t memory_find_storage(
+    const memory_region_t* regions,
+    uint32_t region_count,
+    uint32_t size
+)
+{
     for (uint32_t i = 0; i < region_count; ++i)
     {
         const memory_region_t* region = &regions[i];
 
-        if (region->length == 0)
+        if (region->type != MEMORY_REGION_USABLE || region->length == 0)
         {
             continue;
         }
 
-        if (region->type == MEMORY_REGION_USABLE)
+        uint64_t start = region->base;
+        uint64_t end = memory_region_end(region);
+
+        if (start < MEMORY_BITMAP_MIN_ADDRESS)
         {
-            memory_mark_region_free(
-                region->base,
-                region->length
-            );
+            start = MEMORY_BITMAP_MIN_ADDRESS;
         }
-        else
+
+        start = memory_align_up(start);
+
+        if (start < end && end - start >= size)
         {
-            memory_reserve_region(
-                region->base,
-                region->length
-            );
+            return start;
         }
     }
 
+    return 0;
+}
+
+int memory_initialize(
+    const memory_region_t* regions,
+    uint32_t region_count
+)
+{
+    if (regions == 0 || region_count == 0)
+    {
+        return 0;
+    }
+
     /*
-     * Never allocate the first 1 MiB.
+     * Size the bitmaps to the top of usable RAM.
      */
-    memory_reserve_region(
-        0,
-        MEMORY_PROTECTED_END
+    memory_usable_end = 0;
+
+    for (uint32_t i = 0; i < region_count; ++i)
+    {
+        if (regions[i].type == MEMORY_REGION_USABLE &&
+            regions[i].length != 0 &&
+            regions[i].base < MEMORY_4GIB)
+        {
+            uint64_t end = memory_region_end(&regions[i]);
+
+            if (end > memory_usable_end)
+            {
+                memory_usable_end = end;
+            }
+        }
+    }
+
+    uint32_t page_count =
+        (uint32_t)(memory_align_up(memory_usable_end) / MEMORY_PAGE_SIZE);
+
+    memory_bitmap_size = memory_bitmap_storage_size(page_count);
+
+    memory_bitmap_address =
+        memory_find_storage(regions, region_count, memory_bitmap_size);
+
+    if (memory_bitmap_address == 0)
+    {
+        return 0;
+    }
+
+    /* Every page starts used; nothing reserved yet. */
+    memory_bitmap_initialize(
+        (void*)(uintptr_t)memory_bitmap_address,
+        page_count
     );
 
     /*
-     * Reserve everything through the end of the kernel.
+     * Pass 1: free every usable region.
+     * Pass 2: reserve every non-usable region.
+     *
+     * Two passes make the result independent of the order the BIOS
+     * lists overlapping regions in: reserved always wins.
      */
-    uintptr_t kernel_end_address =
-        memory_align_up((uintptr_t)&kernel_end);
+    for (uint32_t i = 0; i < region_count; ++i)
+    {
+        if (regions[i].type == MEMORY_REGION_USABLE &&
+            regions[i].length != 0)
+        {
+            memory_mark_region_free(regions[i].base, regions[i].length);
+        }
+    }
 
-    memory_reserve_region(
-        0,
-        kernel_end_address
-    );
+    for (uint32_t i = 0; i < region_count; ++i)
+    {
+        if (regions[i].type != MEMORY_REGION_USABLE &&
+            regions[i].length != 0)
+        {
+            memory_reserve_region(regions[i].base, regions[i].length);
+        }
+    }
 
-    /*
-    * Reserve the protected-mode kernel stack.
-    *
-    * The stack starts at 0x90000 and grows downward,
-    * so reserve the page immediately below it as well.
-    */
-    memory_reserve_region(
-        0x8F000,
-        0x2000
-    );
+    /* Never allocate the first 1 MiB (BIOS, bootloader, kernel, stack). */
+    memory_reserve_region(0, MEMORY_LOW_END);
 
-    /*
-    * Reserve the initial kernel heap region.
-    */
-    memory_reserve_region(
-        MEMORY_HEAP_START,
-        MEMORY_HEAP_SIZE
-    );
+    /* The kernel and its .bss (below 1 MiB today, but be explicit). */
+    memory_reserve_region(0, memory_align_up((uintptr_t)&kernel_end));
+
+    memory_reserve_region(MEMORY_STACK_BASE, MEMORY_STACK_SIZE);
+
+    memory_reserve_region(MEMORY_HEAP_START, MEMORY_HEAP_SIZE);
+
+    memory_reserve_region(memory_bitmap_address, memory_bitmap_size);
+
+    return 1;
+}
+
+uint64_t memory_get_usable_end(void)
+{
+    return memory_usable_end;
+}
+
+uint32_t memory_get_total_pages(void)
+{
+    return memory_bitmap_page_count();
+}
+
+uint32_t memory_get_free_pages(void)
+{
+    uint32_t free_pages = 0;
+    uint32_t page_count = memory_bitmap_page_count();
+
+    for (uint32_t page = 0; page < page_count; ++page)
+    {
+        if (!memory_bitmap_is_used(page))
+        {
+            ++free_pages;
+        }
+    }
+
+    return free_pages;
 }

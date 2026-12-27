@@ -33,6 +33,12 @@ void memory_mark_region_free(
     uint64_t end_page =
         end / MEMORY_PAGE_SIZE;
 
+    /* Pages above the top of RAM aren't tracked. */
+    if (end_page > memory_bitmap_page_count())
+    {
+        end_page = memory_bitmap_page_count();
+    }
+
     for (uint64_t page = start_page;
          page < end_page;
          ++page)
@@ -67,6 +73,12 @@ void memory_reserve_region(
     if ((end % MEMORY_PAGE_SIZE) != 0)
     {
         ++end_page;
+    }
+
+    /* Pages above the top of RAM aren't tracked. */
+    if (end_page > memory_bitmap_page_count())
+    {
+        end_page = memory_bitmap_page_count();
     }
 
     for (uint64_t page = start_page;

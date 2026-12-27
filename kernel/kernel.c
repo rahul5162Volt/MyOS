@@ -10,6 +10,7 @@
 #include "interrupts/pit.h"
 #include "memory.h"
 #include "memory_boot.h"
+#include "paging.h"
 #include "diagnostics/kernel_test.h"
 
 #include "framebuffer.h"
@@ -55,11 +56,45 @@ static kernel_status_t kernel_initialize(void)
     kprintf("GDT and TSS loaded\n");
 
     kernel_log_memory_map();
-    memory_initialize_from_bootloader();
-    kprintf("Physical memory manager ready\n");
+
+    if (!memory_initialize_from_bootloader())
+    {
+        kernel_panic("no usable memory for the page bitmaps");
+    }
+
+    kprintf("Physical memory: RAM ends at %llx, %u of %u pages free (%u KiB)\n",
+        memory_get_usable_end(),
+        (unsigned)memory_get_free_pages(),
+        (unsigned)memory_get_total_pages(),
+        (unsigned)(memory_get_free_pages() * 4));
 
     const video_info_t* video_info =
         (const video_info_t*)VIDEO_INFO_ADDRESS;
+
+    uint32_t framebuffer_size =
+        (uint32_t)video_info->pitch * video_info->height;
+
+    /*
+     * Interrupts are still off here, so a fault during setup can only
+     * come from the code below. The framebuffer is mapped before the
+     * first draw; until then panics only reach the serial port.
+     */
+    if (!paging_initialize(memory_get_usable_end()))
+    {
+        kernel_panic("paging: out of memory for page tables");
+    }
+
+    if (!paging_identity_map_range(
+            video_info->framebuffer,
+            framebuffer_size,
+            PAGE_WRITABLE))
+    {
+        kernel_panic("paging: could not map the framebuffer");
+    }
+
+    kprintf("Paging enabled: RAM identity-mapped, page 0 unmapped, "
+            "%u pages free after page tables\n",
+        (unsigned)memory_get_free_pages());
 
     framebuffer_init(
         video_info->framebuffer,
