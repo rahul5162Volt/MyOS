@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. The shell (#23, `user/sh.c`) is done. The editor and the home menu are programs (#24). The boot flow (#25) puts the programs on `os.bin`, which completes v0.5. Next: release v0.5, then v0.6; see `ROADMAP.md`.
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. The shell (#23, `user/sh.c`) is done. The editor and the home menu are programs (#24). The boot flow (#25) puts the programs on `os.bin`, which completes v0.5. Released as v0.5. Next: v0.6; see `ROADMAP.md`.
 
 ## Bugs and gaps
 
