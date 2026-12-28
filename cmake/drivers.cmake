@@ -16,5 +16,8 @@ set(DRIVER_SOURCES
     ${MYOS_ROOT}/drivers/pci/pci.c
     ${MYOS_ROOT}/drivers/rtc/rtc.c
     ${MYOS_ROOT}/drivers/serial/serial.c
+    ${MYOS_ROOT}/drivers/usb/usb.c
+    ${MYOS_ROOT}/drivers/usb/usb_hid.c
+    ${MYOS_ROOT}/drivers/usb/xhci.c
     ${MYOS_ROOT}/drivers/video/framebuffer.c
 )

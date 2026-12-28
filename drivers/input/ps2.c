@@ -134,14 +134,14 @@ static int ps2_start_mouse(void)
 
 void ps2_initialize(void)
 {
-    keyboard_register();
-
     /* An absent controller reads as all ones. */
     if (inb(PS2_STATUS_PORT) == 0xFF)
     {
         kprintf("No PS/2 controller\n");
         return;
     }
+
+    keyboard_register();
 
     ps2_command(PS2_DISABLE_KEYBOARD);
     ps2_command(PS2_DISABLE_MOUSE);

@@ -47,8 +47,8 @@
 #define KERNEL_TEST_PCI_COLUMN_WIDTH 480
 
 /* Input devices: the live mouse line and the box its pointer moves in. */
-#define KERNEL_TEST_MOUSE_Y          232
-#define KERNEL_TEST_MOUSE_BOX_Y      264
+#define KERNEL_TEST_MOUSE_Y          424
+#define KERNEL_TEST_MOUSE_BOX_Y      456
 #define KERNEL_TEST_MOUSE_BOX        0x00253248
 #define KERNEL_TEST_MOUSE_POINT      8
 #define KERNEL_TEST_MOUSE_PRESS      0x0000FF00

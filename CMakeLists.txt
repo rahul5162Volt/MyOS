@@ -51,6 +51,7 @@ include_directories(
     ${MYOS_ROOT}/drivers/pci
     ${MYOS_ROOT}/drivers/rtc
     ${MYOS_ROOT}/drivers/serial
+    ${MYOS_ROOT}/drivers/usb
     ${MYOS_ROOT}/drivers/video
 
     ${MYOS_ROOT}/fs

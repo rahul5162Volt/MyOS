@@ -79,6 +79,17 @@ jobs:
           tools/check-fat-disk.sh build/sata/scratch-128M.img
           BOOT=sata FIRMWARE=uefi LOG_DIR=build/sata-uefi tools/qemu-test.sh build/os.bin 128M
 
+      # A USB keyboard and mouse: beside PS/2, on a PC without PS/2,
+      # and the same with UEFI.
+      - name: Boot tests with USB keyboard and mouse
+        run: |
+          mkdir -p build/usbin build/usbin-only build/usbin-uefi
+          USB_INPUT=1 LOG_DIR=build/usbin tools/qemu-test.sh build/os.bin 128M
+          USB_INPUT=1 NO_PS2=1 BOOT=sata QEMU_ARGS="-machine q35,i8042=off" \
+            LOG_DIR=build/usbin-only tools/qemu-test.sh build/os.bin 128M
+          USB_INPUT=1 NO_PS2=1 BOOT=sata FIRMWARE=uefi QEMU_ARGS="-machine q35,i8042=off" \
+            LOG_DIR=build/usbin-uefi tools/qemu-test.sh build/os.bin 128M
+
       # A PC with no APIC tables must still work on the old PIC and PIT.
       - name: Boot test, no ACPI (PIC and PIT)
         run: |
