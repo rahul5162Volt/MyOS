@@ -102,6 +102,7 @@ typedef struct
     int acpi_madt;
     int interrupt_routing;
     int timer_rate;
+    int diagnostics_pages;
 } kernel_test_results_t;
 
 #endif

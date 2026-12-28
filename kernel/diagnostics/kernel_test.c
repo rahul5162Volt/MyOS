@@ -89,6 +89,8 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Page map and unmap", kernel_test_results.paging_map_unmap);
 
+        kernel_test_ui_test("Diagnostics page numbers", kernel_test_results.diagnostics_pages);
+
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 2)
@@ -274,11 +276,11 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
-    else if (page == 6 || page == 7)
+    else if (page == KERNEL_TEST_E820_PAGE || page == KERNEL_TEST_E820_PAGE + 1)
     {
-        uint16_t start_index = page == 6 ? 0 : 16;
+        uint16_t start_index = page == KERNEL_TEST_E820_PAGE ? 0 : KERNEL_TEST_E820_ROWS;
 
-        uint16_t end_index = start_index + 16;
+        uint16_t end_index = start_index + KERNEL_TEST_E820_ROWS;
 
         uint16_t region_count = kernel_test_get_memory_map_count();
 
@@ -484,6 +486,7 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("acpi_madt", r->acpi_madt, &passed, &failed);
     kernel_test_log("interrupt_routing", r->interrupt_routing, &passed, &failed);
     kernel_test_log("timer_rate", r->timer_rate, &passed, &failed);
+    kernel_test_log("diagnostics_pages", r->diagnostics_pages, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
@@ -602,6 +605,7 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(acpi_madt, test_acpi_madt);
     KERNEL_TEST_RUN(interrupt_routing, test_interrupt_routing);
     KERNEL_TEST_RUN(timer_rate, test_timer_rate);
+    KERNEL_TEST_RUN(diagnostics_pages, test_diagnostics_pages);
 
 #undef KERNEL_TEST_RUN
 
@@ -641,6 +645,25 @@ static unsigned char kernel_test_wait_key_with_mouse(void)
     }
 }
 
+/* The next page up or down, or the same one at either end. */
+static uint16_t kernel_test_step_page(uint16_t page, int step)
+{
+    uint16_t regions = kernel_test_get_memory_map_count();
+    uint16_t next = page;
+
+    do
+    {
+        next += step;
+
+        if (next < 1 || next > KERNEL_TEST_PAGE_COUNT)
+        {
+            return page;
+        }
+    } while (kernel_test_ui_page_hidden(next, regions));
+
+    return next;
+}
+
 void kernel_test_show(void)
 {
     uint16_t current_page = 1;
@@ -657,13 +680,21 @@ void kernel_test_show(void)
             return;
         }
 
-        if (keyboard_is_arrow_down(key) && current_page < KERNEL_TEST_PAGE_COUNT)
+        uint16_t next_page = current_page;
+
+        if (keyboard_is_arrow_down(key))
         {
-            kernel_test_render_page(++current_page);
+            next_page = kernel_test_step_page(current_page, 1);
         }
-        else if (keyboard_is_arrow_up(key) && current_page > 1)
+        else if (keyboard_is_arrow_up(key))
         {
-            kernel_test_render_page(--current_page);
+            next_page = kernel_test_step_page(current_page, -1);
+        }
+
+        if (next_page != current_page)
+        {
+            current_page = next_page;
+            kernel_test_render_page(current_page);
         }
     }
 }
