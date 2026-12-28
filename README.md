@@ -669,7 +669,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (82 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (86 tests, all passing).
 
 The kernel now has:
 
@@ -686,13 +686,13 @@ The kernel now has:
 - A console that programs share without mixing lines, on screen and serial
 - A system clock (uptime) and `timer_sleep_ms`
 - A real-time clock, and ATA disks read and written in PIO mode through a block device layer
-- A read-only FAT12, FAT16 and FAT32 filesystem with long file names, on a whole disk or a partition
+- A FAT12, FAT16 and FAT32 filesystem (read, create, write, delete) with long file names, on a whole disk or a partition
 - A virtual filesystem with file system calls, and an ELF loader that runs programs from disk
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: v0.4, disk, files and loading programs (see [ROADMAP.md](ROADMAP.md)).**
+**Current development target: v0.5, shell and first apps (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 
@@ -717,7 +717,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 69 passed, 0 failed
+TESTS DONE: 86 passed, 0 failed
 ```
 
 ## Automated tests
