@@ -78,3 +78,6 @@
 | Only the boot disk's volume is ever mounted; a disk must match the copy in RAM | On a real PC the first FAT disk may be the user's own, or an old MyOS install. |
 | A display server gets the framebuffer mapped into its own memory, and holds it until it ends | It can draw any pixels at full speed; one holder means nothing draws over it, and there is no release call to get wrong. |
 | Mapped screen pages are marked shared: not freed with the process, and refused as system call memory | They are not RAM the process owns, and the kernel can't reach them through its direct map. |
+| A program in a window is an ordinary process whose output and keys go through the kernel: printing and draw calls are queued for the display server, which draws them | The shell, the editor and programs started from them work in windows without knowing how windows are drawn; no shared memory or second drawing library. |
+| Closing a window ends its programs at their next system call | A thread waiting in `run` for a child must still collect it; one that never calls the kernel keeps running unseen. |
+| Keys go to the front window; Ctrl+Q leaves the desktop, and Esc only when no program is in front | The editor already uses Esc. |

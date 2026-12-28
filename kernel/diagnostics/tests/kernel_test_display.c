@@ -83,6 +83,14 @@ int test_display_windows(void)
     return test_run_display(arguments, sizeof(arguments), 0);
 }
 
+int test_display_apps(void)
+{
+    static const char arguments[] = "display\0"
+                                    "--apps";
+
+    return test_run_display(arguments, sizeof(arguments), 0);
+}
+
 int test_display_mouse_refused(void)
 {
     static const char arguments[] = "display\0"

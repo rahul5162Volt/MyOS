@@ -536,7 +536,8 @@ Initial commands:
 - [ ] Window resizing
 - [ ] Minimize
 - [ ] Maximize
-- [ ] Close
+- [x] Close
+- [x] Apps in windows (shell and editor)
 
 ---
 

@@ -2,8 +2,11 @@
 
 #include <stdint.h>
 
+#include "apps.h"
+#include "lib/string.h"
 #include "paint.h"
-#include "syscall/syscall_numbers.h"
+#include "stdlib.h"
+#include "syscall.h"
 #include "window.h"
 
 #define SIDE 200
@@ -21,8 +24,8 @@ static int selftest_at(const desktop_t* desktop, int index, int x, int y)
 static void selftest_desktop(desktop_t* desktop)
 {
     desktop_init(desktop, (rect_t){0, 20, SIDE, SIDE - 20});
-    desktop_add(desktop, (window_t){{10, 40, 100, 80}, "a", {0}});
-    desktop_add(desktop, (window_t){{60, 80, 100, 80}, "b", {0}});
+    desktop_add(desktop, (window_t){{10, 40, 100, 80}, "a", {0}, 0});
+    desktop_add(desktop, (window_t){{60, 80, 100, 80}, "b", {0}, 0});
 }
 
 static int selftest_focus(void)
@@ -97,7 +100,7 @@ static int selftest_paint(void)
     selftest_desktop(&desktop);
     /* Partly off the left: nothing may land outside the picture. */
     desktop.windows[1].frame.x = -40;
-    paint_desktop(&canvas, &desktop, SIDE - 3, SIDE - 3);
+    paint_desktop(&canvas, &desktop, 0, SIDE - 3, SIDE - 3);
 
     uint32_t corner = selftest_pixels[40 * SIDE + 10];
     uint32_t tip = selftest_pixels[(SIDE - 3) * SIDE + SIDE - 3];
@@ -110,9 +113,30 @@ static int selftest_paint(void)
     /* Only the clip changes. */
     selftest_pixels[0] = 0x123456;
     canvas.clip = (rect_t){1, 1, 4, 4};
-    paint_desktop(&canvas, &desktop, 0, 0);
+    paint_desktop(&canvas, &desktop, 0, 0, 0);
 
     return selftest_pixels[0] == 0x123456;
+}
+
+/* The close box of a program's window, and taking the window away. */
+static int selftest_close(void)
+{
+    desktop_t desktop;
+
+    selftest_desktop(&desktop);
+    desktop.windows[0].app = 1;
+
+    /* The title bar of "a", at its right end. */
+    desktop_mouse(&desktop, 100, 50, SYSCALL_MOUSE_LEFT);
+
+    if (desktop.close_app != 1 || desktop.dragging || desktop_focused_app(&desktop) != 1)
+    {
+        return 0;
+    }
+
+    return !rect_empty(desktop_remove(&desktop, 1)) && desktop.count == 1 &&
+           desktop_focused_app(&desktop) == 0 && desktop.windows[0].title[0] == 'b' &&
+           rect_empty(desktop_remove(&desktop, 1));
 }
 
 int selftest_windows(void)
@@ -127,5 +151,132 @@ int selftest_windows(void)
         return 2;
     }
 
-    return selftest_paint() ? 0 : 3;
+    if (!selftest_paint())
+    {
+        return 3;
+    }
+
+    return selftest_close() ? 0 : 4;
+}
+
+/* Reads a program's output until it ends. Returns 0 if it takes too long. */
+static int selftest_finish(app_t* app, uint32_t* drawn)
+{
+    window_event_t event;
+
+    for (uint32_t waited = 0; waited < 500; ++waited)
+    {
+        int result;
+
+        while ((result = sys_window_read(app->id, &event)) == 1)
+        {
+            apps_apply(app, &event);
+            *drawn += event.kind == WINDOW_EVENT_RECT || event.kind == WINDOW_EVENT_TEXT;
+        }
+
+        if (result == SYSCALL_WINDOW_ENDED)
+        {
+            return 1;
+        }
+
+        sys_sleep(10);
+    }
+
+    return 0;
+}
+
+static int selftest_start(app_t* app, const char* path, char* const* argv)
+{
+    apps_clear(app);
+    app->id = sys_window_start(path, argv, SCREEN_POINT(APPS_WIDTH, APPS_HEIGHT));
+
+    return app->id > 0;
+}
+
+/* Types into the window, a key at a time: "\n" is Enter. */
+static void selftest_type(int id, const char* text)
+{
+    for (; *text != '\0'; ++text)
+    {
+        uint32_t code = *text == '\n' ? 0x1C : 0x02;
+
+        sys_window_key(id, code | ((uint32_t)(uint8_t)*text << 16));
+    }
+}
+
+static uint32_t selftest_processes(void)
+{
+    process_info_t info;
+    uint32_t count = 0;
+
+    while (sys_process_info(count, &info) == 1)
+    {
+        ++count;
+    }
+
+    return count;
+}
+
+int selftest_apps(void)
+{
+    static app_t app;
+    char* echo[] = {"sh", "-c", "echo", "in a window", 0};
+    char* shell[] = {"sh", 0};
+    char* editor[] = {"edit", "/no-such.txt", 0};
+    uint32_t drawn = 0;
+    uint32_t processes = selftest_processes();
+
+    app.pixels = malloc(APPS_WIDTH * APPS_HEIGHT * sizeof(*app.pixels));
+
+    if (app.pixels == 0)
+    {
+        return 9;
+    }
+
+    if (!selftest_start(&app, "/bin/sh.elf", echo) || !selftest_finish(&app, &drawn) ||
+        strcmp(app.cells[0], "in a window") != 0)
+    {
+        return 1;
+    }
+
+    /* The keys are the window's own, and a program it starts is in it too. */
+    if (!selftest_start(&app, "/bin/sh.elf", shell))
+    {
+        return 2;
+    }
+
+    selftest_type(app.id, "sh -c echo two\nexit\n");
+
+    if (!selftest_finish(&app, &drawn) || strcmp(app.cells[2], "two") != 0)
+    {
+        return 3;
+    }
+
+    /* The editor draws; Esc ends it. */
+    if (!selftest_start(&app, "/bin/edit.elf", editor))
+    {
+        return 4;
+    }
+
+    sys_window_key(app.id, 0x01);
+
+    if (!selftest_finish(&app, &drawn) || drawn == 0 || !app.drawing)
+    {
+        return 5;
+    }
+
+    /* Closing ends a program that waits for keys. */
+    if (!selftest_start(&app, "/bin/sh.elf", shell))
+    {
+        return 6;
+    }
+
+    sys_sleep(50);
+
+    if (!sys_window_close(app.id) || !selftest_finish(&app, &drawn))
+    {
+        return 7;
+    }
+
+    return selftest_processes() == processes ? 0 : 8;
 }

@@ -103,6 +103,7 @@ typedef struct
     int display_memory_refused;
     int display_windows;
     int display_mouse_refused;
+    int display_apps;
     int pci_scan;
     int pci_host_bridge;
     int acpi_madt;

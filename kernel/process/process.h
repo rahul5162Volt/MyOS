@@ -40,6 +40,8 @@ typedef struct process
     vfs_files_t files;  /* what its file calls have open */
     uint32_t heap_size; /* bytes mapped from SYSCALL_HEAP_BASE; whole pages */
 
+    uint32_t window; /* the app window it runs in, 0 for none (app_window.h) */
+
     struct process* next; /* list of all processes */
 } process_t;
 

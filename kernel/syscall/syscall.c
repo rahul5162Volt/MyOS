@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 
+#include "console/app_window.h"
 #include "console/console.h"
 #include "console/screen.h"
 #include "cpu/reboot.h"
@@ -16,6 +17,7 @@
 #include "process/program.h"
 #include "rtc.h"
 #include "sched/thread.h"
+#include "string.h"
 #include "time/timer.h"
 #include "vfs.h"
 #include "video_info.h"
@@ -57,7 +59,14 @@ static int32_t syscall_write(uint32_t address, uint32_t length)
         syscall_bad_pointer(address);
     }
 
-    console_write(process_current()->pid, text, length);
+    if (process_current()->window != 0)
+    {
+        app_window_print(process_current()->window, text, length);
+    }
+    else
+    {
+        console_write(process_current()->pid, text, length);
+    }
 
     return (int32_t)length;
 }
@@ -72,6 +81,11 @@ static uint32_t syscall_pack_key(key_event_t event)
 static uint32_t syscall_read_key(void)
 {
     key_event_t event;
+
+    if (process_current()->window != 0)
+    {
+        return app_window_wait_key(process_current()->window, UINT64_MAX);
+    }
 
     keyboard_read_event(&event);
 
@@ -88,6 +102,11 @@ static uint64_t syscall_deadline(uint32_t milliseconds)
 static uint32_t syscall_wait_key(uint32_t milliseconds)
 {
     key_event_t event;
+
+    if (process_current()->window != 0)
+    {
+        return app_window_wait_key(process_current()->window, syscall_deadline(milliseconds));
+    }
 
     if (!keyboard_read_event_until(&event, syscall_deadline(milliseconds)))
     {
@@ -126,6 +145,15 @@ static int syscall_wait_mouse(uint32_t address, uint32_t milliseconds)
 
 static void syscall_draw_rect(uint32_t position, uint32_t size, uint32_t color)
 {
+    if (process_current()->window != 0)
+    {
+        window_event_t event = {
+            .kind = WINDOW_EVENT_RECT, .position = position, .size = size, .color = color};
+
+        app_window_send(process_current()->window, &event);
+        return;
+    }
+
     if (screen_claim(process_current()->pid))
     {
         framebuffer_fill_rect((uint16_t)position, (uint16_t)(position >> 16), (uint16_t)size,
@@ -154,6 +182,15 @@ static void syscall_draw_text(uint32_t position, uint32_t address, uint32_t styl
     }
 
     text[length] = '\0';
+
+    if (process_current()->window != 0)
+    {
+        window_event_t event = {.kind = WINDOW_EVENT_TEXT, .position = position, .color = style};
+
+        memcpy(event.text, text, length + 1);
+        app_window_send(process_current()->window, &event);
+        return;
+    }
 
     if (screen_claim(process_current()->pid))
     {
@@ -205,6 +242,14 @@ static void syscall_system_info(uint32_t address)
     const video_info_t* video = (const video_info_t*)VIDEO_INFO_ADDRESS;
     system_info_t info = {video->width, video->height, scheduler_thread_count()};
 
+    uint32_t window = process_current()->window;
+
+    if (window != 0)
+    {
+        info.screen_width = app_window_size(window) & 0xFFFF;
+        info.screen_height = app_window_size(window) >> 16;
+    }
+
     syscall_copy_out(address, &info, sizeof(info));
 }
 
@@ -224,7 +269,8 @@ static int syscall_screen_map(uint32_t address)
         return SYSCALL_ERROR_NO_SCREEN;
     }
 
-    if (!screen_hold(process->pid))
+    /* The screen belongs to whoever runs the window. */
+    if (process->window != 0 || !screen_hold(process->pid))
     {
         return SYSCALL_ERROR_BUSY;
     }
@@ -396,13 +442,15 @@ static int syscall_arguments(uint32_t address, char* block, uint32_t* size)
     }
 }
 
-static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t code_address)
+/*
+ * Starts the program a call names, with its arguments. Returns 0 or the
+ * error the call gives back.
+ */
+static int syscall_start(uint32_t path_address, uint32_t argv_address, process_t** child)
 {
     char path[VFS_PATH_MAX];
     char block[PROGRAM_ARGUMENT_BYTES_MAX];
     uint32_t size = 0;
-    process_t* child = 0;
-    int code = 0;
     int error = syscall_path(path_address, path);
 
     if (error != 0)
@@ -417,23 +465,88 @@ static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t co
         return count;
     }
 
+    return program_start_args(path, block, (uint32_t)count, size, child);
+}
+
+static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t code_address)
+{
+    process_t* child = 0;
+    int code = 0;
+
     /* Checked before the program runs, not after its work is done. */
     if (!process_memory_writable(process_current(), code_address, sizeof(code)))
     {
         syscall_bad_pointer(code_address);
     }
 
-    error = program_start_args(path, block, (uint32_t)count, size, &child);
+    int error = syscall_start(path_address, argv_address, &child);
 
     if (error != 0)
     {
         return error;
     }
 
+    /* It has not run yet: interrupts are off. */
+    child->window = process_current()->window;
+
     process_wait(child, &code);
     syscall_copy_out(code_address, &code, sizeof(code));
 
     return 0;
+}
+
+static int syscall_window_start(uint32_t path_address, uint32_t argv_address, uint32_t size)
+{
+    process_t* child = 0;
+    int id = app_window_create(process_current()->pid, size);
+
+    if (id < 0)
+    {
+        return id;
+    }
+
+    int error = syscall_start(path_address, argv_address, &child);
+
+    if (error != 0)
+    {
+        app_window_discard(id);
+        return error;
+    }
+
+    app_window_attach(id, child);
+
+    return id;
+}
+
+static int syscall_window_read(int id, uint32_t address)
+{
+    window_event_t event;
+
+    /* Checked first, so a bad pointer doesn't take an event. */
+    if (!process_memory_writable(process_current(), address, sizeof(event)))
+    {
+        syscall_bad_pointer(address);
+    }
+
+    int result = app_window_read(process_current()->pid, id, &event);
+
+    if (result == 1)
+    {
+        syscall_copy_out(address, &event, sizeof(event));
+    }
+
+    return result;
+}
+
+/* A program whose window has been closed ends at its next call. */
+static void syscall_end_if_closed(void)
+{
+    uint32_t window = process_current()->window;
+
+    if (window != 0 && !app_window_open(window))
+    {
+        process_exit(0);
+    }
 }
 
 static int syscall_process_info(uint32_t index, uint32_t address)
@@ -468,6 +581,8 @@ void syscall_dispatch(exception_frame_t* frame)
     }
 
     uint32_t result = 0;
+
+    syscall_end_if_closed();
 
     switch (frame->eax)
     {
@@ -552,7 +667,17 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_CLEAR:
-            console_clear();
+            if (process_current()->window != 0)
+            {
+                window_event_t event = {.kind = WINDOW_EVENT_CLEAR};
+
+                app_window_send(process_current()->window, &event);
+            }
+            else
+            {
+                console_clear();
+            }
+
             break;
 
         case SYSCALL_REBOOT:
@@ -582,10 +707,28 @@ void syscall_dispatch(exception_frame_t* frame)
             result = (uint32_t)syscall_wait_mouse(frame->ebx, frame->ecx);
             break;
 
+        case SYSCALL_WINDOW_START:
+            result = (uint32_t)syscall_window_start(frame->ebx, frame->ecx, frame->edx);
+            break;
+
+        case SYSCALL_WINDOW_READ:
+            result = (uint32_t)syscall_window_read((int)frame->ebx, frame->ecx);
+            break;
+
+        case SYSCALL_WINDOW_KEY:
+            result = (uint32_t)app_window_key(process_current()->pid, (int)frame->ebx, frame->ecx);
+            break;
+
+        case SYSCALL_WINDOW_CLOSE:
+            result = (uint32_t)app_window_close(process_current()->pid, (int)frame->ebx);
+            break;
+
         default:
             result = (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL;
             break;
     }
+
+    syscall_end_if_closed();
 
     frame->eax = result;
 }

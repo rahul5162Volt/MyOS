@@ -31,6 +31,7 @@ ${MYOS_ROOT}/kernel/sync/sync.c
 ${MYOS_ROOT}/kernel/time/timer.c
 
 ${MYOS_ROOT}/kernel/syscall/syscall.c
+${MYOS_ROOT}/kernel/console/app_window.c
 ${MYOS_ROOT}/kernel/console/console.c
 ${MYOS_ROOT}/kernel/console/screen.c
 
