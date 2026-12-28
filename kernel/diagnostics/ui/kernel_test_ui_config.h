@@ -37,9 +37,14 @@
 #define KERNEL_TEST_E820_REGION_Y      156
 #define KERNEL_TEST_E820_REGION_HEIGHT 32
 
+/* PCI devices: two columns below that page's tests. */
+#define KERNEL_TEST_PCI_Y            176
+#define KERNEL_TEST_PCI_ROWS         22
+#define KERNEL_TEST_PCI_COLUMN_WIDTH 480
+
 #define KERNEL_TEST_STATUS_Y 704
 
-#define KERNEL_TEST_PAGE_COUNT 7
+#define KERNEL_TEST_PAGE_COUNT 8
 #define KERNEL_TEST_PAGE_X     820
 #define KERNEL_TEST_PAGE_Y     32
 #define KERNEL_TEST_PAGE_SCALE 1

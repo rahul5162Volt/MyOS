@@ -95,6 +95,8 @@ typedef struct
     int shell_programs;
     int menu_program;
     int boot_programs;
+    int pci_scan;
+    int pci_host_bridge;
 } kernel_test_results_t;
 
 #endif

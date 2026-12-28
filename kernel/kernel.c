@@ -2,6 +2,7 @@
 #include "kernel_panic.h"
 #include "kernel_status.h"
 #include "ata.h"
+#include "pci.h"
 #include "vfs.h"
 #include "kprintf.h"
 #include "serial.h"
@@ -123,6 +124,8 @@ static kernel_status_t kernel_initialize(void)
 
     kprintf("Interrupts enabled (timer %u Hz, keyboard IRQ1), scheduler running\n",
             (unsigned)TIMER_HZ);
+
+    pci_initialize();
 
     ata_initialize();
 
