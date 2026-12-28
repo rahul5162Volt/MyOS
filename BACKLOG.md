@@ -10,11 +10,14 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 
 - FPU/SSE registers are not saved on a thread switch, so programs cannot use floating point yet.
 - No guard page under kernel stacks; an overflow corrupts the heap silently.
-- Program output is on diagnostics page 4 only; it is not drawn live while programs run.
+- Program output is drawn live on the Shell screen only; no scrollback beyond the last 36 lines.
 - Nothing limits how much memory or how many threads a process takes.
 - A thread killed while holding a mutex releases it; the data behind it may be half updated.
 - System calls run with interrupts off. A blocking call sleeps; a slow one would need to enable them.
-- One key queue for everything: any program can read keys. The shell (v0.5) needs a notion of which process has the keyboard.
+- One key queue for everything: any program can read keys. Fine while programs run one at a time.
+- The shell has no working directory, command history, Ctrl+C or background jobs; a stuck program needs a restart.
+- The shell is on the scratch disk (`/bin/sh.elf`): `os.bin` alone, as in a release, has no shell. Step #25 has to solve this.
+- `run` loads the program with interrupts off.
 - Disk transfers busy-wait and hold one lock; with interrupts off (in a system call) a large one would delay the clock. File calls are limited to 2 KiB per read, but a long directory search or cluster chain still runs with interrupts off.
 - One volume, at `/`, picked at boot: the first disk with a FAT volume. No mount call, no working directory, no seek.
 - A file call reports a disk error during path lookup as "not found".
@@ -26,7 +29,6 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - A long file write runs with interrupts off (2 KiB per call). A kernel thread killed in the middle of a write can leave a lost cluster.
 - One lock for the whole filesystem, so file calls take turns.
 - The heap only grows; freed memory returns to the system when the process ends. Programs have no `scanf` or line input yet.
-- Programs get no arguments, and there is no system call to start one (needed by the shell, v0.5).
 
 ## Ideas
 
