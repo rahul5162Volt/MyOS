@@ -35,4 +35,10 @@ void kernel_test_ui_page(void);
 
 void kernel_test_ui_render_page(uint16_t page);
 
+/* The second E820 page is skipped when the first holds every region. */
+int kernel_test_ui_page_hidden(uint16_t page, uint16_t region_count);
+
+/* The number shown for a page, not counting a skipped one before it. */
+uint16_t kernel_test_ui_page_number(uint16_t page, uint16_t region_count);
+
 #endif
