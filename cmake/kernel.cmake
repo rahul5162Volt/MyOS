@@ -21,6 +21,7 @@ ${MYOS_ROOT}/kernel/sched/thread.c
 ${MYOS_ROOT}/kernel/sched/switch.asm
 
 ${MYOS_ROOT}/kernel/process/process.c
+${MYOS_ROOT}/kernel/process/program.c
 
 ${MYOS_ROOT}/kernel/sync/sync.c
 
@@ -44,6 +45,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_input.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_interrupts.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_paging.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_process.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_program.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_scheduler.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_sync.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_user.c

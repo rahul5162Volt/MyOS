@@ -5,6 +5,8 @@
 # tools/scratch_disk.asm. Shows the driver reads what others write.
 #
 #   tools/make-fat-test-disk.sh <12|16|32> <output.img>
+#
+# Programs are taken from the build, in the output image's folder.
 # ------------------------------------------------------------------
 set -euo pipefail
 
@@ -55,3 +57,5 @@ for ((i = 0; i < 40; i++)); do
     mcopy -i "$volume" "$work/empty.txt" "::many/entry $(printf '%02d' "$i").txt"
 done
 mcopy -i "$volume" "$work/BIG.BIN" ::
+mmd -i "$volume" ::bin
+mcopy -i "$volume" "$(dirname "$IMAGE")/hello.elf" ::bin/

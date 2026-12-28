@@ -80,6 +80,9 @@ typedef struct
     int vfs_open_read;
     int vfs_directories;
     int vfs_errors;
+    int program_run;
+    int program_memory;
+    int program_refused;
     int syscall_files;
     int syscall_file_pointers;
 } kernel_test_results_t;

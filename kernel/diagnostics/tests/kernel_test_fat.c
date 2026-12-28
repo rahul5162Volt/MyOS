@@ -11,7 +11,7 @@
 
 #define TEST_BIG_BYTES  20000
 #define TEST_MANY_FILES 40
-#define TEST_ROOT_ITEMS 6
+#define TEST_ROOT_ITEMS 7
 
 /* Returns 0 if there is no scratch disk (the caller then skips). */
 static int test_scratch_volume(fat_volume_t* volume, int* mounted)

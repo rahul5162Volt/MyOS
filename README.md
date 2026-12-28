@@ -441,11 +441,11 @@ UI and application functionality remains available as the OS test environment, b
 ## Milestone 20 — Application Framework
 
 - [ ] Application abstraction
-- [ ] Application entry point
+- [x] Application entry point
 - [ ] Application lifecycle
-- [ ] Application loading
-- [ ] Application termination
-- [ ] Application isolation
+- [x] Application loading
+- [x] Application termination
+- [x] Application isolation
 
 ## Milestone 21 — Editor
 
@@ -474,15 +474,15 @@ UI and application functionality remains available as the OS test environment, b
 
 ## Milestone 23 — Filesystem
 
-- [ ] Filesystem abstraction
+- [x] Filesystem abstraction
 - [x] File structure
 - [x] Directory structure
 - [ ] File creation
 - [ ] File deletion
 - [x] File reading
 - [ ] File writing
-- [ ] Open
-- [ ] Close
+- [x] Open
+- [x] Close
 
 ---
 
@@ -655,6 +655,7 @@ MyOS/
 ├── gui/           drawing, text, fonts
 ├── os/            boot splash, home screen
 ├── apps/          calculator, editor
+├── user/          programs loaded from disk
 ├── linker/
 ├── cmake/
 ├── tools/
@@ -667,7 +668,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (74 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (82 tests, all passing).
 
 The kernel now has:
 
@@ -685,6 +686,7 @@ The kernel now has:
 - A system clock (uptime) and `timer_sleep_ms`
 - A real-time clock, and ATA disks read and written in PIO mode through a block device layer
 - A read-only FAT12, FAT16 and FAT32 filesystem with long file names, on a whole disk or a partition
+- A virtual filesystem with file system calls, and an ELF loader that runs programs from disk
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.

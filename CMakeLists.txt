@@ -76,6 +76,7 @@ include(${MYOS_ROOT}/cmake/os.cmake)
 include(${MYOS_ROOT}/cmake/kernel.cmake)
 include(${MYOS_ROOT}/cmake/boot.cmake)
 include(${MYOS_ROOT}/cmake/apps.cmake)
+include(${MYOS_ROOT}/cmake/user.cmake)
 
 # --------------------------------------------------
 # OS image
@@ -108,11 +109,14 @@ add_custom_command(
     OUTPUT ${SCRATCH_IMAGE}
 
     COMMAND nasm
+            -I${MYOS_BUILD}/
             -f bin
             ${MYOS_ROOT}/tools/scratch_disk.asm
             -o ${SCRATCH_IMAGE}
 
-    DEPENDS ${MYOS_ROOT}/tools/scratch_disk.asm
+    DEPENDS
+        ${MYOS_ROOT}/tools/scratch_disk.asm
+        hello.elf
 
     COMMENT "Creating scratch disk..."
 )

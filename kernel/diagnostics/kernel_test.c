@@ -13,6 +13,7 @@
 #include "tests/kernel_test_console.h"
 #include "tests/kernel_test_input.h"
 #include "tests/kernel_test_process.h"
+#include "tests/kernel_test_program.h"
 #include "tests/kernel_test_user.h"
 #include "tests/kernel_test_apps.h"
 #include "tests/kernel_test_clock.h"
@@ -228,6 +229,12 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Bad file call pointers", kernel_test_results.syscall_file_pointers);
 
+        kernel_test_ui_test("Program loaded and run", kernel_test_results.program_run);
+
+        kernel_test_ui_test("Program memory rights", kernel_test_results.program_memory);
+
+        kernel_test_ui_test("Bad programs refused", kernel_test_results.program_refused);
+
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 5)
@@ -382,6 +389,9 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("vfs_open_read", r->vfs_open_read, &passed, &failed);
     kernel_test_log("vfs_directories", r->vfs_directories, &passed, &failed);
     kernel_test_log("vfs_errors", r->vfs_errors, &passed, &failed);
+    kernel_test_log("program_run", r->program_run, &passed, &failed);
+    kernel_test_log("program_memory", r->program_memory, &passed, &failed);
+    kernel_test_log("program_refused", r->program_refused, &passed, &failed);
     kernel_test_log("syscall_files", r->syscall_files, &passed, &failed);
     kernel_test_log("syscall_file_pointers", r->syscall_file_pointers, &passed, &failed);
 
@@ -479,6 +489,9 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(vfs_open_read, test_vfs_open_read);
     KERNEL_TEST_RUN(vfs_directories, test_vfs_directories);
     KERNEL_TEST_RUN(vfs_errors, test_vfs_errors);
+    KERNEL_TEST_RUN(program_run, test_program_run);
+    KERNEL_TEST_RUN(program_memory, test_program_memory);
+    KERNEL_TEST_RUN(program_refused, test_program_refused);
     KERNEL_TEST_RUN(syscall_files, test_syscall_files);
     KERNEL_TEST_RUN(syscall_file_pointers, test_syscall_file_pointers);
 
