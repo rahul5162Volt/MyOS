@@ -90,5 +90,13 @@ target_link_libraries(edit.elf PRIVATE myos_ui)
 
 myos_add_program(hello ${MYOS_ROOT}/user/hello.c)
 myos_add_program(sh ${MYOS_ROOT}/user/sh.c)
-myos_add_program(display ${MYOS_ROOT}/user/display.c)
+myos_add_program(display
+    ${MYOS_ROOT}/user/display/display.c
+    ${MYOS_ROOT}/user/display/paint.c
+    ${MYOS_ROOT}/user/display/selftest.c
+    ${MYOS_ROOT}/user/display/window.c
+    ${MYOS_ROOT}/gui/font/font_layout.c
+    ${MYOS_ROOT}/gui/font/font_render.c
+)
+target_include_directories(display.elf PRIVATE ${USER_UI_INCLUDE_DIRS})
 myos_add_program(libtest ${MYOS_ROOT}/user/libtest.c)

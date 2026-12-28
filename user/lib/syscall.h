@@ -153,6 +153,11 @@ static inline int32_t sys_screen_map(screen_map_t* screen)
     return syscall3(SYSCALL_SCREEN_MAP, (uint32_t)screen, 0, 0);
 }
 
+static inline int32_t sys_wait_mouse(mouse_info_t* mouse, uint32_t milliseconds)
+{
+    return syscall3(SYSCALL_WAIT_MOUSE, (uint32_t)mouse, milliseconds, 0);
+}
+
 static inline void sys_reboot(void)
 {
     syscall3(SYSCALL_REBOOT, 0, 0, 0);

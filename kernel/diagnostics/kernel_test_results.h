@@ -101,6 +101,8 @@ typedef struct
     int paging_shared_page;
     int display_program;
     int display_memory_refused;
+    int display_windows;
+    int display_mouse_refused;
     int pci_scan;
     int pci_host_bridge;
     int acpi_madt;

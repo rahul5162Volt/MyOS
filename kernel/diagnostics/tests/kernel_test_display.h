@@ -7,5 +7,7 @@ int test_screen_one_holder(void);
 int test_paging_shared_page(void);
 int test_display_program(void);
 int test_display_memory_refused(void);
+int test_display_windows(void);
+int test_display_mouse_refused(void);
 
 #endif
