@@ -58,7 +58,10 @@ for ((i = 0; i < 40; i++)); do
 done
 mcopy -i "$volume" "$work/BIG.BIN" ::
 mmd -i "$volume" ::bin
-mcopy -i "$volume" "$(dirname "$IMAGE")/hello.elf" "$(dirname "$IMAGE")/libtest.elf" \
-    "$(dirname "$IMAGE")/sh.elf" \
-    "$(dirname "$IMAGE")/menu.elf" "$(dirname "$IMAGE")/edit.elf" \
-    "$(dirname "$IMAGE")/display.elf" ::bin/
+for name in hello libtest sh menu edit display; do
+    program="$(dirname "$IMAGE")/$name.elf"
+    # The 64-bit build has no programs yet.
+    if [[ -f $program ]]; then
+        mcopy -i "$volume" "$program" ::bin/
+    fi
+done

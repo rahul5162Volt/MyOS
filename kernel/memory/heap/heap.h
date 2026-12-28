@@ -12,7 +12,7 @@
  * it needs more room it takes physical pages from the page allocator
  * and maps them at the end of the range.
  *
- * Blocks carry a 16-byte header and form one address-ordered list.
+ * Blocks carry a header (16 bytes, 32 in the 64-bit kernel) and form one address-ordered list.
  * Allocation is first-fit with splitting; kfree merges a block with
  * free neighbours, so memory doesn't fragment into unusable pieces.
  * Every pointer returned is 16-byte aligned.
@@ -22,17 +22,17 @@
 
 typedef struct
 {
-    uint32_t heap_start; /* first virtual address of the heap  */
-    uint32_t heap_size;  /* bytes currently mapped             */
-    uint32_t heap_limit; /* maximum bytes the heap may grow to */
-    uint32_t used_bytes; /* payload bytes in allocated blocks  */
-    uint32_t free_bytes; /* payload bytes in free blocks       */
+    uintptr_t heap_start; /* first virtual address of the heap */
+    uint32_t heap_size;   /* bytes currently mapped             */
+    uint32_t heap_limit;  /* maximum bytes the heap may grow to */
+    uint32_t used_bytes;  /* payload bytes in allocated blocks  */
+    uint32_t free_bytes;  /* payload bytes in free blocks       */
     uint32_t used_blocks;
     uint32_t free_blocks;
 } heap_stats_t;
 
 /* Sets up an empty heap at [start, start + limit). Returns 0 on bad input. */
-int heap_initialize(uint32_t start, uint32_t limit);
+int heap_initialize(uintptr_t start, uint32_t limit);
 
 void* kmalloc(size_t size);
 void* kcalloc(size_t count, size_t size);

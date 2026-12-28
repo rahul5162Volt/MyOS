@@ -28,8 +28,8 @@
 # SLOW_DISK=1 (Linux only) makes the host take 600 ms over each of the
 # first 40 disk flushes, as a busy PC can. See tools/slow-flush.c.
 #
-# KERNEL=64 is for the 64-bit image: it has no drivers yet, so only its
-# greeting, the firmware and its test report are checked.
+# KERNEL=64 is for the 64-bit image, which needs qemu-system-x86_64. It
+# runs no programs yet, so the tests that need one are reported NOT RUN.
 #
 # QEMU_ARGS="..." adds QEMU options. The kernel must report that it uses
 # INTERRUPTS=<APIC|PIC> (default APIC); -machine acpi=off gives PIC.
@@ -62,8 +62,6 @@ else
 fi
 
 KERNEL=${KERNEL:-32}
-[[ $KERNEL == 64 ]] && SCRATCH=none
-
 # The disk tests write here; each boot gets a fresh copy.
 SCRATCH_DISK="$LOG_DIR/scratch-$MEMORY.img"
 if [[ ${SCRATCH:-} != none ]]; then
@@ -157,15 +155,8 @@ resets=$(grep -c 'CPU Reset' "$QEMU_LOG" 2>/dev/null || true)
 
 case "$result" in
     done)
-        if [[ $KERNEL == 64 ]]; then
-            if grep -q 'MyOS 64-bit kernel starting' "$SERIAL_LOG" &&
-                grep -q "Firmware: $EXPECTED_FIRMWARE" "$SERIAL_LOG" &&
-                grep -qE 'TESTS DONE: [0-9]+ passed, 0 failed' "$SERIAL_LOG"; then
-                echo "PASS ($MEMORY): $(grep 'TESTS DONE:' "$SERIAL_LOG")"
-                exit 0
-            fi
-            echo "FAIL ($MEMORY): the 64-bit kernel did not start cleanly from $EXPECTED_FIRMWARE"
-            grep -E '^TEST .* FAIL' "$SERIAL_LOG" || true
+        if [[ $KERNEL == 64 ]] && ! grep -q 'MyOS 64-bit kernel starting' "$SERIAL_LOG"; then
+            echo "FAIL ($MEMORY): this was not the 64-bit kernel"
             exit 1
         fi
 

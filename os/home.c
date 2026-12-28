@@ -68,6 +68,8 @@ static void home_splash(void)
     }
 }
 
+#ifndef MYOS_NO_USER_PROGRAMS
+
 static void home_open(uint32_t row)
 {
     switch (row)
@@ -125,6 +127,60 @@ static int home_menu(uint32_t selected)
     return code >= MENU_EXIT && code < MENU_EXIT + MENU_ITEM_COUNT ? code - MENU_EXIT : -1;
 }
 
+#endif
+
+#ifdef MYOS_NO_USER_PROGRAMS
+
+/* Set 1 scancodes. */
+#define HOME_KEY_C 0x2E
+#define HOME_KEY_P 0x19
+
+/* Until programs run (#100): the screens that are part of the kernel. */
+static __attribute__((noreturn)) void home_kernel_only(void)
+{
+    kprintf("Home screen ready\n");
+
+    for (;;)
+    {
+        kit_frame(KIT_VERSION, "C calculator  P processes  D tests  R restart");
+        kit_text(48, 112, 900, "64-bit kernel", KIT_ACCENT, KIT_BACKGROUND, 2);
+        kit_text(48, 160, 900, "Programs come in the next step.", KIT_TEXT, KIT_BACKGROUND, 2);
+        kit_text(48, 208, 900, home_tests_failed == 0 ? "Self-tests passed." : "Self-tests FAILED.",
+                 home_tests_failed == 0 ? KIT_TEXT : KIT_BAD, KIT_BACKGROUND, 2);
+
+        unsigned char key = 0;
+
+        while (key != HOME_KEY_C && key != HOME_KEY_P && key != HOME_KEY_D && key != HOME_KEY_R)
+        {
+            key = kit_wait_key();
+
+            if (key == 0)
+            {
+                kit_draw_clock();
+            }
+        }
+
+        if (key == HOME_KEY_C)
+        {
+            calculator_run();
+        }
+        else if (key == HOME_KEY_P)
+        {
+            processes_run();
+        }
+        else if (key == HOME_KEY_D)
+        {
+            kernel_test_show();
+        }
+        else
+        {
+            cpu_reboot();
+        }
+    }
+}
+
+#else
+
 /* The menu is on the boot disk; without it the tests and Restart still work. */
 static void home_without_menu(void)
 {
@@ -160,8 +216,20 @@ static void home_without_menu(void)
     }
 }
 
+#endif
+
 void home_run(void)
 {
+#ifdef MYOS_NO_USER_PROGRAMS
+    home_splash();
+
+    if (home_tests_failed != 0)
+    {
+        kernel_test_show();
+    }
+
+    home_kernel_only();
+#else
     uint32_t selected = MENU_SHELL_ROW;
 
     home_splash();
@@ -186,4 +254,5 @@ void home_run(void)
             home_open(selected);
         }
     }
+#endif
 }

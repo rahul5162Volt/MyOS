@@ -14,9 +14,9 @@ extern unsigned char kernel_end;
  * Finds a 4 KiB virtual page in the (empty) user half that nothing
  * maps yet, so the test never clobbers a real mapping.
  */
-static uint32_t test_paging_find_free_virtual(void)
+static uintptr_t test_paging_find_free_virtual(void)
 {
-    for (uint32_t address = 0x40000000u; address < USER_SPACE_END; address += 0x00400000u)
+    for (uintptr_t address = 0x40000000u; address < USER_SPACE_END; address += 0x00400000u)
     {
         if (!paging_translate(address, 0))
         {
@@ -37,26 +37,26 @@ int test_paging_higher_half(void)
     uintptr_t esp = cpu_stack_pointer();
     uintptr_t cr3 = cpu_address_space();
 
-    uint32_t code = (uint32_t)(uintptr_t)&test_paging_higher_half;
-    uint32_t data = (uint32_t)(uintptr_t)&kernel_end;
+    uintptr_t code = (uintptr_t)&test_paging_higher_half;
+    uintptr_t data = (uintptr_t)&kernel_end;
 
     void* block = kmalloc(16);
-    uint32_t heap = (uint32_t)(uintptr_t)block;
+    uintptr_t heap = (uintptr_t)block;
     kfree(block);
 
     /*
      * Code, data and stack (boot stack or a thread stack in the heap)
-     * all live in the top 1 GiB, and CR3 is the kernel directory, not
+     * all live in the kernel's half, and CR3 is the kernel directory, not
      * the boot one.
      */
     return code >= KERNEL_VIRTUAL_BASE && data >= KERNEL_VIRTUAL_BASE &&
-           esp >= KERNEL_VIRTUAL_BASE && heap >= KERNEL_HEAP_BASE &&
+           esp >= KERNEL_SPACE_START && heap >= KERNEL_HEAP_BASE &&
            heap < KERNEL_HEAP_BASE + KERNEL_HEAP_SIZE && cr3 == paging_get_directory_physical();
 }
 
 int test_paging_direct_map(void)
 {
-    const uint32_t physical_addresses[] = {
+    const uintptr_t physical_addresses[] = {
         0x00000000,                /* first page                */
         0x00010000,                /* kernel load address       */
         VIRT_TO_PHYS(&kernel_end), /* end of kernel .bss        */
@@ -66,7 +66,7 @@ int test_paging_direct_map(void)
 
     for (uint32_t i = 0; i < sizeof(physical_addresses) / sizeof(physical_addresses[0]); ++i)
     {
-        uint32_t virtual_address = (uint32_t)(uintptr_t)PHYS_TO_VIRT(physical_addresses[i]);
+        uintptr_t virtual_address = (uintptr_t)PHYS_TO_VIRT(physical_addresses[i]);
         uintptr_t physical;
 
         if (!paging_translate(virtual_address, &physical) || physical != physical_addresses[i])
@@ -81,9 +81,9 @@ int test_paging_direct_map(void)
 int test_paging_lower_half_unmapped(void)
 {
     /* The boot identity map is gone: null and old low addresses fault. */
-    const uint32_t addresses[] = {
-        0x00000000, 0x00000FFF, 0x00010000, /* where the kernel used to run */
-        0x00100000, 0xBFFFF000              /* top page of the user half    */
+    const uintptr_t addresses[] = {
+        0x00000000, 0x00000FFF, 0x00010000,           /* where the kernel used to run */
+        0x00100000, USER_SPACE_END - MEMORY_PAGE_SIZE /* top page of the user half */
     };
 
     for (uint32_t i = 0; i < sizeof(addresses) / sizeof(addresses[0]); ++i)
@@ -107,10 +107,10 @@ int test_paging_map_unmap(void)
         return 0;
     }
 
-    uint32_t physical_address = (uint32_t)(uintptr_t)physical_page;
+    uintptr_t physical_address = (uintptr_t)physical_page;
     volatile uint32_t* direct_page = (volatile uint32_t*)PHYS_TO_VIRT(physical_address);
 
-    uint32_t virtual_address = test_paging_find_free_virtual();
+    uintptr_t virtual_address = test_paging_find_free_virtual();
     int passed = 0;
 
     if (virtual_address != 0 && paging_map_page(virtual_address, physical_address, PAGE_WRITABLE))

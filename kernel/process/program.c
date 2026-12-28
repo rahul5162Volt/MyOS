@@ -197,6 +197,11 @@ int program_start_args(const char* path, const char* arguments, uint32_t count, 
     uint32_t entry = 0;
     uint32_t stack = 0;
 
+#ifdef MYOS_NO_USER_PROGRAMS
+    /* The 64-bit kernel can't enter user mode yet (#100). */
+    return VFS_ERROR_NOT_FOUND;
+#endif
+
     if (count > PROGRAM_ARGUMENTS_MAX || size > PROGRAM_ARGUMENT_BYTES_MAX)
     {
         return PROGRAM_ERROR_ARGUMENTS;
@@ -222,7 +227,8 @@ int program_start_args(const char* path, const char* arguments, uint32_t count, 
 
     process_t* created = process_create(name);
 
-    result = created != 0 ? program_load(created, image, image_size, &entry) : PROGRAM_ERROR_NO_MEMORY;
+    result =
+        created != 0 ? program_load(created, image, image_size, &entry) : PROGRAM_ERROR_NO_MEMORY;
     kfree(image);
 
     if (result == 0 && (!process_map_memory(created, PROGRAM_STACK_TOP - PROGRAM_STACK_SIZE,

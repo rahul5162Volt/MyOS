@@ -93,7 +93,7 @@ int test_process_address_spaces(void)
                 process_map_memory(second, TEST_ADDRESS, 4, PAGE_WRITABLE);
 
     uintptr_t page_a = 0;
-    uint32_t page_b = 0;
+    uintptr_t page_b = 0;
     int separate = 0;
 
     if (ready)
@@ -105,7 +105,7 @@ int test_process_address_spaces(void)
                    /* Overlaps, page 0 and kernel addresses are refused. */
                    !process_map_memory(first, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
                    !process_map_memory(first, 0, 4, PAGE_WRITABLE) &&
-                   !process_map_memory(first, USER_SPACE_END - MEMORY_PAGE_SIZE,
+                   !process_map_memory(first, PROGRAM_SPACE_END - MEMORY_PAGE_SIZE,
                                        2 * MEMORY_PAGE_SIZE, PAGE_WRITABLE);
 
         separate = separate && process_start_thread(first, "a", test_process_own_memory, &a) != 0 &&
@@ -250,7 +250,7 @@ static void test_process_touch(void* argument)
     /* First and last word of both ranges. */
     *(volatile uint32_t*)(uintptr_t)TEST_ADDRESS = 1;
     *(volatile uint32_t*)(uintptr_t)(TEST_ADDRESS + 0x10000 - 4) = 2;
-    *(volatile uint32_t*)(uintptr_t)(USER_SPACE_END - 4) = 3;
+    *(volatile uint32_t*)(uintptr_t)(PROGRAM_SPACE_END - 4) = 3;
 }
 
 static int test_process_cycle(void)
@@ -264,7 +264,7 @@ static int test_process_cycle(void)
 
     /* 16 pages low down and 4 at the very top: two page tables. */
     int started = process_map_memory(process, TEST_ADDRESS, 0x10000, PAGE_WRITABLE) &&
-                  process_map_memory(process, USER_SPACE_END - 0x4000, 0x4000, PAGE_WRITABLE) &&
+                  process_map_memory(process, PROGRAM_SPACE_END - 0x4000, 0x4000, PAGE_WRITABLE) &&
                   process_start_thread(process, "touch", test_process_touch, 0) != 0;
 
     return process_wait(process, 0) && started;

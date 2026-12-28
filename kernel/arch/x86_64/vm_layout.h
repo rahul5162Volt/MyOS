@@ -6,7 +6,7 @@
 /*
  * Kernel virtual address layout, four-level paging.
  *
- *   0x0000000000000000 - 0x00007FFFFFFFFFFF  user space, unmapped for now
+ *   0x0000000000000000 - 0x00007FFFFFFFFFFF  user space, programs
  *   0xFFFF800000000000 - +4 GiB              direct map of physical memory
  *   0xFFFFC00000000000 - +128 MiB            kernel heap
  *   0xFFFFD00000000000 - +1 GiB              device memory window
@@ -32,6 +32,15 @@
 #define KERNEL_MMIO_END  (KERNEL_MMIO_BASE + 0x40000000ull)
 
 #define USER_SPACE_END 0x0000800000000000ull
+
+/*
+ * Where a program's memory ends. The same as in the 32-bit kernel, whose
+ * programs this one runs (#100); 64-bit programs may move it (#101).
+ */
+#define PROGRAM_SPACE_END 0xC0000000u
+
+/* The lowest address of the kernel's half. */
+#define KERNEL_SPACE_START KERNEL_DIRECT_MAP_BASE
 
 /* Physical address -> kernel pointer (only below the direct-map limit). */
 #define PHYS_TO_VIRT(physical) ((void*)((uintptr_t)(physical) + KERNEL_DIRECT_MAP_BASE))

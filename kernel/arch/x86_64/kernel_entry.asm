@@ -156,8 +156,8 @@ higher_half:
     hlt
     jmp .hang
 
-; Flat code and data. A table of the kernel's own, with a TSS and the
-; user segments, comes with interrupts (#99).
+; Flat code and data, until arch_initialize() loads the kernel's own
+; table with a TSS (gdt.c).
 section .data
 
 align 8

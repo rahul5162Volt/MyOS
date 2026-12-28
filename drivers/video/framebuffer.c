@@ -6,7 +6,7 @@ static uint16_t framebuffer_width;
 static uint16_t framebuffer_height;
 static uint8_t framebuffer_bpp;
 
-void framebuffer_init(uint32_t address, uint16_t pitch, uint16_t width, uint16_t height,
+void framebuffer_init(uintptr_t address, uint16_t pitch, uint16_t width, uint16_t height,
                       uint8_t bpp)
 {
     framebuffer_address = (volatile uint8_t*)address;
@@ -16,9 +16,9 @@ void framebuffer_init(uint32_t address, uint16_t pitch, uint16_t width, uint16_t
     framebuffer_bpp = bpp;
 }
 
-uint32_t framebuffer_get_address(void)
+uintptr_t framebuffer_get_address(void)
 {
-    return (uint32_t)(uintptr_t)framebuffer_address;
+    return (uintptr_t)framebuffer_address;
 }
 
 void framebuffer_clear(uint32_t color)

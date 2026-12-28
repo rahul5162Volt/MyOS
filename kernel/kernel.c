@@ -38,7 +38,7 @@ static kernel_status_t kernel_initialize(void)
 {
     serial_initialize();
 
-    boot_log_start("");
+    boot_log_start(CPU_KERNEL_NAME);
 
     arch_initialize(KERNEL_STACK_TOP);
     kprintf("GDT and TSS loaded\n");
@@ -74,15 +74,15 @@ static kernel_status_t kernel_initialize(void)
     }
 
     kprintf("Paging enabled: kernel at %p, RAM direct-mapped at %p, "
-            "lower 3 GiB unmapped, %u pages free after page tables\n",
+            "nothing mapped for programs, %u pages free after page tables\n",
             PHYS_TO_VIRT(0x10000), (void*)KERNEL_VIRTUAL_BASE, (unsigned)memory_get_free_pages());
 
-    framebuffer_init((uint32_t)(uintptr_t)framebuffer, video_info->pitch, video_info->width,
+    framebuffer_init((uintptr_t)framebuffer, video_info->pitch, video_info->width,
                      video_info->height, video_info->bpp);
 
     kprintf("Framebuffer %ux%ux%u, physical %p mapped at %p, pitch %u\n", video_info->width,
-            video_info->height, video_info->bpp, (void*)video_info->framebuffer, framebuffer,
-            video_info->pitch);
+            video_info->height, video_info->bpp, (void*)(uintptr_t)video_info->framebuffer,
+            framebuffer, video_info->pitch);
 
     if (!heap_initialize(KERNEL_HEAP_BASE, KERNEL_HEAP_SIZE))
     {

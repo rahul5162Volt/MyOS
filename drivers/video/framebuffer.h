@@ -3,11 +3,11 @@
 
 #include <stdint.h>
 
-void framebuffer_init(uint32_t address, uint16_t pitch, uint16_t width, uint16_t height,
+void framebuffer_init(uintptr_t address, uint16_t pitch, uint16_t width, uint16_t height,
                       uint8_t bpp);
 
 /* Kernel virtual address the framebuffer is drawn through (0 before init). */
-uint32_t framebuffer_get_address(void);
+uintptr_t framebuffer_get_address(void);
 
 void framebuffer_clear(uint32_t color);
 

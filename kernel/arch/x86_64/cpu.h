@@ -3,6 +3,9 @@
 
 #include <stdint.h>
 
+/* For the first log line: "MyOS <this>kernel starting". */
+#define CPU_KERNEL_NAME "64-bit "
+
 /*
  * Interrupt-flag helpers. On a single CPU, disabling interrupts is the
  * lock: nothing else can run until they are restored.

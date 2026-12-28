@@ -1,4 +1,5 @@
 #include "kernel_test_ui.h"
+#include "../kernel_test_results.h"
 
 #include "kernel_test_ui_config.h"
 #include "kernel_test_ui_format.h"
@@ -109,9 +110,16 @@ void kernel_test_ui_test(const char* label, int passed)
     font_draw_string_scaled(KERNEL_TEST_MARGIN_X, y, label, KERNEL_TEST_LABEL_COLOR,
                             KERNEL_TEST_LABEL_SCALE);
 
-    font_draw_string_scaled(KERNEL_TEST_MARGIN_X + 480, y, passed ? "PASS" : "FAIL",
-                            passed ? KERNEL_TEST_VALUE_PASS_COLOR : KERNEL_TEST_VALUE_FAIL_COLOR,
-                            KERNEL_TEST_VALUE_SCALE);
+    const char* value = passed ? "PASS" : "FAIL";
+    uint32_t color = passed ? KERNEL_TEST_VALUE_PASS_COLOR : KERNEL_TEST_VALUE_FAIL_COLOR;
+
+    if (passed == KERNEL_TEST_NOT_RUN)
+    {
+        value = "--";
+        color = KERNEL_TEST_LABEL_COLOR;
+    }
+
+    font_draw_string_scaled(KERNEL_TEST_MARGIN_X + 480, y, value, color, KERNEL_TEST_VALUE_SCALE);
 
     kernel_test_ui_test_y += KERNEL_TEST_TEST_ROW_HEIGHT;
 }

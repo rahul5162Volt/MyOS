@@ -1,7 +1,7 @@
 #include "renderer.h"
 #include "framebuffer.h"
 
-void renderer_init(uint32_t address, uint16_t pitch, uint16_t width, uint16_t height, uint8_t bpp)
+void renderer_init(uintptr_t address, uint16_t pitch, uint16_t width, uint16_t height, uint8_t bpp)
 {
     framebuffer_init(address, pitch, width, height, bpp);
 }
