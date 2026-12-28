@@ -4,7 +4,10 @@
 # and copies them next to the 64-bit kernel.
 # --------------------------------------------------
 
-cmake_policy(SET CMP0225 NEW)
+# Only newer CMake knows this policy, and warns if it is not set.
+if(POLICY CMP0225)
+    cmake_policy(SET CMP0225 NEW)
+endif()
 include(ExternalProject)
 
 set(USER32_BUILD ${MYOS_BUILD}/user32)
