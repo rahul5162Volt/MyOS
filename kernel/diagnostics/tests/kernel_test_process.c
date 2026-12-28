@@ -92,7 +92,7 @@ int test_process_address_spaces(void)
                 process_map_memory(first, TEST_ADDRESS, 4, PAGE_WRITABLE) &&
                 process_map_memory(second, TEST_ADDRESS, 4, PAGE_WRITABLE);
 
-    uint32_t page_a = 0;
+    uintptr_t page_a = 0;
     uint32_t page_b = 0;
     int separate = 0;
 

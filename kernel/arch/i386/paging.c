@@ -2,7 +2,7 @@
 
 #include <cpuid.h>
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "memory.h"
 #include "string.h"
 #include "vm_layout.h"
@@ -45,17 +45,17 @@ static void* paging_allocate_table_page(void)
     return physical;
 }
 
-static uint32_t paging_directory_index(uint32_t virtual_address)
+static uint32_t paging_directory_index(uintptr_t virtual_address)
 {
     return virtual_address >> 22;
 }
 
-static uint32_t paging_table_index(uint32_t virtual_address)
+static uint32_t paging_table_index(uintptr_t virtual_address)
 {
     return (virtual_address >> 12) & 0x3FF;
 }
 
-static void paging_invalidate(uint32_t virtual_address)
+static void paging_invalidate(uintptr_t virtual_address)
 {
     if (paging_enabled)
     {
@@ -63,7 +63,7 @@ static void paging_invalidate(uint32_t virtual_address)
     }
 }
 
-static uint32_t* paging_get_table(uint32_t virtual_address, int create, uint32_t flags)
+static uint32_t* paging_get_table(uintptr_t virtual_address, int create, uint32_t flags)
 {
     uint32_t* entry = &paging_directory[paging_directory_index(virtual_address)];
 
@@ -106,7 +106,7 @@ static uint32_t* paging_get_table(uint32_t virtual_address, int create, uint32_t
     return (uint32_t*)PHYS_TO_VIRT(table_physical);
 }
 
-int paging_map_page(uint32_t virtual_address, uint32_t physical_address, uint32_t flags)
+int paging_map_page(uintptr_t virtual_address, uintptr_t physical_address, uint32_t flags)
 {
     if (paging_directory == 0 || (virtual_address & PAGING_FLAGS_MASK) != 0 ||
         (physical_address & PAGING_FLAGS_MASK) != 0)
@@ -129,7 +129,7 @@ int paging_map_page(uint32_t virtual_address, uint32_t physical_address, uint32_
     return 1;
 }
 
-int paging_map_range(uint32_t virtual_address, uint32_t physical_address, uint32_t size,
+int paging_map_range(uintptr_t virtual_address, uintptr_t physical_address, uint32_t size,
                      uint32_t flags)
 {
     if ((virtual_address & PAGING_FLAGS_MASK) != (physical_address & PAGING_FLAGS_MASK))
@@ -156,7 +156,7 @@ int paging_map_range(uint32_t virtual_address, uint32_t physical_address, uint32
     return 1;
 }
 
-void* paging_map_device(uint32_t physical_address, uint32_t size, uint32_t flags)
+void* paging_map_device(uintptr_t physical_address, uint32_t size, uint32_t flags)
 {
     if (size == 0)
     {
@@ -226,7 +226,7 @@ void* paging_map_device_above_4g(uint64_t physical_address, uint32_t size, uint3
     return (void*)(uintptr_t)(base + offset);
 }
 
-void paging_unmap_page(uint32_t virtual_address)
+void paging_unmap_page(uintptr_t virtual_address)
 {
     if (paging_directory == 0)
     {
@@ -247,7 +247,7 @@ void paging_unmap_page(uint32_t virtual_address)
     paging_invalidate(virtual_address);
 }
 
-int paging_translate(uint32_t virtual_address, uint32_t* physical_address)
+int paging_translate(uintptr_t virtual_address, uintptr_t* physical_address)
 {
     if (paging_directory == 0)
     {
@@ -281,7 +281,7 @@ int paging_is_enabled(void)
     return paging_enabled;
 }
 
-uint32_t paging_get_directory_physical(void)
+uintptr_t paging_get_directory_physical(void)
 {
     return paging_directory_physical;
 }
@@ -354,14 +354,14 @@ static void* paging_allocate_table_page_locked(void)
     return page;
 }
 
-static void paging_free_physical(uint32_t physical_address)
+static void paging_free_physical(uintptr_t physical_address)
 {
     uint32_t flags = cpu_irq_save();
     memory_free_page((void*)(uintptr_t)physical_address);
     cpu_irq_restore(flags);
 }
 
-uint32_t paging_create_address_space(void)
+uintptr_t paging_create_address_space(void)
 {
     if (paging_directory == 0)
     {
@@ -389,7 +389,7 @@ uint32_t paging_create_address_space(void)
     return (uint32_t)(uintptr_t)physical;
 }
 
-int paging_map_user_page(uint32_t directory, uint32_t virtual_address, uint32_t physical_address,
+int paging_map_user_page(uintptr_t directory, uintptr_t virtual_address, uintptr_t physical_address,
                          uint32_t flags)
 {
     if (directory == 0 || directory == paging_directory_physical ||
@@ -428,7 +428,8 @@ int paging_map_user_page(uint32_t directory, uint32_t virtual_address, uint32_t 
     return 1;
 }
 
-int paging_translate_user(uint32_t directory, uint32_t virtual_address, uint32_t* physical_address)
+int paging_translate_user(uintptr_t directory, uintptr_t virtual_address,
+                          uintptr_t* physical_address)
 {
     if (directory == 0 || virtual_address >= USER_SPACE_END)
     {
@@ -459,7 +460,7 @@ int paging_translate_user(uint32_t directory, uint32_t virtual_address, uint32_t
     return 1;
 }
 
-int paging_user_writable(uint32_t directory, uint32_t virtual_address)
+int paging_user_writable(uintptr_t directory, uintptr_t virtual_address)
 {
     if (!paging_translate_user(directory, virtual_address, 0))
     {
@@ -474,7 +475,7 @@ int paging_user_writable(uint32_t directory, uint32_t virtual_address)
     return (entry & page & PAGE_WRITABLE) != 0;
 }
 
-int paging_user_shared(uint32_t directory, uint32_t virtual_address)
+int paging_user_shared(uintptr_t directory, uintptr_t virtual_address)
 {
     if (!paging_translate_user(directory, virtual_address, 0))
     {
@@ -498,7 +499,7 @@ static uint32_t paging_read_cr3(void)
     return cr3;
 }
 
-void paging_destroy_address_space(uint32_t directory)
+void paging_destroy_address_space(uintptr_t directory)
 {
     if (directory == 0 || directory == paging_directory_physical || directory == paging_read_cr3())
     {
@@ -530,7 +531,7 @@ void paging_destroy_address_space(uint32_t directory)
     paging_free_physical(directory);
 }
 
-void paging_switch_directory(uint32_t directory)
+void paging_switch_directory(uintptr_t directory)
 {
     if (directory != paging_read_cr3())
     {

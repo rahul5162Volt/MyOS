@@ -15,8 +15,8 @@
  *   0xF8000000 - 0xFFBFFFFF  device memory window (framebuffer, ...)
  *   0xFFC00000 - 0xFFFFFFFF  unused (kept free)
  *
- * Keep KERNEL_VIRTUAL_BASE in sync with kernel/kernel_entry.asm and
- * linker/linker.ld.
+ * Keep KERNEL_VIRTUAL_BASE in sync with kernel_entry.asm and
+ * linker.ld in this folder.
  */
 
 #define KERNEL_VIRTUAL_BASE 0xC0000000u

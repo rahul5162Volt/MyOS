@@ -1,5 +1,6 @@
 #include "kernel_panic.h"
 
+#include "cpu.h"
 #include "kprintf.h"
 #include "framebuffer.h"
 #include "font.h"
@@ -9,7 +10,7 @@
 
 void kernel_panic(const char* reason)
 {
-    __asm__ volatile("cli");
+    cpu_interrupts_disable();
 
     if (reason == 0)
     {
@@ -23,8 +24,5 @@ void kernel_panic(const char* reason)
     font_draw_string(40, 64, reason, PANIC_FOREGROUND);
     font_draw_string(40, 88, "System halted.", PANIC_FOREGROUND);
 
-    while (1)
-    {
-        __asm__ volatile("cli; hlt");
-    }
+    cpu_stop();
 }

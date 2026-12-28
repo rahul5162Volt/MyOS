@@ -1,6 +1,6 @@
 #include "kernel_test_usb.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "keyboard.h"
 #include "mouse.h"
 #include "pci.h"

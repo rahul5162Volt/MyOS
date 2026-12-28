@@ -2,8 +2,8 @@
 
 #include "console/app_window.h"
 #include "console/screen.h"
-#include "cpu/cpu.h"
-#include "cpu/usermode.h"
+#include "arch.h"
+#include "cpu.h"
 #include "heap.h"
 #include "kernel_panic.h"
 #include "memory.h"
@@ -81,7 +81,7 @@ int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint
             memset(PHYS_TO_VIRT(page), 0, MEMORY_PAGE_SIZE);
 
             mapped = paging_map_user_page(process->page_directory, address + i * MEMORY_PAGE_SIZE,
-                                          (uint32_t)(uintptr_t)page, flags & PAGE_WRITABLE);
+                                          (uintptr_t)page, flags & PAGE_WRITABLE);
 
             if (!mapped)
             {
@@ -175,7 +175,7 @@ static int process_range_mapped(const process_t* process, uint32_t address, uint
     }
 
     uint64_t end = (uint64_t)address + size;
-    uint32_t physical;
+    uintptr_t physical;
 
     for (uint64_t page = address & ~(uint32_t)(MEMORY_PAGE_SIZE - 1); size != 0 && page < end;
          page += MEMORY_PAGE_SIZE)
@@ -199,7 +199,7 @@ static void process_copy(const process_t* process, uint32_t address, uint8_t* bu
     while (size != 0)
     {
         uint32_t chunk = MEMORY_PAGE_SIZE - (address & (MEMORY_PAGE_SIZE - 1));
-        uint32_t physical = 0;
+        uintptr_t physical = 0;
 
         if (chunk > size)
         {
@@ -265,7 +265,7 @@ static void process_user_thread(void* argument)
 
     thread_t* self = thread_current();
 
-    cpu_enter_user_mode(self->user_eip, self->user_esp);
+    cpu_enter_user_mode(self->user_entry, self->user_stack);
 }
 
 thread_t* process_start_user_thread(process_t* process, const char* name, uint32_t entry,
@@ -283,8 +283,8 @@ thread_t* process_start_user_thread(process_t* process, const char* name, uint32
 
     if (thread != 0)
     {
-        thread->user_eip = entry;
-        thread->user_esp = stack_top;
+        thread->user_entry = entry;
+        thread->user_stack = stack_top;
     }
 
     cpu_irq_restore(flags);

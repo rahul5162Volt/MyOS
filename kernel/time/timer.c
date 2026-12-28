@@ -1,6 +1,6 @@
 #include "timer.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "interrupts/apic.h"
 #include "interrupts/irq.h"
 #include "interrupts/pit.h"

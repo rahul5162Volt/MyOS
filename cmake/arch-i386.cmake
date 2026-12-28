@@ -1,0 +1,26 @@
+# --------------------------------------------------
+# The 32-bit kernel: its processor code and flags
+# --------------------------------------------------
+
+set(MYOS_ARCH_DIR ${CMAKE_SOURCE_DIR}/kernel/arch/i386)
+
+set(MYOS_ARCH_C_FLAGS -m32)
+set(MYOS_ARCH_LINK_FLAGS -Wl,-m,elf_i386)
+
+# First in the image: stage 2 jumps to it.
+set(MYOS_ARCH_ENTRY ${MYOS_ARCH_DIR}/kernel_entry.asm)
+set(MYOS_ARCH_LINKER_SCRIPT ${MYOS_ARCH_DIR}/linker.ld)
+
+set(MYOS_ARCH_SOURCES
+    ${MYOS_ARCH_DIR}/context.c
+    ${MYOS_ARCH_DIR}/exception_report.c
+    ${MYOS_ARCH_DIR}/fpu.c
+    ${MYOS_ARCH_DIR}/frame.c
+    ${MYOS_ARCH_DIR}/gdt.c
+    ${MYOS_ARCH_DIR}/gdt_flush.asm
+    ${MYOS_ARCH_DIR}/idt.c
+    ${MYOS_ARCH_DIR}/isr.asm
+    ${MYOS_ARCH_DIR}/paging.c
+    ${MYOS_ARCH_DIR}/switch.asm
+    ${MYOS_ARCH_DIR}/usermode.asm
+)

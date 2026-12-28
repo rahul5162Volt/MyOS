@@ -17,12 +17,4 @@
 #define GDT_USER_DATA_SELECTOR   (0x20 | 3)
 #define GDT_TSS_SELECTOR         0x28
 
-void gdt_initialize(uint32_t kernel_stack_top);
-
-/*
- * Stack the CPU switches to when an interrupt arrives in ring 3.
- * The scheduler will update this on every task switch.
- */
-void gdt_set_kernel_stack(uint32_t kernel_stack_top);
-
 #endif

@@ -1,6 +1,6 @@
 # Architecture map
 
-Boot: `boot/` stage 1 (`0x7C00`) -> stage 2 (`0x8000`, VBE 1024x768x32, E820) -> protected mode -> `kernel/kernel_entry.asm` (turns on paging) -> `kernel_main`.
+Boot: `boot/` stage 1 (`0x7C00`) -> stage 2 (`0x8000`, VBE 1024x768x32, E820) -> protected mode -> `kernel/arch/i386/kernel_entry.asm` (turns on paging) -> `kernel_main`.
 
 Boot disk (`os.bin`, 1.44 MiB, `boot/layout.inc`): boot sector, stage 2 and kernel, then from sector 1024 a FAT12 volume (`boot/boot_volume.inc`) with `menu`, `sh`, `edit`, `hello` and `display` in `/bin`. Stage 2 copies the volume to RAM at 1 MiB; `drivers/disk/boot_disk.h` mounts the disk itself if ATA or AHCI reaches it, else the copy (USB). No other disk is mounted.
 
@@ -10,9 +10,10 @@ After boot: splash with self-tests -> home menu (Shell highlighted). The test pa
 
 | Path | What is there |
 | --- | --- |
-| `kernel/cpu/` | GDT, TSS, floating-point registers (`fpu.h`; only programs use them), port I/O, entry into ring 3, restart |
-| `kernel/interrupts/` | IDT, interrupt stubs, exception handler. `irq.h` uses the local APIC and IO-APIC (`apic.h`) when the PC has them, else PIC and PIT. ISA IRQ n is vector 32+n either way; the APIC timer arrives as IRQ0 |
-| `kernel/memory/` | Page-frame allocator, paging and address spaces, heap; layout in `vm_layout.h` |
+| `kernel/arch/` | Everything that differs between the 32-bit and the coming 64-bit kernel. `arch.h` is what the rest asks of it (stacks and context switch, user mode, exception and system call frames). `i386/` holds GDT, TSS, IDT, interrupt stubs, floating point, paging (`paging.h`), `cpu.h`, `vm_layout.h`, the register report, entry and linker script. `cmake/arch-i386.cmake` lists them |
+| `kernel/cpu/` | Port I/O and restart, plus the `fpu.h` interface (only programs use floating point) |
+| `kernel/interrupts/` | Exception handler and IRQs. `irq.h` uses the local APIC and IO-APIC (`apic.h`) when the PC has them, else PIC and PIT. ISA IRQ n is vector 32+n either way; the APIC timer arrives as IRQ0 |
+| `kernel/memory/` | Page-frame allocator, heap, the paging interface (`paging.h`) |
 | `kernel/sched/` | Preemptive round-robin threads |
 | `kernel/sync/` | Wait queues, mutexes, semaphores |
 | `kernel/process/` | Processes, kernel and user threads; ELF program loader (`program.h`) |

@@ -1,5 +1,5 @@
 #include "kernel_test_disk.h"
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "time/timer.h"
 
 #include <stdint.h>
@@ -11,7 +11,7 @@
 #include "heap.h"
 #include "kprintf.h"
 #include "lib/string.h"
-#include "memory/vm_layout.h"
+#include "vm_layout.h"
 #include "sched/thread.h"
 
 #define TEST_SCRATCH_MARK "MYOS SCRATCH DISK"

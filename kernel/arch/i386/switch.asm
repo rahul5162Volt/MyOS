@@ -8,7 +8,7 @@ global thread_trampoline
 extern thread_start
 
 ; ------------------------------------------------------------------
-; void context_switch(uint32_t* old_esp, uint32_t new_esp)
+; void context_switch(uintptr_t* old_stack_pointer, uintptr_t new_stack_pointer)
 ;
 ; Saves the callee-saved registers on the current stack, stores the
 ; stack pointer in *old_esp, switches to new_esp and restores that

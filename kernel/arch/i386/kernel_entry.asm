@@ -6,7 +6,7 @@ extern kernel_main
 extern bss_start
 extern kernel_end
 
-; Keep in sync with kernel/memory/vm_layout.h and linker/linker.ld.
+; Keep in sync with vm_layout.h and linker.ld in this folder.
 KERNEL_VIRTUAL_BASE   equ 0xC0000000
 KERNEL_PDE_INDEX      equ (KERNEL_VIRTUAL_BASE >> 22)     ; 768
 DIRECT_MAP_PDE_COUNT  equ 192                             ; 192 x 4 MiB = 768 MiB

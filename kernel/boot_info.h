@@ -8,7 +8,7 @@
 
 #include <stdint.h>
 
-#include "memory/vm_layout.h"
+#include "vm_layout.h"
 
 #define BOOT_RSDP_ADDRESS     0x9020 /* physical ACPI root pointer, or 0 */
 #define BOOT_FIRMWARE_ADDRESS 0x9024

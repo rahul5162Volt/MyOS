@@ -593,9 +593,9 @@ static void syscall_memory_info(uint32_t address)
 void syscall_dispatch(exception_frame_t* frame)
 {
     /* For programs only: kernel code calls the functions directly. */
-    if ((frame->cs & 3) != 3 || process_current() == 0)
+    if (!arch_frame_from_user(frame) || process_current() == 0)
     {
-        frame->eax = (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL;
+        arch_syscall_set_result(frame, (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL);
         return;
     }
 
@@ -603,18 +603,23 @@ void syscall_dispatch(exception_frame_t* frame)
 
     syscall_end_if_closed();
 
-    switch (frame->eax)
+    /* 32-bit values: what today's programs pass. */
+    uint32_t first = (uint32_t)arch_syscall_argument(frame, 0);
+    uint32_t second = (uint32_t)arch_syscall_argument(frame, 1);
+    uint32_t third = (uint32_t)arch_syscall_argument(frame, 2);
+
+    switch (arch_syscall_number(frame))
     {
         case SYSCALL_EXIT:
             /* Kept to 8 bits so it can't pose as PROCESS_EXIT_FAULT. */
-            process_exit((int)(frame->ebx & 0xFF));
+            process_exit((int)(first & 0xFF));
 
         case SYSCALL_WRITE:
-            result = (uint32_t)syscall_write(frame->ebx, frame->ecx);
+            result = (uint32_t)syscall_write(first, second);
             break;
 
         case SYSCALL_SLEEP:
-            timer_sleep_ms(frame->ebx);
+            timer_sleep_ms(first);
             break;
 
         case SYSCALL_GETPID:
@@ -638,59 +643,59 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_OPEN:
-            result = (uint32_t)syscall_open(frame->ebx);
+            result = (uint32_t)syscall_open(first);
             break;
 
         case SYSCALL_READ:
-            result = (uint32_t)syscall_read((int)frame->ebx, frame->ecx, frame->edx);
+            result = (uint32_t)syscall_read((int)first, second, third);
             break;
 
         case SYSCALL_CLOSE:
-            result = (uint32_t)vfs_close(&process_current()->files, (int)frame->ebx);
+            result = (uint32_t)vfs_close(&process_current()->files, (int)first);
             break;
 
         case SYSCALL_STAT:
-            result = (uint32_t)syscall_stat(frame->ebx, frame->ecx);
+            result = (uint32_t)syscall_stat(first, second);
             break;
 
         case SYSCALL_READ_DIR:
-            result = (uint32_t)syscall_read_dir((int)frame->ebx, frame->ecx);
+            result = (uint32_t)syscall_read_dir((int)first, second);
             break;
 
         case SYSCALL_CREATE:
-            result = (uint32_t)syscall_create(frame->ebx);
+            result = (uint32_t)syscall_create(first);
             break;
 
         case SYSCALL_FILE_WRITE:
-            result = (uint32_t)syscall_file_write((int)frame->ebx, frame->ecx, frame->edx);
+            result = (uint32_t)syscall_file_write((int)first, second, third);
             break;
 
         case SYSCALL_DELETE:
-            result = (uint32_t)syscall_delete(frame->ebx);
+            result = (uint32_t)syscall_delete(first);
             break;
 
         case SYSCALL_MKDIR:
-            result = (uint32_t)syscall_mkdir(frame->ebx);
+            result = (uint32_t)syscall_mkdir(first);
             break;
 
         case SYSCALL_RENAME:
-            result = (uint32_t)syscall_rename(frame->ebx, frame->ecx);
+            result = (uint32_t)syscall_rename(first, second);
             break;
 
         case SYSCALL_SBRK:
-            result = (uint32_t)syscall_sbrk(frame->ebx);
+            result = (uint32_t)syscall_sbrk(first);
             break;
 
         case SYSCALL_RUN:
-            result = (uint32_t)syscall_run(frame->ebx, frame->ecx, frame->edx);
+            result = (uint32_t)syscall_run(first, second, third);
             break;
 
         case SYSCALL_PROCESS_INFO:
-            result = (uint32_t)syscall_process_info(frame->ebx, frame->ecx);
+            result = (uint32_t)syscall_process_info(first, second);
             break;
 
         case SYSCALL_MEMORY_INFO:
-            syscall_memory_info(frame->ebx);
+            syscall_memory_info(first);
             break;
 
         case SYSCALL_CLEAR:
@@ -711,43 +716,43 @@ void syscall_dispatch(exception_frame_t* frame)
             cpu_reboot();
 
         case SYSCALL_DRAW_RECT:
-            syscall_draw_rect(frame->ebx, frame->ecx, frame->edx);
+            syscall_draw_rect(first, second, third);
             break;
 
         case SYSCALL_DRAW_TEXT:
-            syscall_draw_text(frame->ebx, frame->ecx, frame->edx);
+            syscall_draw_text(first, second, third);
             break;
 
         case SYSCALL_WAIT_KEY:
-            result = syscall_wait_key(frame->ebx);
+            result = syscall_wait_key(first);
             break;
 
         case SYSCALL_SYSTEM_INFO:
-            syscall_system_info(frame->ebx);
+            syscall_system_info(first);
             break;
 
         case SYSCALL_SCREEN_MAP:
-            result = (uint32_t)syscall_screen_map(frame->ebx);
+            result = (uint32_t)syscall_screen_map(first);
             break;
 
         case SYSCALL_WAIT_MOUSE:
-            result = (uint32_t)syscall_wait_mouse(frame->ebx, frame->ecx);
+            result = (uint32_t)syscall_wait_mouse(first, second);
             break;
 
         case SYSCALL_WINDOW_START:
-            result = (uint32_t)syscall_window_start(frame->ebx, frame->ecx, frame->edx);
+            result = (uint32_t)syscall_window_start(first, second, third);
             break;
 
         case SYSCALL_WINDOW_READ:
-            result = (uint32_t)syscall_window_read((int)frame->ebx, frame->ecx);
+            result = (uint32_t)syscall_window_read((int)first, second);
             break;
 
         case SYSCALL_WINDOW_KEY:
-            result = (uint32_t)app_window_key(process_current()->pid, (int)frame->ebx, frame->ecx);
+            result = (uint32_t)app_window_key(process_current()->pid, (int)first, second);
             break;
 
         case SYSCALL_WINDOW_CLOSE:
-            result = (uint32_t)app_window_close(process_current()->pid, (int)frame->ebx);
+            result = (uint32_t)app_window_close(process_current()->pid, (int)first);
             break;
 
         default:
@@ -757,5 +762,5 @@ void syscall_dispatch(exception_frame_t* frame)
 
     syscall_end_if_closed();
 
-    frame->eax = result;
+    arch_syscall_set_result(frame, result);
 }

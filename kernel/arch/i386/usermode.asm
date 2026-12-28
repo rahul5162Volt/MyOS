@@ -8,7 +8,7 @@ USER_CODE_SELECTOR equ 0x1B     ; keep in sync with gdt.h
 USER_DATA_SELECTOR equ 0x23
 EFLAGS_USER        equ 0x202    ; interrupts on, IOPL 0
 
-; void cpu_enter_user_mode(uint32_t entry, uint32_t stack_top)
+; void cpu_enter_user_mode(uintptr_t entry, uintptr_t stack_top), see arch.h
 ;
 ; There is no instruction that just lowers the privilege level, so we
 ; build the frame an interrupt from ring 3 would have left and iretd.

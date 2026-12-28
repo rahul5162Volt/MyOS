@@ -4,7 +4,7 @@
 
 #include "kprintf.h"
 #include "lib/string.h"
-#include "memory/vm_layout.h"
+#include "vm_layout.h"
 
 /* Where a FAT12 boot sector keeps the volume's serial number. */
 #define SERIAL_OFFSET 39

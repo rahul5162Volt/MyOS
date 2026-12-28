@@ -1,7 +1,7 @@
 #include "thread.h"
 
-#include "cpu/cpu.h"
-#include "cpu/gdt.h"
+#include "arch.h"
+#include "cpu.h"
 #include "heap.h"
 #include "kernel_panic.h"
 #include "paging.h"
@@ -9,10 +9,6 @@
 #include "string.h"
 #include "sync/sync.h"
 #include "time/timer.h"
-
-/* switch.asm */
-extern void context_switch(uint32_t* old_esp, uint32_t new_esp);
-extern void thread_trampoline(void);
 
 static thread_t scheduler_main_thread;
 static thread_t* scheduler_current;
@@ -109,7 +105,7 @@ static void schedule(void)
      */
     if (next->stack != 0)
     {
-        gdt_set_kernel_stack((uint32_t)(uintptr_t)next->stack + THREAD_STACK_SIZE);
+        arch_set_kernel_stack((uintptr_t)next->stack + THREAD_STACK_SIZE);
     }
 
     /* Kernel stacks are in the shared half, so this is safe here. */
@@ -119,10 +115,10 @@ static void schedule(void)
     fpu_save(&previous->fpu);
     fpu_restore(&next->fpu);
 
-    context_switch(&previous->esp, next->esp);
+    context_switch(&previous->stack_pointer, next->stack_pointer);
 }
 
-/* Called from thread_trampoline on a new thread's first run. */
+/* Called by the context code on a new thread's first run. */
 void thread_start(void)
 {
     thread_t* self = scheduler_current;
@@ -209,19 +205,7 @@ thread_t* thread_create_in(struct process* process, const char* name, thread_ent
     fpu_reset_state(&thread->fpu);
     thread->argument = argument;
 
-    /*
-     * Build the stack context_switch expects to pop:
-     *   edi, esi, ebx, ebp, return address (thread_trampoline)
-     */
-    uint32_t* stack_top = (uint32_t*)((uint8_t*)thread->stack + THREAD_STACK_SIZE);
-
-    *--stack_top = (uint32_t)(uintptr_t)thread_trampoline;
-    *--stack_top = 0; /* ebp */
-    *--stack_top = 0; /* ebx */
-    *--stack_top = 0; /* esi */
-    *--stack_top = 0; /* edi */
-
-    thread->esp = (uint32_t)(uintptr_t)stack_top;
+    thread->stack_pointer = arch_context_create(thread->stack, THREAD_STACK_SIZE);
 
     thread->id = scheduler_next_id++;
     thread->state = THREAD_READY;
@@ -324,7 +308,7 @@ void thread_kill(thread_t* thread)
 
 void thread_exit(void)
 {
-    __asm__ volatile("cli");
+    cpu_interrupts_disable();
 
     if (scheduler_current == &scheduler_main_thread || scheduler_current == scheduler_idle)
     {

@@ -1,6 +1,6 @@
 #include "console.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "font.h"
 #include "serial.h"
 #include "string.h"

@@ -12,8 +12,8 @@ ENTRY(start)
  * KERNEL_MEMORY_LIMIT so it cannot run into the kernel stack (top
  * 0x90000, reserved from 0x8F000) or the EBDA / video memory above it.
  *
- * Keep KERNEL_VIRTUAL_BASE in sync with kernel/memory/vm_layout.h and
- * kernel/kernel_entry.asm.
+ * Keep KERNEL_VIRTUAL_BASE in sync with vm_layout.h and
+ * kernel_entry.asm in this folder.
  */
 KERNEL_VIRTUAL_BASE = 0xC0000000;
 KERNEL_LOAD_ADDRESS = 0x10000;

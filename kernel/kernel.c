@@ -13,7 +13,8 @@
 #include "kprintf.h"
 #include "serial.h"
 #include "cpu/fpu.h"
-#include "cpu/gdt.h"
+#include "arch.h"
+#include "cpu.h"
 #include "interrupts/idt.h"
 #include "interrupts/irq.h"
 #include "time/timer.h"
@@ -30,7 +31,7 @@
 #include "boot_info.h"
 
 /* Top of the kernel stack: physical 0x90000 (see boot/memory.inc). */
-#define KERNEL_STACK_TOP ((uint32_t)(uintptr_t)PHYS_TO_VIRT(0x90000))
+#define KERNEL_STACK_TOP ((uintptr_t)PHYS_TO_VIRT(0x90000))
 
 #define BOOT_MEMORY_MAP_ADDRESS       0x0000A000
 #define BOOT_MEMORY_MAP_COUNT_ADDRESS 0x0000AFF0
@@ -62,7 +63,7 @@ static kernel_status_t kernel_initialize(void)
             (void*)&kernel_end, (void*)(uintptr_t)VIRT_TO_PHYS(&kernel_end), (void*)&bss_start,
             (void*)&kernel_end);
 
-    gdt_initialize(KERNEL_STACK_TOP);
+    arch_initialize(KERNEL_STACK_TOP);
     kprintf("GDT and TSS loaded\n");
 
     kprintf("Firmware: %s\n", boot_info_firmware() == BOOT_FIRMWARE_UEFI ? "UEFI" : "BIOS");
@@ -136,7 +137,7 @@ static kernel_status_t kernel_initialize(void)
     fpu_initialize();
     scheduler_initialize();
 
-    __asm__ volatile("sti");
+    cpu_interrupts_enable();
 
     timer_calibrate();
 

@@ -255,7 +255,7 @@ Physical memory layout:
 0x00100000  Physical page bitmaps (sized to installed RAM)
 ```
 
-Virtual memory layout (higher-half kernel, see `kernel/memory/vm_layout.h`):
+Virtual memory layout (higher-half kernel, see `kernel/arch/i386/vm_layout.h`):
 
 ```text
 0x00000000 - 0xBFFFFFFF  User space (3 GiB), unmapped for now

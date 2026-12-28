@@ -8,10 +8,6 @@ set(KERNEL_SOURCES
 ${MYOS_ROOT}/kernel/kernel.c
 ${MYOS_ROOT}/kernel/kernel_panic.c
 
-${MYOS_ROOT}/kernel/cpu/fpu.c
-${MYOS_ROOT}/kernel/cpu/gdt.c
-${MYOS_ROOT}/kernel/cpu/gdt_flush.asm
-${MYOS_ROOT}/kernel/cpu/usermode.asm
 ${MYOS_ROOT}/kernel/cpu/io.c
 ${MYOS_ROOT}/kernel/cpu/reboot.c
 
@@ -21,7 +17,6 @@ ${MYOS_ROOT}/kernel/lib/string.c
 ${MYOS_ROOT}/kernel/log/kprintf.c
 
 ${MYOS_ROOT}/kernel/sched/thread.c
-${MYOS_ROOT}/kernel/sched/switch.asm
 
 ${MYOS_ROOT}/kernel/process/process.c
 ${MYOS_ROOT}/kernel/process/program.c
@@ -38,6 +33,7 @@ ${MYOS_ROOT}/kernel/console/screen.c
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_apps.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_arch.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_clock.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_console.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_disk.c
@@ -79,9 +75,7 @@ ${MYOS_ROOT}/kernel/interrupts/exception.c
 ${MYOS_ROOT}/kernel/interrupts/exception_format.c
 ${MYOS_ROOT}/kernel/interrupts/exception_handler.c
 
-${MYOS_ROOT}/kernel/interrupts/idt.c
 ${MYOS_ROOT}/kernel/interrupts/irq.c
-${MYOS_ROOT}/kernel/interrupts/isr.asm
 
 ${MYOS_ROOT}/kernel/interrupts/pic.c
 ${MYOS_ROOT}/kernel/interrupts/pit.c
@@ -91,7 +85,6 @@ ${MYOS_ROOT}/kernel/memory/memory_bitmap.c
 ${MYOS_ROOT}/kernel/memory/memory_boot.c
 ${MYOS_ROOT}/kernel/memory/memory_pmm.c
 ${MYOS_ROOT}/kernel/memory/memory_region.c
-${MYOS_ROOT}/kernel/memory/paging.c
 
 ${MYOS_ROOT}/kernel/memory/heap/heap.c
 
@@ -102,6 +95,7 @@ ${MYOS_ROOT}/fs/vfs.c
 ${MYOS_ROOT}/fs/vfs_fat.c
 
 ${DRIVER_SOURCES}
+${MYOS_ARCH_SOURCES}
 )
 
 # --------------------------------------------------
@@ -121,7 +115,7 @@ add_library(kernel_objects OBJECT
 target_compile_options(
     kernel_objects
     PRIVATE
-        $<$<COMPILE_LANGUAGE:C>:-m32>
+        $<$<COMPILE_LANGUAGE:C>:${MYOS_ARCH_C_FLAGS}>
         $<$<COMPILE_LANGUAGE:C>:-ffreestanding>
         $<$<COMPILE_LANGUAGE:C>:-fno-stack-protector>
         $<$<COMPILE_LANGUAGE:C>:-fno-pie>
@@ -136,7 +130,7 @@ target_compile_options(
 # --------------------------------------------------
 
 add_library(kernel_entry OBJECT
-    ${MYOS_ROOT}/kernel/kernel_entry.asm
+    ${MYOS_ARCH_ENTRY}
 )
 
 # --------------------------------------------------
@@ -158,8 +152,8 @@ target_link_options(kernel.elf PRIVATE
     -nostdlib
     -nodefaultlibs
     -nostartfiles
-    -Wl,-m,elf_i386
-    -T${MYOS_ROOT}/linker/linker.ld
+    ${MYOS_ARCH_LINK_FLAGS}
+    -T${MYOS_ARCH_LINKER_SCRIPT}
     # A kernel has no "executable stack" notion; silence the ld notes.
     -Wl,-z,noexecstack
     -Wl,--no-warn-rwx-segments

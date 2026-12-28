@@ -28,6 +28,10 @@ set(MYOS_BUILD ${CMAKE_BINARY_DIR})
 # computed from kernel.bin at build time (see cmake/boot.cmake).
 set(STAGE2_SECTORS 4)
 
+# Which processor the kernel is built for: a folder in kernel/arch.
+set(MYOS_ARCH i386)
+include(${CMAKE_SOURCE_DIR}/cmake/arch-${MYOS_ARCH}.cmake)
+
 # --------------------------------------------------
 # C compiler flags shared by the kernel and apps
 # --------------------------------------------------
@@ -57,6 +61,8 @@ include_directories(
     ${MYOS_ROOT}/fs
 
     ${MYOS_ROOT}/kernel
+    ${MYOS_ROOT}/kernel/arch
+    ${MYOS_ROOT}/kernel/arch/${MYOS_ARCH}
     ${MYOS_ROOT}/kernel/cpu
     ${MYOS_ROOT}/kernel/memory
     ${MYOS_ROOT}/kernel/memory/heap

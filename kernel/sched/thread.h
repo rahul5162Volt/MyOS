@@ -43,9 +43,9 @@ typedef struct thread
     char name[THREAD_NAME_LENGTH];
     thread_state_t state;
 
-    uint32_t esp;    /* saved stack pointer while switched out */
-    fpu_state_t fpu; /* and saved floating-point registers */
-    void* stack;     /* kmalloc'd stack (0 for "main") */
+    uintptr_t stack_pointer; /* saved while switched out */
+    fpu_state_t fpu;         /* and saved floating-point registers */
+    void* stack;             /* kmalloc'd stack (0 for "main") */
 
     uint64_t wake_tick;    /* THREAD_SLEEPING: when to wake */
     struct thread* joiner; /* thread waiting for this one to exit */
@@ -53,8 +53,8 @@ typedef struct thread
     thread_entry_t entry;
     void* argument;
 
-    uint32_t user_eip; /* where a user thread enters ring 3 */
-    uint32_t user_esp; /* and the stack it starts with there */
+    uintptr_t user_entry; /* where a user thread enters user mode */
+    uintptr_t user_stack; /* and the stack it starts with there */
 
     uint64_t ticks_run; /* time slices this thread has used */
 

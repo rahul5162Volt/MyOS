@@ -1,6 +1,6 @@
 #include "sync.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "kernel_panic.h"
 #include "time/timer.h"
 

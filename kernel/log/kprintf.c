@@ -1,7 +1,7 @@
 #include "kprintf.h"
 
 #include "console/console.h"
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "lib/format.h"
 #include "serial.h"
 

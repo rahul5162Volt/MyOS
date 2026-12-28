@@ -1,6 +1,6 @@
 #include "pci.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "cpu/io.h"
 #include "kprintf.h"
 
