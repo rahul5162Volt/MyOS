@@ -244,6 +244,8 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Bad programs refused", kernel_test_results.program_refused);
 
+        kernel_test_ui_test("C library in a program", kernel_test_results.program_library);
+
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 5)
@@ -401,6 +403,7 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("program_run", r->program_run, &passed, &failed);
     kernel_test_log("program_memory", r->program_memory, &passed, &failed);
     kernel_test_log("program_refused", r->program_refused, &passed, &failed);
+    kernel_test_log("program_library", r->program_library, &passed, &failed);
     kernel_test_log("syscall_files", r->syscall_files, &passed, &failed);
     kernel_test_log("syscall_file_pointers", r->syscall_file_pointers, &passed, &failed);
 
@@ -510,6 +513,7 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(program_run, test_program_run);
     KERNEL_TEST_RUN(program_memory, test_program_memory);
     KERNEL_TEST_RUN(program_refused, test_program_refused);
+    KERNEL_TEST_RUN(program_library, test_program_library);
     KERNEL_TEST_RUN(syscall_files, test_syscall_files);
     KERNEL_TEST_RUN(syscall_file_pointers, test_syscall_file_pointers);
 

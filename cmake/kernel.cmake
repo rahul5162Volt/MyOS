@@ -13,6 +13,7 @@ ${MYOS_ROOT}/kernel/cpu/gdt_flush.asm
 ${MYOS_ROOT}/kernel/cpu/usermode.asm
 ${MYOS_ROOT}/kernel/cpu/io.c
 
+${MYOS_ROOT}/kernel/lib/format.c
 ${MYOS_ROOT}/kernel/lib/string.c
 
 ${MYOS_ROOT}/kernel/log/kprintf.c

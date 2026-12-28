@@ -58,4 +58,4 @@ for ((i = 0; i < 40; i++)); do
 done
 mcopy -i "$volume" "$work/BIG.BIN" ::
 mmd -i "$volume" ::bin
-mcopy -i "$volume" "$(dirname "$IMAGE")/hello.elf" ::bin/
+mcopy -i "$volume" "$(dirname "$IMAGE")/hello.elf" "$(dirname "$IMAGE")/libtest.elf" ::bin/

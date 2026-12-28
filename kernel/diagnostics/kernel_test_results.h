@@ -87,6 +87,7 @@ typedef struct
     int program_run;
     int program_memory;
     int program_refused;
+    int program_library;
     int syscall_files;
     int syscall_file_pointers;
 } kernel_test_results_t;

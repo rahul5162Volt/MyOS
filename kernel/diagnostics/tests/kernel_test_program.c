@@ -2,9 +2,11 @@
 
 #include <stdint.h>
 
+#include "console/console.h"
 #include "heap.h"
 #include "kernel_test_disk.h"
 #include "kernel_test_vfs.h"
+#include "kprintf.h"
 #include "lib/string.h"
 #include "memory.h"
 #include "paging.h"
@@ -14,6 +16,8 @@
 
 #define TEST_PROGRAM        "/bin/hello.elf"
 #define TEST_EXIT_OK        42 /* HELLO_OK in user/hello.c */
+#define TEST_LIBRARY        "/bin/libtest.elf"
+#define TEST_LIBRARY_LINE   "libtest: -42 4294967295 00beef ok  |" /* as user/libtest.c prints it */
 #define TEST_IMAGE_MAX      32768
 #define KERNEL_TEST_ADDRESS 0xC0010000u
 
@@ -181,4 +185,44 @@ int test_program_refused(void)
     test_vfs_restore();
 
     return ok;
+}
+
+/* Whether the program output has a line that reads exactly `text`. */
+static int test_console_has(const char* text)
+{
+    for (uint32_t i = 0; i < CONSOLE_LINES; ++i)
+    {
+        if (strcmp(console_line(i), text) == 0)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
+int test_program_library(void)
+{
+    if (!test_vfs_mount_scratch())
+    {
+        return test_scratch_disk() == 0;
+    }
+
+    process_t* process = 0;
+    uint32_t pages = memory_get_free_pages();
+    int code = 0;
+
+    /* Its exit code is the number of the first check that failed, or 0. */
+    int ok = program_start(TEST_LIBRARY, &process) == 0 && process_wait(process, &code);
+
+    if (ok && code != 0)
+    {
+        kprintf("libtest: check %d failed\n", code);
+    }
+
+    test_vfs_restore();
+
+    /* The heap it grew went back with the process. */
+    return ok && code == 0 && test_console_has(TEST_LIBRARY_LINE) &&
+           memory_get_free_pages() == pages;
 }
