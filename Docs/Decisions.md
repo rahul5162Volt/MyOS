@@ -4,6 +4,8 @@
 | --- | --- |
 | Own two-stage BIOS bootloader | Already works; learning the boot path is part of the project. |
 | Stay 32-bit until after v0.7 | Finish a whole small OS before a port. |
+| v1.0 has a 32-bit and a 64-bit kernel from one source tree, built in v0.10, before the stability milestones | Rahul wants both; stack, memory and system call protection depend on the processor mode and would otherwise be built twice. |
+| One image holds both kernels and startup picks; the 64-bit kernel also runs 32-bit programs, not the other way around | Nothing for the user to choose, and today's programs test the new kernel early. |
 | Higher-half kernel at `0xC0000000` before user mode | Programs need the lower 3 GiB. |
 | FAT for the first filesystem | Disk images can be filled from Windows and Linux. |
 | Kernel heap at a fixed address (`0xF0000000`) | Cannot clash with device memory mappings. |
@@ -92,6 +94,7 @@
 | Only registered disks are cached, not the RAM copy of the boot volume; transfers over 32 KiB pass through | Registered devices live for good, so no sector outlives its disk; a long read would push out everything else. |
 | One cache lock, held across the disk transfer | A read can't put old data back after a write; the drivers take turns anyway. |
 | `mv` can move files between folders, but a folder can only be renamed where it is | Moving a folder needs its `..` changed and loops ruled out; nothing needs it yet. |
+| v1.0 is a complete, stable kernel on one core; multi-core, networking, accounts and an installer come after it | Multi-core changes how every part protects its data, which works against getting it stable first. |
 | USB support is xHCI only, for boot-protocol keyboards and mice on the controller's own ports | Current PCs have xHCI; the boot protocol needs no report parser. Hubs can follow. |
 | xHCI is polled once a tick by a kernel thread | PCI interrupts aren't routed; 10 ms is fast enough for typing and pointing. |
 | USB keys become the PS/2 scancodes and go through the same keyboard code | Modifiers, Caps Lock and programs work the same with either keyboard. |

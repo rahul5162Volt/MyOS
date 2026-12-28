@@ -649,13 +649,16 @@ After the 32-bit architecture is mature:
 - [ ] Shell
 - [ ] GUI
 - [ ] Applications
-- [ ] Networking
-- [ ] User accounts
 - [ ] Security
-- [ ] Installer
-- [ ] Recovery environment
 - [ ] Documentation
 - [ ] Release system
+
+After 1.0:
+
+- [ ] Networking
+- [ ] User accounts
+- [ ] Installer
+- [ ] Recovery environment
 
 ---
 
