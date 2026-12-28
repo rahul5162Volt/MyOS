@@ -27,6 +27,7 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - Deleting or renaming `/efi` or the files in it stops UEFI boot.
 - Diagnostics run on every boot; there is no way to skip them.
 - `run` loads the program with interrupts off.
+- ATA waits count status reads, not time: in QEMU a disk pause of about half a second fails a save. Likely cause of the two `editor_files` failures in CI (v0.10 step 1).
 - Disk transfers busy-wait and hold one lock; with interrupts off (in a system call) a large one would delay the clock. File calls are limited to 2 KiB per read, but a long directory search or cluster chain still runs with interrupts off.
 - One volume, at `/`, picked at boot: the first disk with a FAT volume. No mount call, no working directory, no seek.
 - A file call reports a disk error during path lookup as "not found".

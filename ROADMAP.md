@@ -104,6 +104,46 @@ Goal: folders and renaming work, repeated disk reads are faster, and MyOS is usa
 
 Done when: a folder can be created and a file renamed from the shell, a file read a second time comes from memory, and a USB keyboard and mouse work in QEMU with PS/2 input unused.
 
-## Later
+## v0.10 Files you can trust
 
-Networking (README 26), security and users (27), OS services (28), native development (29), 64-bit (31), and multi-core. These get their own milestones once v0.9 is done.
+Goal: Saved files survive disk errors and slow disks, and every basic file operation is there. README Milestones 22, 23 and 24.
+
+1. **Disk waits by time, with retries** (#84). Wait for a disk by the clock instead of a number of status reads, and retry before reporting an error. A pause of about half a second in QEMU makes a save fail today, the likely cause of the `editor_files` failures in CI.
+2. **Safe saving and clear disk errors** (#85). Saving never loses the old file: write the new one first, then swap. Report a disk error as a disk error, not as "not found".
+3. **Clock and programs run during disk work** (#86). System calls that wait for the disk no longer keep interrupts off, so the clock and other programs keep going.
+4. **Move and delete folders, append, `rm`, `cd`, `pwd`** (#87). Move a folder to another folder, delete an empty one, add to an existing file, and give the shell `rm`, `cd` and `pwd`.
+
+Done when: a save that fails keeps the old file, a disk that pauses for a few seconds loses nothing, and folders can be moved and deleted from the shell.
+
+## v0.11 Programs can't hurt the system
+
+Goal: A faulty or greedy program can be stopped and can't take the system down. README Milestones 6 and 14.
+
+1. **Guarded kernel stacks and read-only kernel code** (#88). An unmapped page under each kernel stack, a separate stack for the double fault handler so an overflow reaches the crash screen, and write protection for kernel code.
+2. **Memory limits** (#89). A limit on the memory each program takes, with some kept back for the kernel.
+3. **Ctrl+C and closing windows** (#90). Ctrl+C in the shell ends the running program, and closing a window always ends its program, even one that makes no system calls.
+
+Done when: a kernel stack overflow shows the crash screen, a program that asks for all memory is refused while the rest keeps working, and Ctrl+C ends a stuck program.
+
+## v0.12 Prove it
+
+Goal: Automatic tests show that the kernel survives what v0.10 and v0.11 protect against.
+
+1. **Disk failure and full memory tests** (#91). Make the disk fail and memory run out at many different points; nothing may crash or leak.
+2. **Random system call test** (#92). A program sends random bad system calls; the kernel must survive all of them.
+3. **Power-cut tests** (#93). Stop QEMU in the middle of a write, then check the disk and the files on it.
+4. **Overnight run** (#94). Start programs and save files for 8 hours, watching memory and files. Runs every night.
+
+Done when: all four kinds of test run automatically and pass.
+
+## v1.0 Stable kernel
+
+Goal: A complete and stable kernel: stable in QEMU, not tested on real hardware unless #29 is done by then. Bug fixes and documentation only.
+
+1. **Freeze, documentation and release** (#95). Fix what the tests find, bring the documentation up to date, and release.
+
+Done when: seven overnight runs in a row pass, CI has no unexplained failure in that time, and no known bug can crash the kernel or lose data.
+
+## After v1.0
+
+Multi-core, networking (README 26), user accounts (27), OS services (28), native development (29), 64-bit (31), and an installer and recovery environment. Multi-core comes first after v1.0: the kernel protects its data by turning interrupts off, which only works with one core, so it changes almost every part.

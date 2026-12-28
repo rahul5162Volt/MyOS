@@ -92,3 +92,4 @@
 | Only registered disks are cached, not the RAM copy of the boot volume; transfers over 32 KiB pass through | Registered devices live for good, so no sector outlives its disk; a long read would push out everything else. |
 | One cache lock, held across the disk transfer | A read can't put old data back after a write; the drivers take turns anyway. |
 | `mv` can move files between folders, but a folder can only be renamed where it is | Moving a folder needs its `..` changed and loops ruled out; nothing needs it yet. |
+| v1.0 is a complete, stable kernel on one core; multi-core, networking, accounts and an installer come after it | Multi-core changes how every part protects its data, which works against getting it stable first. |
