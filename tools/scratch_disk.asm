@@ -39,9 +39,11 @@
 ; chains don't depend on how big the compiler makes them.
 %define BIN_CLUSTER     360
 %define HELLO_CLUSTER   361
-%define PROGRAM_CLUSTERS 16
+%define PROGRAM_CLUSTERS 32
 %define LIBTEST_CLUSTER (HELLO_CLUSTER + PROGRAM_CLUSTERS)
 %define SH_CLUSTER      (LIBTEST_CLUSTER + PROGRAM_CLUSTERS)
+%define MENU_CLUSTER    (SH_CLUSTER + PROGRAM_CLUSTERS)
+%define EDIT_CLUSTER    (MENU_CLUSTER + PROGRAM_CLUSTERS)
 %define PROGRAM_BYTES   (PROGRAM_CLUSTERS * CLUSTER_BYTES)
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
@@ -147,6 +149,18 @@
     %endrep
     fat_pair EOC, SH_CLUSTER + 1         ; sh.elf
     %assign %%c SH_CLUSTER + 1
+    %rep (PROGRAM_CLUSTERS - 2) / 2
+        fat_pair %%c + 1, %%c + 2
+        %assign %%c %%c + 2
+    %endrep
+    fat_pair EOC, MENU_CLUSTER + 1       ; menu.elf
+    %assign %%c MENU_CLUSTER + 1
+    %rep (PROGRAM_CLUSTERS - 2) / 2
+        fat_pair %%c + 1, %%c + 2
+        %assign %%c %%c + 2
+    %endrep
+    fat_pair EOC, EDIT_CLUSTER + 1       ; edit.elf
+    %assign %%c EDIT_CLUSTER + 1
     %rep (PROGRAM_CLUSTERS - 2) / 2
         fat_pair %%c + 1, %%c + 2
         %assign %%c %%c + 2
@@ -271,6 +285,8 @@ deep_end:
     short_entry "HELLO   ELF", ATTR_FILE, HELLO_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "LIBTEST ELF", ATTR_FILE, LIBTEST_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "SH      ELF", ATTR_FILE, SH_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+    short_entry "MENU    ELF", ATTR_FILE, MENU_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+    short_entry "EDIT    ELF", ATTR_FILE, EDIT_CLUSTER, PROGRAM_BYTES, LOWER_NAME
 
     cluster HELLO_CLUSTER
 hello_program:
@@ -286,5 +302,15 @@ libtest_program:
 sh_program:
     incbin "sh.elf"
     times PROGRAM_BYTES - ($ - sh_program) db 0
+
+    cluster MENU_CLUSTER
+menu_program:
+    incbin "menu.elf"
+    times PROGRAM_BYTES - ($ - menu_program) db 0
+
+    cluster EDIT_CLUSTER
+edit_program:
+    incbin "edit.elf"
+    times PROGRAM_BYTES - ($ - edit_program) db 0
 
     times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0

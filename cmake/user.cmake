@@ -56,6 +56,36 @@ function(myos_add_program NAME)
     target_link_libraries(${NAME}.elf PRIVATE myos_libc gcc)
 endfunction()
 
+# Screens for programs: the kernel's own screen kit over the drawing calls.
+add_library(myos_ui STATIC
+    ${MYOS_ROOT}/os/screen_kit.c
+    ${MYOS_ROOT}/user/lib/screen.c
+)
+
+set(USER_UI_INCLUDE_DIRS
+    ${MYOS_ROOT}/os
+    ${MYOS_ROOT}/kernel
+    ${MYOS_ROOT}/drivers/input
+    ${MYOS_ROOT}/drivers/rtc
+    ${MYOS_ROOT}/drivers/video
+    ${MYOS_ROOT}/gui/font
+)
+
+target_include_directories(myos_ui PUBLIC ${USER_UI_INCLUDE_DIRS})
+target_link_libraries(myos_ui PUBLIC myos_libc gcc)
+target_compile_options(myos_ui PRIVATE "$<$<COMPILE_LANGUAGE:C>:${USER_C_OPTIONS}>")
+
+myos_add_program(menu ${MYOS_ROOT}/user/menu.c)
+myos_add_program(edit
+    ${MYOS_ROOT}/apps/editor/editor.c
+    ${MYOS_ROOT}/apps/editor/editor_app.c
+    ${MYOS_ROOT}/apps/editor/editor_document.c
+    ${MYOS_ROOT}/apps/editor/editor_file.c
+    ${MYOS_ROOT}/apps/editor/editor_selftest.c
+)
+target_link_libraries(menu.elf PRIVATE myos_ui)
+target_link_libraries(edit.elf PRIVATE myos_ui)
+
 myos_add_program(hello ${MYOS_ROOT}/user/hello.c)
 myos_add_program(sh ${MYOS_ROOT}/user/sh.c)
 myos_add_program(libtest ${MYOS_ROOT}/user/libtest.c)

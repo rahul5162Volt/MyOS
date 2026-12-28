@@ -149,6 +149,7 @@ static void sh_help(void)
     puts("ps               list processes");
     puts("mem              memory in use");
     puts("clear            empty the screen");
+    puts("edit <file>      the text editor");
     puts("reboot           restart the computer");
     puts("exit             leave the shell");
     puts("Anything else runs a program: a path, or a name in /bin.");

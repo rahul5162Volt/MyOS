@@ -31,6 +31,7 @@ ${MYOS_ROOT}/kernel/time/timer.c
 
 ${MYOS_ROOT}/kernel/syscall/syscall.c
 ${MYOS_ROOT}/kernel/console/console.c
+${MYOS_ROOT}/kernel/console/screen.c
 
 ${MYOS_ROOT}/kernel/diagnostics/kernel_test.c
 
@@ -51,6 +52,8 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_process.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_program.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_scheduler.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_shell.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_menu.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_session.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_sync.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_user.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_vfs.c

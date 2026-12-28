@@ -19,6 +19,9 @@ foreach(APP_SOURCE ${APP_SOURCES})
     )
 endforeach()
 
+# The editor is a program on disk (cmake/user.cmake), not part of the kernel.
+list(FILTER APP_SOURCES EXCLUDE REGEX "/apps/editor/")
+
 list(REMOVE_DUPLICATES APP_INCLUDE_DIRS)
 
 add_library(app_objects OBJECT

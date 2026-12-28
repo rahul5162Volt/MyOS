@@ -53,6 +53,7 @@ typedef struct
     int calculator_eval;
     int editor_lines;
     int editor_selection;
+    int editor_files;
     int sync_wait_queue;
     int sync_mutex_exclusion;
     int sync_mutex_blocking;
@@ -92,6 +93,7 @@ typedef struct
     int syscall_file_pointers;
     int shell_commands;
     int shell_programs;
+    int menu_program;
 } kernel_test_results_t;
 
 #endif

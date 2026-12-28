@@ -42,7 +42,7 @@
 | Programs are static ELF32 executables linked at 4 MiB, with code and data on separate pages | No relocation or dynamic linker needed, and code stays read-only. |
 | The loader reads the whole file into the kernel heap first (1 MiB limit) | Simple, needs no seeking, and a bad file is checked against its real size. |
 | A program's stack is 64 KiB at the top of its space, with unmapped pages above and below | An overflow faults instead of overwriting data. |
-| Test programs take fixed 16 KiB slots on the NASM-built test volume | NASM can't size the FAT chain from the file, and the Windows build needs no new tools. |
+| Test programs take fixed 32 KiB slots on the NASM-built test volume | NASM can't size the FAT chain from the file, and the Windows build needs no new tools. |
 | A file is written only through a handle from `create`, which empties it; writes go at the end | Enough to save files, with no seek, open flags or partial overwrite to get wrong. |
 | A file that is open can't be created again or deleted | Another handle never reads clusters that have been freed and reused. |
 | One lock for the whole VFS | A write changes the table and directories every other call reads; there is only one volume. |
@@ -53,3 +53,8 @@
 | One call, `run`, starts a program and waits for it; no PIDs to wait on | The shell runs one program at a time, so there are no orphans and only one program reads the keys. Background jobs would need separate start and wait calls. |
 | The shell is a ring-3 program; a kernel screen starts it and draws the console | The shell already is what step 4 boots into; drawing stays in the kernel until there is a terminal. |
 | Shell commands are built in, not separate programs | Fewer test-disk slots, and `ps` and `mem` are one call each. |
+| Programs draw with two calls, filled rectangle and text; `screen_kit` is built again on top of them for programs | Enough for every current screen, nothing to map or validate but a string, and one copy of the look. |
+| The menu is a program; it ends with a code to ask the kernel for a screen that is still in the kernel | Those screens can't run inside a system call, which has interrupts off. |
+| Without `/bin/menu.elf` the kernel shows a short screen with diagnostics and restart | `os.bin` alone must still boot; step #25 puts the programs on the boot disk. |
+| The editor works on a file (`/notes.txt` unless named) and refuses one it can't hold whole | A program's memory ends with it, and saving a cut file would lose text. |
+| The editor's tests run inside the program (`edit --selftest`) | The editor is no longer part of the kernel image. |

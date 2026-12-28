@@ -68,6 +68,23 @@
 #define SYSCALL_CLEAR        20 /* (): empties the console; 0 */
 #define SYSCALL_REBOOT       21 /* (): restarts the computer */
 
+/*
+ * The screen. A position is SCREEN_POINT(x, y) in pixels and a size
+ * SCREEN_POINT(width, height); what falls outside is cut off. Colors
+ * are 0x00RRGGBB.
+ */
+#define SYSCALL_DRAW_RECT 22 /* (position, size, color): fills; 0 */
+/* (position, text, color | scale << 24): scale 1 or 2; 0 */
+#define SYSCALL_DRAW_TEXT 23
+/* (milliseconds): the next key event, or 0 if none came in that time */
+#define SYSCALL_WAIT_KEY    24
+#define SYSCALL_SYSTEM_INFO 25 /* (system_info_t*): 0 */
+
+#define SCREEN_POINT(x, y) (((uint32_t)(x) & 0xFFFF) | ((uint32_t)(y) << 16))
+
+/* The text of one draw call, the closing 0 included; the rest is cut. */
+#define SYSCALL_DRAW_TEXT_MAX 128
+
 #define PROGRAM_ERROR_NOT_PROGRAM (-100) /* not an ELF program this kernel runs */
 #define PROGRAM_ERROR_NO_MEMORY   (-101)
 #define PROGRAM_ERROR_ARGUMENTS   (-102) /* too many or too long */
@@ -92,6 +109,13 @@ typedef struct
     uint32_t total_kb;
     uint32_t free_kb;
 } memory_info_t;
+
+typedef struct
+{
+    uint32_t screen_width;
+    uint32_t screen_height;
+    uint32_t threads;
+} system_info_t;
 
 #define SYSCALL_ERROR_NO_MEMORY (-8) /* same value as VFS_ERROR_NO_MEMORY */
 

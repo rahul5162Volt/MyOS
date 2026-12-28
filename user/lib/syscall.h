@@ -127,6 +127,27 @@ static inline void sys_clear(void)
     syscall3(SYSCALL_CLEAR, 0, 0, 0);
 }
 
+static inline void sys_draw_rect(uint32_t position, uint32_t size, uint32_t color)
+{
+    syscall3(SYSCALL_DRAW_RECT, position, size, color);
+}
+
+static inline void sys_draw_text(uint32_t position, const char* text, uint32_t color,
+                                 uint32_t scale)
+{
+    syscall3(SYSCALL_DRAW_TEXT, position, (uint32_t)text, (color & 0x00FFFFFF) | (scale << 24));
+}
+
+static inline uint32_t sys_wait_key(uint32_t milliseconds)
+{
+    return (uint32_t)syscall3(SYSCALL_WAIT_KEY, milliseconds, 0, 0);
+}
+
+static inline int32_t sys_system_info(system_info_t* info)
+{
+    return syscall3(SYSCALL_SYSTEM_INFO, (uint32_t)info, 0, 0);
+}
+
 static inline void sys_reboot(void)
 {
     syscall3(SYSCALL_REBOOT, 0, 0, 0);
