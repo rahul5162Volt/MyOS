@@ -49,6 +49,9 @@
 ; The last one carries the fonts and takes three slots.
 %define DISPLAY_CLUSTERS (PROGRAM_CLUSTERS * 3)
 %define DISPLAY_BYTES   (DISPLAY_CLUSTERS * CLUSTER_BYTES)
+; The 64-bit build adds the 32-bit hello and libtest.
+%define HELLO32_CLUSTER (DISPLAY_CLUSTER + DISPLAY_CLUSTERS)
+%define LIBT32_CLUSTER  (HELLO32_CLUSTER + PROGRAM_CLUSTERS)
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
 %macro short_entry 4-5 0
@@ -175,6 +178,20 @@
         fat_pair %%c + 1, %%c + 2
         %assign %%c %%c + 2
     %endrep
+%ifdef KERNEL64
+    fat_pair EOC, HELLO32_CLUSTER + 1    ; hello32.elf
+    %assign %%c HELLO32_CLUSTER + 1
+    %rep (PROGRAM_CLUSTERS - 2) / 2
+        fat_pair %%c + 1, %%c + 2
+        %assign %%c %%c + 2
+    %endrep
+    fat_pair EOC, LIBT32_CLUSTER + 1     ; libt32.elf
+    %assign %%c LIBT32_CLUSTER + 1
+    %rep (PROGRAM_CLUSTERS - 2) / 2
+        fat_pair %%c + 1, %%c + 2
+        %assign %%c %%c + 2
+    %endrep
+%endif
     fat_pair EOC, 0
     times FAT_SECTORS * SECTOR - ($ - %%start) db 0
 %endmacro
@@ -298,6 +315,10 @@ deep_end:
     short_entry "MENU    ELF", ATTR_FILE, MENU_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "EDIT    ELF", ATTR_FILE, EDIT_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, DISPLAY_BYTES, LOWER_NAME
+%ifdef KERNEL64
+    short_entry "HELLO32 ELF", ATTR_FILE, HELLO32_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+    short_entry "LIBT32  ELF", ATTR_FILE, LIBT32_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+%endif
 
     cluster HELLO_CLUSTER
 hello_program:
@@ -328,5 +349,17 @@ edit_program:
 display_program:
     incbin "display.elf"
     times DISPLAY_BYTES - ($ - display_program) db 0
+
+%ifdef KERNEL64
+    cluster HELLO32_CLUSTER
+hello32_program:
+    incbin "hello32.elf"
+    times PROGRAM_BYTES - ($ - hello32_program) db 0
+
+    cluster LIBT32_CLUSTER
+libt32_program:
+    incbin "libtest32.elf"
+    times PROGRAM_BYTES - ($ - libt32_program) db 0
+%endif
 
     times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0

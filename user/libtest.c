@@ -51,7 +51,7 @@ static int check_heap(void)
     {
         size[i] = 1 + (i * 977) % 5000;
         block[i] = (uint8_t*)malloc(size[i]);
-        CHECK(20, block[i] != 0 && ((uintptr_t)block[i] & 7) == 0);
+        CHECK(20, block[i] != 0 && ((uintptr_t)block[i] % (2 * sizeof(void*))) == 0);
         memset(block[i], (int)i, size[i]);
     }
 
@@ -123,8 +123,53 @@ static int check_decimals(void)
     return 0;
 }
 
-int main(void)
+/*
+ * Starts another program, so argv crosses the kernel from this one. On
+ * the 64-bit kernel the 32-bit build of this file runs a 64-bit hello.
+ */
+static int check_run(void)
 {
+    char name[] = "/bin/hello.elf";
+    char* argv[] = {name, 0};
+    int code = 0;
+
+    CHECK(50, sys_run(name, argv, &code) == 0 && code == 42);
+
+    return 0;
+}
+
+#ifdef __x86_64__
+/*
+ * `libtest high-pointer`: the address of valid memory plus 4 GiB. The
+ * kernel must see all of it and end the program, not cut it to 32 bits
+ * and accept it.
+ */
+static void pass_high_pointer(void)
+{
+    static const char text[] = "x";
+
+    sys_write((const char*)((uintptr_t)text + 0x100000000ull), 1);
+}
+#endif
+
+int main(int argc, char** argv)
+{
+#ifdef __x86_64__
+    if (argc > 1 && strcmp(argv[1], "high-pointer") == 0)
+    {
+        pass_high_pointer();
+        return 60;
+    }
+
+    int local = 0;
+
+    /* A 64-bit program's stack, and so argv, is above 4 GiB. */
+    CHECK(61, (uintptr_t)&local > 0xFFFFFFFFull && (uintptr_t)argv > 0xFFFFFFFFull);
+#else
+    (void)argc;
+    (void)argv;
+#endif
+
     int failed = check_strings();
 
     if (failed == 0)
@@ -135,6 +180,11 @@ int main(void)
     if (failed == 0)
     {
         failed = check_decimals();
+    }
+
+    if (failed == 0)
+    {
+        failed = check_run();
     }
 
     /* The diagnostics look for this exact line. */

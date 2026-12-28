@@ -34,17 +34,17 @@
  * A program that hands the kernel memory it doesn't own is broken or
  * hostile: it ends the way it would have if it had touched it itself.
  */
-static void syscall_bad_pointer(uint32_t address) __attribute__((noreturn));
+static void syscall_bad_pointer(uintptr_t address) __attribute__((noreturn));
 
-static void syscall_bad_pointer(uint32_t address)
+static void syscall_bad_pointer(uintptr_t address)
 {
-    kprintf("user fault: pid %u: bad system call pointer %08x: process ended\n",
-            (unsigned)process_current()->pid, (unsigned)address);
+    kprintf("user fault: pid %u: bad system call pointer %08llx: process ended\n",
+            (unsigned)process_current()->pid, (unsigned long long)address);
 
     process_exit(PROCESS_EXIT_FAULT(EXCEPTION_PAGE_FAULT));
 }
 
-static int32_t syscall_write(uint32_t address, uint32_t length)
+static int32_t syscall_write(uintptr_t address, uint32_t length)
 {
     char text[SYSCALL_WRITE_MAX];
 
@@ -116,7 +116,7 @@ static uint32_t syscall_wait_key(uint32_t milliseconds)
     return syscall_pack_key(event);
 }
 
-static int syscall_wait_mouse(uint32_t address, uint32_t milliseconds)
+static int syscall_wait_mouse(uintptr_t address, uint32_t milliseconds)
 {
     mouse_event_t event;
 
@@ -161,7 +161,7 @@ static void syscall_draw_rect(uint32_t position, uint32_t size, uint32_t color)
     }
 }
 
-static void syscall_draw_text(uint32_t position, uint32_t address, uint32_t style)
+static void syscall_draw_text(uint32_t position, uintptr_t address, uint32_t style)
 {
     char text[SYSCALL_DRAW_TEXT_MAX];
     uint32_t length = 0;
@@ -210,7 +210,7 @@ static uint32_t syscall_time(void)
  * Copies a path from the program. Returns 0, or VFS_ERROR_BAD_PATH if
  * it is too long.
  */
-static int syscall_path(uint32_t address, char* path)
+static int syscall_path(uintptr_t address, char* path)
 {
     for (uint32_t i = 0; i < VFS_PATH_MAX; ++i)
     {
@@ -229,7 +229,7 @@ static int syscall_path(uint32_t address, char* path)
 }
 
 /* Hands a result to the program. */
-static void syscall_copy_out(uint32_t address, const void* data, uint32_t size)
+static void syscall_copy_out(uintptr_t address, const void* data, uint32_t size)
 {
     if (!process_copy_to(process_current(), address, data, size))
     {
@@ -237,7 +237,7 @@ static void syscall_copy_out(uint32_t address, const void* data, uint32_t size)
     }
 }
 
-static void syscall_system_info(uint32_t address)
+static void syscall_system_info(uintptr_t address)
 {
     const video_info_t* video = (const video_info_t*)VIDEO_INFO_ADDRESS;
     system_info_t info = {video->width, video->height, scheduler_thread_count()};
@@ -253,7 +253,7 @@ static void syscall_system_info(uint32_t address)
     syscall_copy_out(address, &info, sizeof(info));
 }
 
-static int syscall_screen_map(uint32_t address)
+static int syscall_screen_map(uintptr_t address)
 {
     const video_info_t* video = (const video_info_t*)VIDEO_INFO_ADDRESS;
     process_t* process = process_current();
@@ -291,7 +291,7 @@ static int syscall_screen_map(uint32_t address)
     return 0;
 }
 
-static int32_t syscall_file_write(int handle, uint32_t address, uint32_t size)
+static int32_t syscall_file_write(int handle, uintptr_t address, uint32_t size)
 {
     uint8_t data[SYSCALL_FILE_WRITE_MAX];
 
@@ -308,7 +308,7 @@ static int32_t syscall_file_write(int handle, uint32_t address, uint32_t size)
     return vfs_write(&process_current()->files, handle, data, size);
 }
 
-static int syscall_create(uint32_t path_address)
+static int syscall_create(uintptr_t path_address)
 {
     char path[VFS_PATH_MAX];
     int error = syscall_path(path_address, path);
@@ -316,7 +316,7 @@ static int syscall_create(uint32_t path_address)
     return error != 0 ? error : vfs_create(&process_current()->files, path);
 }
 
-static int syscall_delete(uint32_t path_address)
+static int syscall_delete(uintptr_t path_address)
 {
     char path[VFS_PATH_MAX];
     int error = syscall_path(path_address, path);
@@ -324,7 +324,7 @@ static int syscall_delete(uint32_t path_address)
     return error != 0 ? error : vfs_delete(path);
 }
 
-static int syscall_mkdir(uint32_t path_address)
+static int syscall_mkdir(uintptr_t path_address)
 {
     char path[VFS_PATH_MAX];
     int error = syscall_path(path_address, path);
@@ -332,7 +332,7 @@ static int syscall_mkdir(uint32_t path_address)
     return error != 0 ? error : vfs_mkdir(path);
 }
 
-static int syscall_rename(uint32_t from_address, uint32_t to_address)
+static int syscall_rename(uintptr_t from_address, uintptr_t to_address)
 {
     char from[VFS_PATH_MAX];
     char to[VFS_PATH_MAX];
@@ -343,7 +343,7 @@ static int syscall_rename(uint32_t from_address, uint32_t to_address)
     return error != 0 ? error : vfs_rename(from, to);
 }
 
-static int syscall_open(uint32_t path_address)
+static int syscall_open(uintptr_t path_address)
 {
     char path[VFS_PATH_MAX];
     int error = syscall_path(path_address, path);
@@ -351,7 +351,7 @@ static int syscall_open(uint32_t path_address)
     return error != 0 ? error : vfs_open(&process_current()->files, path);
 }
 
-static int32_t syscall_read(int handle, uint32_t address, uint32_t size)
+static int32_t syscall_read(int handle, uintptr_t address, uint32_t size)
 {
     uint8_t data[SYSCALL_READ_MAX];
 
@@ -376,7 +376,7 @@ static int32_t syscall_read(int handle, uint32_t address, uint32_t size)
     return result;
 }
 
-static int syscall_stat(uint32_t path_address, uint32_t stat_address)
+static int syscall_stat(uintptr_t path_address, uintptr_t stat_address)
 {
     char path[VFS_PATH_MAX];
     vfs_stat_t stat;
@@ -395,7 +395,7 @@ static int syscall_stat(uint32_t path_address, uint32_t stat_address)
     return error;
 }
 
-static int syscall_read_dir(int handle, uint32_t address)
+static int syscall_read_dir(int handle, uintptr_t address)
 {
     vfs_dir_entry_t entry;
     int result = vfs_read_dir(&process_current()->files, handle, &entry);
@@ -419,19 +419,23 @@ static int32_t syscall_sbrk(uint32_t bytes)
  * Copies the program's argv into `block`, the strings one after another.
  * Returns how many there are, or PROGRAM_ERROR_ARGUMENTS.
  */
-static int syscall_arguments(uint32_t address, char* block, uint32_t* size)
+static int syscall_arguments(uintptr_t address, char* block, uint32_t* size)
 {
     uint32_t used = 0;
 
     for (int count = 0;; ++count)
     {
-        uint32_t text = 0;
+        /* As wide as the caller's pointers; the low half comes first. */
+        uint64_t pointer = 0;
+        uint32_t width = process_current()->wide ? sizeof(uint64_t) : sizeof(uint32_t);
 
-        if (!process_read_memory(process_current(), address + (uint32_t)count * sizeof(text), &text,
-                                 sizeof(text)))
+        if (!process_read_memory(process_current(), address + (uint32_t)count * width, &pointer,
+                                 width))
         {
             syscall_bad_pointer(address);
         }
+
+        uintptr_t text = (uintptr_t)pointer;
 
         if (text == 0)
         {
@@ -465,7 +469,7 @@ static int syscall_arguments(uint32_t address, char* block, uint32_t* size)
  * Starts the program a call names, with its arguments. Returns 0 or the
  * error the call gives back.
  */
-static int syscall_start(uint32_t path_address, uint32_t argv_address, process_t** child)
+static int syscall_start(uintptr_t path_address, uintptr_t argv_address, process_t** child)
 {
     char path[VFS_PATH_MAX];
     char block[PROGRAM_ARGUMENT_BYTES_MAX];
@@ -487,7 +491,7 @@ static int syscall_start(uint32_t path_address, uint32_t argv_address, process_t
     return program_start_args(path, block, (uint32_t)count, size, child);
 }
 
-static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t code_address)
+static int syscall_run(uintptr_t path_address, uintptr_t argv_address, uintptr_t code_address)
 {
     process_t* child = 0;
     int code = 0;
@@ -514,7 +518,7 @@ static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t co
     return 0;
 }
 
-static int syscall_window_start(uint32_t path_address, uint32_t argv_address, uint32_t size)
+static int syscall_window_start(uintptr_t path_address, uintptr_t argv_address, uint32_t size)
 {
     process_t* child = 0;
     int id = app_window_create(process_current()->pid, size);
@@ -537,7 +541,7 @@ static int syscall_window_start(uint32_t path_address, uint32_t argv_address, ui
     return id;
 }
 
-static int syscall_window_read(int id, uint32_t address)
+static int syscall_window_read(int id, uintptr_t address)
 {
     window_event_t event;
 
@@ -568,7 +572,7 @@ static void syscall_end_if_closed(void)
     }
 }
 
-static int syscall_process_info(uint32_t index, uint32_t address)
+static int syscall_process_info(uint32_t index, uintptr_t address)
 {
     process_info_t info;
 
@@ -582,7 +586,7 @@ static int syscall_process_info(uint32_t index, uint32_t address)
     return 1;
 }
 
-static void syscall_memory_info(uint32_t address)
+static void syscall_memory_info(uintptr_t address)
 {
     const uint32_t page_kb = MEMORY_PAGE_SIZE / 1024;
     memory_info_t info = {memory_get_total_pages() * page_kb, memory_get_free_pages() * page_kb};
@@ -603,10 +607,10 @@ void syscall_dispatch(exception_frame_t* frame)
 
     syscall_end_if_closed();
 
-    /* 32-bit values: what today's programs pass. */
-    uint32_t first = (uint32_t)arch_syscall_argument(frame, 0);
-    uint32_t second = (uint32_t)arch_syscall_argument(frame, 1);
-    uint32_t third = (uint32_t)arch_syscall_argument(frame, 2);
+    /* Pointers keep their full width; numbers are 32-bit. */
+    uintptr_t first = arch_syscall_argument(frame, 0);
+    uintptr_t second = arch_syscall_argument(frame, 1);
+    uintptr_t third = arch_syscall_argument(frame, 2);
 
     switch (arch_syscall_number(frame))
     {
@@ -615,11 +619,11 @@ void syscall_dispatch(exception_frame_t* frame)
             process_exit((int)(first & 0xFF));
 
         case SYSCALL_WRITE:
-            result = (uint32_t)syscall_write(first, second);
+            result = (uint32_t)syscall_write(first, (uint32_t)second);
             break;
 
         case SYSCALL_SLEEP:
-            timer_sleep_ms(first);
+            timer_sleep_ms((uint32_t)first);
             break;
 
         case SYSCALL_GETPID:
@@ -647,7 +651,7 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_READ:
-            result = (uint32_t)syscall_read((int)first, second, third);
+            result = (uint32_t)syscall_read((int)first, second, (uint32_t)third);
             break;
 
         case SYSCALL_CLOSE:
@@ -667,7 +671,7 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_FILE_WRITE:
-            result = (uint32_t)syscall_file_write((int)first, second, third);
+            result = (uint32_t)syscall_file_write((int)first, second, (uint32_t)third);
             break;
 
         case SYSCALL_DELETE:
@@ -683,7 +687,7 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_SBRK:
-            result = (uint32_t)syscall_sbrk(first);
+            result = (uint32_t)syscall_sbrk((uint32_t)first);
             break;
 
         case SYSCALL_RUN:
@@ -691,7 +695,7 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_PROCESS_INFO:
-            result = (uint32_t)syscall_process_info(first, second);
+            result = (uint32_t)syscall_process_info((uint32_t)first, second);
             break;
 
         case SYSCALL_MEMORY_INFO:
@@ -716,15 +720,15 @@ void syscall_dispatch(exception_frame_t* frame)
             cpu_reboot();
 
         case SYSCALL_DRAW_RECT:
-            syscall_draw_rect(first, second, third);
+            syscall_draw_rect((uint32_t)first, (uint32_t)second, (uint32_t)third);
             break;
 
         case SYSCALL_DRAW_TEXT:
-            syscall_draw_text(first, second, third);
+            syscall_draw_text((uint32_t)first, second, (uint32_t)third);
             break;
 
         case SYSCALL_WAIT_KEY:
-            result = syscall_wait_key(first);
+            result = syscall_wait_key((uint32_t)first);
             break;
 
         case SYSCALL_SYSTEM_INFO:
@@ -736,11 +740,11 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_WAIT_MOUSE:
-            result = (uint32_t)syscall_wait_mouse(first, second);
+            result = (uint32_t)syscall_wait_mouse(first, (uint32_t)second);
             break;
 
         case SYSCALL_WINDOW_START:
-            result = (uint32_t)syscall_window_start(first, second, third);
+            result = (uint32_t)syscall_window_start(first, second, (uint32_t)third);
             break;
 
         case SYSCALL_WINDOW_READ:
@@ -748,7 +752,7 @@ void syscall_dispatch(exception_frame_t* frame)
             break;
 
         case SYSCALL_WINDOW_KEY:
-            result = (uint32_t)app_window_key(process_current()->pid, (int)first, second);
+            result = (uint32_t)app_window_key(process_current()->pid, (int)first, (uint32_t)second);
             break;
 
         case SYSCALL_WINDOW_CLOSE:

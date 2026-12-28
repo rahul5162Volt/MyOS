@@ -3,9 +3,11 @@
 
 /*
  * The system call interface programs see. A program puts the call
- * number in eax and up to three arguments in ebx, ecx and edx, then
- * runs `int 0x80`. The result comes back in eax; every other register is
- * unchanged. Negative results are errors.
+ * number in eax and up to three arguments in ebx, ecx and edx (rbx, rcx
+ * and rdx in a 64-bit program), then runs `int 0x80`. The result comes
+ * back in eax; every other register is unchanged. Negative results are
+ * errors. The structs below are the same for both kinds of program; only
+ * pointers, and so argv arrays, differ in size.
  *
  * Numbers are part of the interface: add new ones at the end.
  */
@@ -143,6 +145,7 @@
 #define PROGRAM_ERROR_NOT_PROGRAM (-100) /* not an ELF program this kernel runs */
 #define PROGRAM_ERROR_NO_MEMORY   (-101)
 #define PROGRAM_ERROR_ARGUMENTS   (-102) /* too many or too long */
+#define PROGRAM_ERROR_64BIT       (-106) /* a 64-bit program on the 32-bit kernel */
 
 #define PROGRAM_ARGUMENTS_MAX      16  /* the name included */
 #define PROGRAM_ARGUMENT_BYTES_MAX 512 /* all of them, closing 0s included */

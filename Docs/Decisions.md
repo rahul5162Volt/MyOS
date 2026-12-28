@@ -109,3 +109,6 @@
 | Registers above 4 GiB are reached through a 4 MiB page (PSE-36) | UEFI may put a 64-bit BAR there, and this needs no PAE. |
 | Disk drivers limit their waits by the processor's cycle counter, measured against the ticks at boot | System calls run with interrupts off, so ticks stand still; a count of status reads is not a length of time. |
 | A wait lasts up to 10 s, and the block layer tries a failed transfer three times | A busy drive or host can pause for seconds. A whole write is repeated, flush included, as a failed flush may lose data. |
+| 64-bit programs use `int 0x80` with the same numbers, registers and structs; only pointers are wider | One system call table and one C library for both; `syscall`/`sysret` would add a second entry path for speed nothing needs yet. |
+| A 64-bit program's code and heap stay at the 32-bit addresses; its stack is just under the top of the lower half | Nothing else had to move, and every pointer to `argv` or a local is above 4 GiB, so one cut to 32 bits fails at once. |
+| The 64-bit image holds only 64-bit programs; 32-bit ones are tested from the scratch disk | Two sets don't fit comfortably on a 1.44 MiB image; #102 decides what one image holds. |

@@ -186,7 +186,8 @@ static void display_present(const screen_map_t* screen, const canvas_t* canvas)
 
     for (int y = clip.y; y < clip.y + clip.height; ++y)
     {
-        uint32_t* to = (uint32_t*)(screen->pixels + (uint32_t)y * screen->pitch) + clip.x;
+        uint32_t* to =
+            (uint32_t*)(uintptr_t)(screen->pixels + (uint32_t)y * screen->pitch) + clip.x;
         const uint32_t* from = &canvas->pixels[y * canvas->width + clip.x];
 
         memcpy(to, from, (uint32_t)clip.width * sizeof(*to));
@@ -349,7 +350,8 @@ static int display_selftest(const screen_map_t* screen)
 
     /* The last pixel: reachable, and written back as it was. */
     volatile uint32_t* last =
-        (uint32_t*)(screen->pixels + (screen->height - 1) * screen->pitch) + screen->width - 1;
+        (uint32_t*)(uintptr_t)(screen->pixels + (screen->height - 1) * screen->pitch) +
+        screen->width - 1;
 
     *last = *last;
 
@@ -412,7 +414,7 @@ int main(int argc, char** argv)
     if (strcmp(option, "--badwrite") == 0)
     {
         /* Ends the process: the kernel must not read the screen as memory. */
-        sys_write((const char*)screen.pixels, 4);
+        sys_write((const char*)(uintptr_t)screen.pixels, 4);
         return 1;
     }
 

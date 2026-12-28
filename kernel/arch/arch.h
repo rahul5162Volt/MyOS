@@ -50,7 +50,7 @@ void thread_start(void);
  * access and every other register zero. The only ways back are
  * interrupts and faults.
  */
-void cpu_enter_user_mode(uintptr_t entry, uintptr_t stack_top) __attribute__((noreturn));
+void cpu_enter_user_mode(uintptr_t entry, uintptr_t stack_top, int wide) __attribute__((noreturn));
 
 /* --- Interrupts, exceptions and system calls ----------------------- */
 

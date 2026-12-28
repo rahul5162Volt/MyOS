@@ -40,6 +40,8 @@ typedef struct process
     vfs_files_t files;  /* what its file calls have open */
     uint32_t heap_size; /* bytes mapped from SYSCALL_HEAP_BASE; whole pages */
 
+    int wide; /* runs a 64-bit program */
+
     uint32_t window; /* the app window it runs in, 0 for none (app_window.h) */
 
     struct process* next; /* list of all processes */
@@ -55,14 +57,14 @@ process_t* process_create(const char* name);
  * Returns 0 on a bad range, an overlap or out of memory. Pages mapped
  * before a failure stay with the process and are freed with it.
  */
-int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint32_t flags);
+int process_map_memory(process_t* process, uintptr_t address, uint32_t size, uint32_t flags);
 
 /*
  * Maps device memory, writable, at [address, ...): address page-aligned,
  * physical keeps its offset in the page. Mapping the same again is fine.
  * Returns 0 on a bad range, an overlap or out of memory.
  */
-int process_map_device(process_t* process, uint32_t address, uint32_t physical, uint32_t size);
+int process_map_device(process_t* process, uintptr_t address, uint32_t physical, uint32_t size);
 
 /*
  * Grows the program's heap by at least `bytes`, in whole pages. Returns
@@ -80,31 +82,31 @@ thread_t* process_start_thread(process_t* process, const char* name, thread_entr
  * (this is how a program gets loaded). Returns 0, having copied
  * nothing, if any of the range is not mapped.
  */
-int process_write_memory(process_t* process, uint32_t address, const void* data, uint32_t size);
+int process_write_memory(process_t* process, uintptr_t address, const void* data, uint32_t size);
 
 /*
  * Copies out of memory the process has mapped. Returns 0, having
  * copied nothing, if any of the range is not mapped (which includes
  * every kernel address).
  */
-int process_read_memory(const process_t* process, uint32_t address, void* buffer, uint32_t size);
+int process_read_memory(const process_t* process, uintptr_t address, void* buffer, uint32_t size);
 
 /*
  * Like process_write_memory(), but for a system call's results: it
  * also returns 0 if any of the range is read-only for the program.
  */
-int process_copy_to(process_t* process, uint32_t address, const void* data, uint32_t size);
+int process_copy_to(process_t* process, uintptr_t address, const void* data, uint32_t size);
 
 /* Whether the program may write all of [address, address + size). */
-int process_memory_writable(const process_t* process, uint32_t address, uint32_t size);
+int process_memory_writable(const process_t* process, uintptr_t address, uint32_t size);
 
 /*
  * Starts a thread that runs in ring 3 from `entry` with its stack
  * pointer at `stack_top`; both are addresses in the process. All other
  * registers start at zero. 0 if out of memory or out of range.
  */
-thread_t* process_start_user_thread(process_t* process, const char* name, uint32_t entry,
-                                    uint32_t stack_top);
+thread_t* process_start_user_thread(process_t* process, const char* name, uintptr_t entry,
+                                    uintptr_t stack_top);
 
 /* The caller's process, or 0 for a kernel thread. */
 process_t* process_current(void);

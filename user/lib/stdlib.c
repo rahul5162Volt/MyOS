@@ -11,12 +11,17 @@
  * the first free block that fits and joins free neighbors on the way.
  */
 
+/* What the compiler may assume of malloc's result: 16 bytes in 64-bit code. */
+#ifdef __x86_64__
+#define STDLIB_ALIGN 16u
+#else
 #define STDLIB_ALIGN 8u
-#define STDLIB_GROW  0x10000u /* ask the kernel for at least this much */
+#endif
+#define STDLIB_GROW 0x10000u /* ask the kernel for at least this much */
 
 typedef struct
 {
-    uint32_t size; /* of the bytes after the header; a multiple of STDLIB_ALIGN */
+    _Alignas(STDLIB_ALIGN) uint32_t size; /* of the bytes after it; a multiple of STDLIB_ALIGN */
     uint32_t used;
 } stdlib_block_t;
 
