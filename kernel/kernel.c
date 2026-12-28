@@ -138,6 +138,8 @@ static kernel_status_t kernel_initialize(void)
 
     __asm__ volatile("sti");
 
+    timer_calibrate();
+
     kprintf("Interrupts enabled (timer %u Hz, keyboard IRQ1), scheduler running\n",
             (unsigned)TIMER_HZ);
 

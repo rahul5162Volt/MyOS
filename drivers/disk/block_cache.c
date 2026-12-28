@@ -128,7 +128,7 @@ int block_cache_read(block_device_t* device, uint32_t lba, uint32_t count, void*
     /* Long transfers would push out everything else. The device is never behind. */
     if (cache_data == 0 || count > BLOCK_CACHE_TRANSFER_MAX)
     {
-        return device->read(device, lba, count, buffer);
+        return block_device_read(device, lba, count, buffer);
     }
 
     mutex_lock(&cache_lock);
@@ -137,7 +137,7 @@ int block_cache_read(block_device_t* device, uint32_t lba, uint32_t count, void*
 
     if (!ok)
     {
-        ok = device->read(device, lba, count, buffer);
+        ok = block_device_read(device, lba, count, buffer);
 
         for (uint32_t i = 0; ok && i < count; ++i)
         {
@@ -154,7 +154,7 @@ int block_cache_write(block_device_t* device, uint32_t lba, uint32_t count, cons
 {
     if (cache_data == 0)
     {
-        return device->write(device, lba, count, buffer);
+        return block_device_write(device, lba, count, buffer);
     }
 
     mutex_lock(&cache_lock);
@@ -162,7 +162,7 @@ int block_cache_write(block_device_t* device, uint32_t lba, uint32_t count, cons
     /* Dropped first: after a failed or cut off write, the disk's content is unknown. */
     cache_drop(device, lba, count);
 
-    int ok = device->write(device, lba, count, buffer);
+    int ok = block_device_write(device, lba, count, buffer);
 
     for (uint32_t i = 0; ok && count <= BLOCK_CACHE_TRANSFER_MAX && i < count; ++i)
     {

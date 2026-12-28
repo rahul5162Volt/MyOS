@@ -10,6 +10,11 @@
 static volatile uint64_t timer_tick_count;
 static int timer_apic;
 
+#define TIMER_CALIBRATION_TICKS 5
+
+/* Until measured: a very fast processor, so that no limit ends early. */
+static uint32_t timer_cycles_per_ms = 5000000;
+
 void timer_initialize(void)
 {
     timer_tick_count = 0;
@@ -85,4 +90,41 @@ void timer_sleep_ms(uint32_t milliseconds)
     {
         cpu_halt();
     }
+}
+
+void timer_calibrate(void)
+{
+    uint64_t tick = timer_ticks();
+
+    /* Start on the edge of a tick. */
+    while (timer_ticks() == tick)
+    {
+    }
+
+    uint64_t start = cpu_cycles();
+
+    tick = timer_ticks() + TIMER_CALIBRATION_TICKS;
+
+    while (timer_ticks() < tick)
+    {
+    }
+
+    /* The difference fits 32 bits, so no 64-bit division is needed. */
+    uint32_t cycles = (uint32_t)(cpu_cycles() - start);
+    uint32_t per_ms = cycles / (TIMER_CALIBRATION_TICKS * TIMER_MS_PER_TICK);
+
+    if (per_ms != 0)
+    {
+        timer_cycles_per_ms = per_ms;
+    }
+}
+
+uint64_t timer_deadline(uint32_t milliseconds)
+{
+    return cpu_cycles() + (uint64_t)milliseconds * timer_cycles_per_ms;
+}
+
+int timer_expired(uint64_t deadline)
+{
+    return cpu_cycles() >= deadline;
 }

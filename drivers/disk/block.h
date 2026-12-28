@@ -11,6 +11,11 @@
 #define BLOCK_SECTOR_SIZE 512
 #define BLOCK_MAX_DEVICES 8
 
+/* The longest a driver waits for a disk before it gives up on a try. */
+#define BLOCK_WAIT_MS 10000
+/* Tries before a transfer is reported as failed. */
+#define BLOCK_ATTEMPTS 3
+
 typedef struct block_device block_device_t;
 
 struct block_device
@@ -39,5 +44,12 @@ block_device_t* block_get(uint32_t index); /* 0 if there is no such device */
  */
 int block_read(block_device_t* device, uint32_t lba, uint32_t count, void* buffer);
 int block_write(block_device_t* device, uint32_t lba, uint32_t count, const void* buffer);
+
+/*
+ * One transfer by the driver, tried up to BLOCK_ATTEMPTS times. For the
+ * block layer and its cache, which have checked the range.
+ */
+int block_device_read(block_device_t* device, uint32_t lba, uint32_t count, void* buffer);
+int block_device_write(block_device_t* device, uint32_t lba, uint32_t count, const void* buffer);
 
 #endif

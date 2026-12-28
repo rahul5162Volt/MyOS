@@ -99,3 +99,5 @@
 | xHCI is polled once a tick by a kernel thread | PCI interrupts aren't routed; 10 ms is fast enough for typing and pointing. |
 | USB keys become the PS/2 scancodes and go through the same keyboard code | Modifiers, Caps Lock and programs work the same with either keyboard. |
 | Registers above 4 GiB are reached through a 4 MiB page (PSE-36) | UEFI may put a 64-bit BAR there, and this needs no PAE. |
+| Disk drivers limit their waits by the processor's cycle counter, measured against the ticks at boot | System calls run with interrupts off, so ticks stand still; a count of status reads is not a length of time. |
+| A wait lasts up to 10 s, and the block layer tries a failed transfer three times | A busy drive or host can pause for seconds. A whole write is repeated, flush included, as a failed flush may lose data. |

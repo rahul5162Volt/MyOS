@@ -29,6 +29,12 @@ int test_disk_threads(void);
  */
 int test_disk_cache(void);
 
+/* A failed transfer is tried again, a few times and no more. */
+int test_disk_retry(void);
+
+/* A disk's time limit lasts as long as it says, with interrupts off too. */
+int test_disk_wait_time(void);
+
 /* An AHCI command carries the right registers and memory regions. */
 int test_disk_ahci_command(void);
 

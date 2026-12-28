@@ -25,6 +25,9 @@
 # FIRMWARE=uefi boots through UEFI (OVMF, 128M or more) instead of BIOS;
 # OVMF_CODE and OVMF_VARS name its two files.
 #
+# SLOW_DISK=1 (Linux only) makes the host take 600 ms over each of the
+# first 40 disk flushes, as a busy PC can. See tools/slow-flush.c.
+#
 # QEMU_ARGS="..." adds QEMU options. The kernel must report that it uses
 # INTERRUPTS=<APIC|PIC> (default APIC); -machine acpi=off gives PIC.
 # ------------------------------------------------------------------
@@ -81,7 +84,13 @@ if [[ ${FIRMWARE:-bios} == uefi ]]; then
         -drive "if=pflash,format=raw,file=$LOG_DIR/ovmf-vars.fd" -net none)
 fi
 
-"$QEMU" \
+SLOW=()
+if [[ ${SLOW_DISK:-} == 1 ]]; then
+    gcc -shared -fPIC -O2 -o "$LOG_DIR/slow-flush.so" "$(dirname "$0")/slow-flush.c" -ldl
+    SLOW=(env "LD_PRELOAD=$(realpath "$LOG_DIR/slow-flush.so")" SLOW_FLUSH_MS=600 SLOW_FLUSH_COUNT=40)
+fi
+
+"${SLOW[@]}" "$QEMU" \
     -m "$MEMORY" \
     "${DRIVES[@]}" \
     -display none \
