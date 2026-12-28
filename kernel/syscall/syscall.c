@@ -201,6 +201,13 @@ static int syscall_read_dir(int handle, uint32_t address)
     return result;
 }
 
+static int32_t syscall_sbrk(uint32_t bytes)
+{
+    uint32_t previous = process_grow_heap(process_current(), bytes);
+
+    return previous != 0 ? (int32_t)previous : SYSCALL_ERROR_NO_MEMORY;
+}
+
 void syscall_dispatch(exception_frame_t* frame)
 {
     /* For programs only: kernel code calls the functions directly. */
@@ -276,6 +283,10 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_DELETE:
             result = (uint32_t)syscall_delete(frame->ebx);
+            break;
+
+        case SYSCALL_SBRK:
+            result = (uint32_t)syscall_sbrk(frame->ebx);
             break;
 
         default:

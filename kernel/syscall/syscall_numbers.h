@@ -45,6 +45,18 @@
 #define SYSCALL_FILE_WRITE 14 /* (handle, buffer, size): bytes written */
 #define SYSCALL_DELETE     15 /* (path): 0 */
 
+/*
+ * (bytes): grows the heap, a zeroed writable area that starts at
+ * SYSCALL_HEAP_BASE, and returns where it ended before; 0 bytes asks
+ * without growing. Grows by whole pages, up to SYSCALL_HEAP_MAX.
+ */
+#define SYSCALL_SBRK 16
+
+#define SYSCALL_HEAP_BASE 0x10000000
+#define SYSCALL_HEAP_MAX  0x01000000 /* 16 MiB */
+
+#define SYSCALL_ERROR_NO_MEMORY (-8) /* same value as VFS_ERROR_NO_MEMORY */
+
 /* One file write takes at most this much; write the rest with more calls. */
 #define SYSCALL_FILE_WRITE_MAX 2048
 

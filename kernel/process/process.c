@@ -6,6 +6,7 @@
 #include "kernel_panic.h"
 #include "memory.h"
 #include "paging.h"
+#include "syscall/syscall_numbers.h"
 #include "string.h"
 #include "vm_layout.h"
 
@@ -95,6 +96,31 @@ int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint
     }
 
     return 1;
+}
+
+uint32_t process_grow_heap(process_t* process, uint32_t bytes)
+{
+    uint32_t end = SYSCALL_HEAP_BASE + process->heap_size;
+
+    if (bytes > SYSCALL_HEAP_MAX - process->heap_size)
+    {
+        return 0;
+    }
+
+    uint32_t grow = (bytes + MEMORY_PAGE_SIZE - 1) & ~(uint32_t)(MEMORY_PAGE_SIZE - 1);
+
+    /* Page by page, so that what got mapped is counted even if memory runs out. */
+    for (uint32_t done = 0; done < grow; done += MEMORY_PAGE_SIZE)
+    {
+        if (!process_map_memory(process, end + done, MEMORY_PAGE_SIZE, PAGE_WRITABLE))
+        {
+            return 0;
+        }
+
+        process->heap_size += MEMORY_PAGE_SIZE;
+    }
+
+    return end;
 }
 
 thread_t* process_start_thread(process_t* process, const char* name, thread_entry_t entry,

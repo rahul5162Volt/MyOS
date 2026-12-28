@@ -83,3 +83,78 @@ size_t strlen(const char* text)
 
     return length;
 }
+
+int strcmp(const char* first, const char* second)
+{
+    return strncmp(first, second, SIZE_MAX);
+}
+
+int strncmp(const char* first, const char* second, size_t count)
+{
+    for (size_t i = 0; i < count; ++i)
+    {
+        uint8_t a = (uint8_t)first[i];
+        uint8_t b = (uint8_t)second[i];
+
+        if (a != b)
+        {
+            return a < b ? -1 : 1;
+        }
+
+        if (a == '\0')
+        {
+            break;
+        }
+    }
+
+    return 0;
+}
+
+char* strchr(const char* text, int character)
+{
+    for (;; ++text)
+    {
+        if (*text == (char)character)
+        {
+            return (char*)text;
+        }
+
+        if (*text == '\0')
+        {
+            return 0;
+        }
+    }
+}
+
+char* strrchr(const char* text, int character)
+{
+    char* last = 0;
+
+    for (;; ++text)
+    {
+        if (*text == (char)character)
+        {
+            last = (char*)text;
+        }
+
+        if (*text == '\0')
+        {
+            return last;
+        }
+    }
+}
+
+size_t strlcpy(char* destination, const char* source, size_t size)
+{
+    size_t length = strlen(source);
+
+    if (size != 0)
+    {
+        size_t copied = length < size ? length : size - 1;
+
+        memcpy(destination, source, copied);
+        destination[copied] = '\0';
+    }
+
+    return length;
+}

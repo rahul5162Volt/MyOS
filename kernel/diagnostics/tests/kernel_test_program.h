@@ -5,5 +5,7 @@
 int test_program_run(void);
 int test_program_memory(void);
 int test_program_refused(void);
+/* The C library and the heap call, checked by /bin/libtest.elf from ring 3. */
+int test_program_library(void);
 
 #endif

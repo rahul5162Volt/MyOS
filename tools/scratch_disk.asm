@@ -40,6 +40,7 @@
 %define BIN_CLUSTER     360
 %define HELLO_CLUSTER   361
 %define PROGRAM_CLUSTERS 16
+%define LIBTEST_CLUSTER (HELLO_CLUSTER + PROGRAM_CLUSTERS)
 %define PROGRAM_BYTES   (PROGRAM_CLUSTERS * CLUSTER_BYTES)
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
@@ -133,6 +134,12 @@
     times (BIN_CLUSTER * 3 / 2) - ($ - %%start) db 0
     fat_pair EOC, HELLO_CLUSTER + 1      ; bin, hello.elf
     %assign %%c HELLO_CLUSTER + 1
+    %rep (PROGRAM_CLUSTERS - 2) / 2
+        fat_pair %%c + 1, %%c + 2
+        %assign %%c %%c + 2
+    %endrep
+    fat_pair EOC, LIBTEST_CLUSTER + 1    ; libtest.elf
+    %assign %%c LIBTEST_CLUSTER + 1
     %rep (PROGRAM_CLUSTERS - 2) / 2
         fat_pair %%c + 1, %%c + 2
         %assign %%c %%c + 2
@@ -255,10 +262,16 @@ deep_end:
     short_entry ".          ", ATTR_DIRECTORY, BIN_CLUSTER, 0
     short_entry "..         ", ATTR_DIRECTORY, 0, 0
     short_entry "HELLO   ELF", ATTR_FILE, HELLO_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+    short_entry "LIBTEST ELF", ATTR_FILE, LIBTEST_CLUSTER, PROGRAM_BYTES, LOWER_NAME
 
     cluster HELLO_CLUSTER
 hello_program:
     incbin "hello.elf"
     times PROGRAM_BYTES - ($ - hello_program) db 0
+
+    cluster LIBTEST_CLUSTER
+libtest_program:
+    incbin "libtest.elf"
+    times PROGRAM_BYTES - ($ - libtest_program) db 0
 
     times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0
