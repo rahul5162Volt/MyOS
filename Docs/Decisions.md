@@ -4,6 +4,8 @@
 | --- | --- |
 | Own two-stage BIOS bootloader | Already works; learning the boot path is part of the project. |
 | Stay 32-bit until after v0.7 | Finish a whole small OS before a port. |
+| v1.0 has a 32-bit and a 64-bit kernel from one source tree, built in v0.10, before the stability milestones | Rahul wants both; stack, memory and system call protection depend on the processor mode and would otherwise be built twice. |
+| One image holds both kernels and startup picks; the 64-bit kernel also runs 32-bit programs, not the other way around | Nothing for the user to choose, and today's programs test the new kernel early. |
 | Higher-half kernel at `0xC0000000` before user mode | Programs need the lower 3 GiB. |
 | FAT for the first filesystem | Disk images can be filled from Windows and Linux. |
 | Kernel heap at a fixed address (`0xF0000000`) | Cannot clash with device memory mappings. |

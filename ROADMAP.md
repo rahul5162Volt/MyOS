@@ -12,7 +12,7 @@ This file gives the **order** of work. The README checklist (Milestones 1 to 32)
 
 - Higher-half kernel first in v0.2: programs need the lower addresses.
 - FAT for the filesystem: the disk image can be filled from Windows and Linux.
-- Stay 32-bit (i686) until after v0.7.
+- 32-bit (i686) until v0.9; from v0.10, one source tree builds a 32-bit and a 64-bit kernel.
 
 ## v0.1 Foundation (done)
 
@@ -101,21 +101,34 @@ Goal: folders and renaming work, repeated disk reads are faster, and MyOS is usa
 1. **Folders and file renaming.** Create folders, rename files, and use paths, from system calls and the shell.
 2. **Disk cache.** Keep recently read sectors in memory, behind the existing block device layer.
 3. **USB keyboard and mouse.** USB host controller driver and HID keyboard and mouse input.
+4. **Disk waits by time, with retries** (#84). Wait for a disk by the clock instead of a number of status reads, and retry before reporting an error. A pause of about half a second in QEMU makes a save fail today, the likely cause of the `editor_files` failures in CI.
 
-Done when: a folder can be created and a file renamed from the shell, a file read a second time comes from memory, and a USB keyboard and mouse work in QEMU with PS/2 input unused.
+Done when: a folder can be created and a file renamed from the shell, a file read a second time comes from memory, a disk that pauses for a few seconds loses no save, and a USB keyboard and mouse work in QEMU with PS/2 input unused.
 
-## v0.10 Files you can trust
+## v0.10 64-bit kernel
+
+Goal: One source tree builds a 32-bit and a 64-bit kernel, and both pass the same tests. README Milestone 31.
+
+1. **Separate the 32-bit-only parts** (#97). Startup, paging, interrupts, thread switching and system call entry move behind one interface for both kernels. The 32-bit kernel behaves as before.
+2. **64-bit startup and paging** (#98). Build with `x86_64-elf-gcc`, enter long mode from BIOS, stay in it from UEFI, and set up four-level paging. The 64-bit kernel reaches its first log messages.
+3. **64-bit interrupts, threads and drivers** (#99). Interrupt and exception entry, thread switching, floating-point state and the drivers. The kernel, disk and file tests pass on the 64-bit kernel.
+4. **32-bit programs on the 64-bit kernel** (#100). Today's menu, shell, editor and desktop run unchanged on the 64-bit kernel, through the same system calls.
+5. **64-bit programs** (#101). The ELF loader, system calls and C library support 64-bit programs. The 32-bit kernel refuses them with a clear message.
+6. **One image with both kernels** (#102). `os.bin` holds both kernels and both sets of programs, and startup picks one by the processor. A setting forces 32-bit on BIOS for tests. CI tests both.
+
+Done when: one image starts the 64-bit kernel on a 64-bit PC and the 32-bit kernel on an older one, by BIOS, and the 64-bit kernel by UEFI, and the 64-bit kernel runs both 32-bit and 64-bit programs.
+
+## v0.11 Files you can trust
 
 Goal: Saved files survive disk errors and slow disks, and every basic file operation is there. README Milestones 22, 23 and 24.
 
-1. **Disk waits by time, with retries** (#84). Wait for a disk by the clock instead of a number of status reads, and retry before reporting an error. A pause of about half a second in QEMU makes a save fail today, the likely cause of the `editor_files` failures in CI.
-2. **Safe saving and clear disk errors** (#85). Saving never loses the old file: write the new one first, then swap. Report a disk error as a disk error, not as "not found".
-3. **Clock and programs run during disk work** (#86). System calls that wait for the disk no longer keep interrupts off, so the clock and other programs keep going.
-4. **Move and delete folders, append, `rm`, `cd`, `pwd`** (#87). Move a folder to another folder, delete an empty one, add to an existing file, and give the shell `rm`, `cd` and `pwd`.
+1. **Safe saving and clear disk errors** (#85). Saving never loses the old file: write the new one first, then swap. Report a disk error as a disk error, not as "not found".
+2. **Clock and programs run during disk work** (#86). System calls that wait for the disk no longer keep interrupts off, so the clock and other programs keep going.
+3. **Move and delete folders, append, `rm`, `cd`, `pwd`** (#87). Move a folder to another folder, delete an empty one, add to an existing file, and give the shell `rm`, `cd` and `pwd`.
 
 Done when: a save that fails keeps the old file, a disk that pauses for a few seconds loses nothing, and folders can be moved and deleted from the shell.
 
-## v0.11 Programs can't hurt the system
+## v0.12 Programs can't hurt the system
 
 Goal: A faulty or greedy program can be stopped and can't take the system down. README Milestones 6 and 14.
 
@@ -125,9 +138,9 @@ Goal: A faulty or greedy program can be stopped and can't take the system down. 
 
 Done when: a kernel stack overflow shows the crash screen, a program that asks for all memory is refused while the rest keeps working, and Ctrl+C ends a stuck program.
 
-## v0.12 Prove it
+## v0.13 Prove it
 
-Goal: Automatic tests show that the kernel survives what v0.10 and v0.11 protect against.
+Goal: Automatic tests show that the kernel survives what v0.11 and v0.12 protect against.
 
 1. **Disk failure and full memory tests** (#91). Make the disk fail and memory run out at many different points; nothing may crash or leak.
 2. **Random system call test** (#92). A program sends random bad system calls; the kernel must survive all of them.
@@ -142,8 +155,8 @@ Goal: A complete and stable kernel: stable in QEMU, not tested on real hardware 
 
 1. **Freeze, documentation and release** (#95). Fix what the tests find, bring the documentation up to date, and release.
 
-Done when: seven overnight runs in a row pass, CI has no unexplained failure in that time, and no known bug can crash the kernel or lose data.
+Done when: seven overnight runs in a row pass on both kernels, CI has no unexplained failure in that time, and no known bug can crash the kernel or lose data.
 
 ## After v1.0
 
-Multi-core, networking (README 26), user accounts (27), OS services (28), native development (29), 64-bit (31), and an installer and recovery environment. Multi-core comes first after v1.0: the kernel protects its data by turning interrupts off, which only works with one core, so it changes almost every part.
+Multi-core, networking (README 26), user accounts (27), OS services (28), native development (29), and an installer and recovery environment. Multi-core comes first after v1.0: the kernel protects its data by turning interrupts off, which only works with one core, so it changes almost every part.
