@@ -16,6 +16,9 @@
 # it must run its programs from the copy in RAM. SCRATCH=none leaves out
 # the scratch disk, as on a real PC; the disk tests are then skipped.
 #
+# FIRMWARE=uefi boots through UEFI (OVMF, 128M or more) instead of BIOS;
+# OVMF_CODE and OVMF_VARS name its two files.
+#
 # QEMU_ARGS="..." adds QEMU options. The kernel must report that it uses
 # INTERRUPTS=<APIC|PIC> (default APIC); -machine acpi=off gives PIC.
 # ------------------------------------------------------------------
@@ -49,7 +52,18 @@ if [[ ${SCRATCH:-} != none ]]; then
     DRIVES+=(-drive "format=raw,file=$SCRATCH_DISK")
 fi
 
-qemu-system-i386 \
+QEMU=qemu-system-i386
+EXPECTED_FIRMWARE=BIOS
+if [[ ${FIRMWARE:-bios} == uefi ]]; then
+    QEMU=qemu-system-x86_64
+    EXPECTED_FIRMWARE=UEFI
+    # The firmware keeps its settings in the second file: use a copy.
+    cp "${OVMF_VARS:-/usr/share/OVMF/OVMF_VARS_4M.fd}" "$LOG_DIR/ovmf-vars.fd"
+    DRIVES+=(-drive "if=pflash,format=raw,readonly=on,file=${OVMF_CODE:-/usr/share/OVMF/OVMF_CODE_4M.fd}"
+        -drive "if=pflash,format=raw,file=$LOG_DIR/ovmf-vars.fd" -net none)
+fi
+
+"$QEMU" \
     -m "$MEMORY" \
     "${DRIVES[@]}" \
     -display none \
@@ -105,6 +119,8 @@ case "$result" in
         fi
         if [[ $skipped != 0 || $first != 256 || $last != 512 ]]; then
             echo "FAIL ($MEMORY): the disk tests did not reach the scratch disk"
+        elif ! grep -q "Firmware: $EXPECTED_FIRMWARE" "$SERIAL_LOG"; then
+            echo "FAIL ($MEMORY): the firmware was not $EXPECTED_FIRMWARE"
         elif ! grep -q "Boot disk: $BOOT_DISK" "$SERIAL_LOG"; then
             echo "FAIL ($MEMORY): the boot disk was not $BOOT_DISK"
         elif ! grep -q 'PS/2 mouse ready' "$SERIAL_LOG"; then

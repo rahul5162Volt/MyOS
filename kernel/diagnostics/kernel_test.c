@@ -386,6 +386,10 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Boot disk recognized", kernel_test_results.boot_disk_choice);
 
+        kernel_test_ui_test("Loader information", kernel_test_results.boot_info);
+
+        kernel_test_ui_test("Kernel file for UEFI", kernel_test_results.boot_kernel_file);
+
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 13)
@@ -550,6 +554,8 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("diagnostics_pages", r->diagnostics_pages, &passed, &failed);
     kernel_test_log("boot_memory", r->boot_memory, &passed, &failed);
     kernel_test_log("boot_disk_choice", r->boot_disk_choice, &passed, &failed);
+    kernel_test_log("boot_info", r->boot_info, &passed, &failed);
+    kernel_test_log("boot_kernel_file", r->boot_kernel_file, &passed, &failed);
 
     kernel_test_log("float_registers", r->float_registers, &passed, &failed);
     kernel_test_log("float_fault", r->float_fault, &passed, &failed);
@@ -683,6 +689,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(diagnostics_pages, test_diagnostics_pages);
     KERNEL_TEST_RUN(boot_memory, test_boot_memory);
     KERNEL_TEST_RUN(boot_disk_choice, test_boot_disk_choice);
+    KERNEL_TEST_RUN(boot_info, test_boot_info);
+    KERNEL_TEST_RUN(boot_kernel_file, test_boot_kernel_file);
 
 #undef KERNEL_TEST_RUN
 

@@ -4,6 +4,8 @@
 
 #include "block.h"
 #include "boot_disk.h"
+#include "boot_info.h"
+#include "video_info.h"
 #include "kernel_test_disk.h"
 #include "lib/string.h"
 #include "memory/memory_bitmap.h"
@@ -54,4 +56,32 @@ int test_boot_disk_choice(void)
     return found != 0 && found != scratch &&
            !boot_disk_is_volume(test_blank_disk(), BOOT_DISK_VOLUME_START) &&
            (scratch == 0 || !boot_disk_is_volume(scratch, BOOT_DISK_VOLUME_START));
+}
+
+/* Both loaders leave the same things in low memory. */
+int test_boot_info(void)
+{
+    const video_info_t* video = (const video_info_t*)VIDEO_INFO_ADDRESS;
+    uint32_t rsdp = boot_info_rsdp();
+    uint32_t firmware = boot_info_firmware();
+
+    int screen = video->width == 1024 && video->height == 768 && video->bpp == 32 &&
+                 video->pitch >= 1024 * 4 && video->framebuffer != 0;
+
+    /* Only UEFI has to name the ACPI tables. */
+    return screen &&
+           (firmware == BOOT_FIRMWARE_UEFI || (firmware == BOOT_FIRMWARE_BIOS && rsdp == 0));
+}
+
+/*
+ * The UEFI loader reads the kernel from the volume's first data sector
+ * (see boot/uefi.asm): it must be this kernel.
+ */
+int test_boot_kernel_file(void)
+{
+    static uint8_t sector[BLOCK_SECTOR_SIZE];
+    block_device_t* disk = boot_disk_memory();
+
+    return disk != 0 && block_read(disk, BOOT_DISK_KERNEL_SECTOR, 1, sector) &&
+           memcmp(sector, PHYS_TO_VIRT(0x10000), sizeof(sector)) == 0;
 }

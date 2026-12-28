@@ -25,6 +25,13 @@
 ; the copy failed. The copy goes through the bounce buffer.
 %define BOOT_VOLUME_INFO_ADDRESS  0x9010
 %define BOOT_VOLUME_MEMORY        0x100000
+; The ACPI root pointer's address, or 0 to search the BIOS areas, and
+; which firmware booted (keep in sync with kernel/boot_info.h).
+%define BOOT_RSDP_ADDRESS         0x9020
+%define BOOT_FIRMWARE_ADDRESS     0x9024
+%define BOOT_FIRMWARE_BIOS        0
+%define BOOT_FIRMWARE_UEFI        1
+
 %define BOUNCE_SEGMENT            0x8000
 
 ; Real-mode stack

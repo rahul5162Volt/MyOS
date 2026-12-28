@@ -22,7 +22,7 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update -q
-          sudo apt-get install -y -q nasm ninja-build gcc-multilib qemu-system-x86 dosfstools mtools fdisk
+          sudo apt-get install -y -q nasm ninja-build gcc-multilib qemu-system-x86 ovmf dosfstools mtools fdisk
           # CMakeLists.txt requires CMake 4.x
           pipx install "cmake>=4,<5"
           cmake --version
@@ -58,6 +58,17 @@ jobs:
           mkdir -p build/usb build/usb-alone
           BOOT=usb LOG_DIR=build/usb tools/qemu-test.sh build/os.bin 128M
           BOOT=usb SCRATCH=none LOG_DIR=build/usb-alone tools/qemu-test.sh build/os.bin 128M
+
+      # The same os.bin on a 64-bit UEFI PC: from a disk, then a stick.
+      - name: Boot tests with UEFI
+        run: |
+          for memory in 128M 3G; do
+            mkdir -p build/uefi
+            FIRMWARE=uefi LOG_DIR=build/uefi tools/qemu-test.sh build/os.bin "$memory"
+          done
+          mkdir -p build/uefi-usb
+          FIRMWARE=uefi BOOT=usb SCRATCH=none LOG_DIR=build/uefi-usb \
+            tools/qemu-test.sh build/os.bin 256M
 
       # A PC with no APIC tables must still work on the old PIC and PIT.
       - name: Boot test, no ACPI (PIC and PIT)
@@ -101,5 +112,6 @@ jobs:
             build/fat*/*.log
             build/pic/*.log
             build/usb*/*.log
+            build/uefi*/*.log
             build/os.bin
           if-no-files-found: ignore

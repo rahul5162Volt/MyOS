@@ -114,6 +114,8 @@ typedef struct
     int diagnostics_pages;
     int boot_memory;
     int boot_disk_choice;
+    int boot_info;
+    int boot_kernel_file;
 } kernel_test_results_t;
 
 #endif

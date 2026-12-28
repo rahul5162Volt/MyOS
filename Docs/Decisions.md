@@ -71,6 +71,10 @@
 | The kernel is built with `-mgeneral-regs-only` | It can't touch a program's registers by accident, so system calls and interrupts need not save them. |
 | `%f` is in the programs' `printf` only, rounding halves up, below 2^64 | The kernel has no floating point; enough to show results without a math library. |
 | UEFI boot and AHCI come after the v0.7 desktop (v0.8) | Finish the desktop first; a newer target PC could move UEFI earlier. |
+| The UEFI loader is written in NASM, PE headers included | The Windows build needs no second compiler or new tool. |
+| One `os.bin` boots BIOS and UEFI: the loader and kernel are files on the boot volume | One file to write to a stick or release; the loader reads the raw volume, so it needs no FAT code. |
+| The UEFI loader hands the kernel what stage 2 does, at the same addresses, plus the ACPI pointer | The kernel stays one 32-bit image with no UEFI code. |
+| On a UEFI screen without 1024x768, the picture is centered in a larger mode | Real PCs often offer only their own resolution; the GUI assumes 1024x768. |
 | Stage 2 copies the boot volume to RAM through the BIOS | A USB stick boots and runs programs with no USB driver; saves are lost until there is one. |
 | The window manager is part of the display server and draws into a back buffer, copying only what changed | No protocol between two programs before apps need one, and nothing is seen half drawn. |
 | The display server draws text with the kernel's font sources, built a second time | The drawing calls write to the screen, not to the back buffer; one copy of the font code. |

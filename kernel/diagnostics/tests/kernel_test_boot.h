@@ -5,5 +5,7 @@
 
 int test_boot_memory(void);
 int test_boot_disk_choice(void);
+int test_boot_info(void);
+int test_boot_kernel_file(void);
 
 #endif

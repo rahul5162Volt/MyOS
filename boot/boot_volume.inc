@@ -1,8 +1,9 @@
 ; ================================================================
-; The boot disk's FAT12 volume: /bin with the programs. The rest of
-; the volume is free for the user's files.
+; The boot disk's FAT12 volume: /bin with the programs, and /efi with
+; what a UEFI PC starts. The rest is free for the user's files.
 ;
-; The build defines <NAME>_BYTES with the size of each program.
+; The build defines <NAME>_BYTES with the size of each program, the
+; kernel and the UEFI loader.
 ; ================================================================
 
 %ifndef MENU_BYTES
@@ -22,13 +23,20 @@
 
 %define clusters_of(bytes) (((bytes) + CLUSTER_BYTES - 1) / CLUSTER_BYTES)
 
-; /bin is cluster 2; the programs follow it.
-%define BIN_CLUSTER   2
-%define MENU_CLUSTER  3
+; The kernel is the first file: the UEFI loader (uefi.asm) reads it
+; from the first data sector. /bin and the programs follow it.
+%define KERNEL_CLUSTER 2
+%define BIN_CLUSTER   (KERNEL_CLUSTER + clusters_of(KERNEL_BYTES))
+%define MENU_CLUSTER  (BIN_CLUSTER + 1)
 %define SH_CLUSTER    (MENU_CLUSTER + clusters_of(MENU_BYTES))
 %define EDIT_CLUSTER  (SH_CLUSTER + clusters_of(SH_BYTES))
 %define HELLO_CLUSTER (EDIT_CLUSTER + clusters_of(EDIT_BYTES))
 %define DISPLAY_CLUSTER (HELLO_CLUSTER + clusters_of(HELLO_BYTES))
+
+%define EFI_CLUSTER   (DISPLAY_CLUSTER + clusters_of(DISPLAY_BYTES))
+%define EFIBOOT_CLUSTER (EFI_CLUSTER + 1)
+%define MYOS_CLUSTER  (EFI_CLUSTER + 2)
+%define LOADER_CLUSTER (EFI_CLUSTER + 3)
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
 %macro short_entry 4-5 0
@@ -59,12 +67,17 @@
 
     fat_value 0xFF8                      ; reserved
     fat_value EOC
+    chain KERNEL_CLUSTER, KERNEL_BYTES
     fat_value EOC                        ; /bin
     chain MENU_CLUSTER, MENU_BYTES
     chain SH_CLUSTER, SH_BYTES
     chain EDIT_CLUSTER, EDIT_BYTES
     chain HELLO_CLUSTER, HELLO_BYTES
     chain DISPLAY_CLUSTER, DISPLAY_BYTES
+    fat_value EOC                        ; /efi
+    fat_value EOC                        ; /efi/boot
+    fat_value EOC                        ; /efi/myos
+    chain LOADER_CLUSTER, LOADER_BYTES
     %if fat_entries % 2
         fat_value 0
     %endif
@@ -111,10 +124,14 @@ boot_volume:
 boot_root:
     short_entry "MYOS       ", ATTR_LABEL, 0, 0
     short_entry "BIN        ", ATTR_DIRECTORY, BIN_CLUSTER, 0, LOWER_NAME
+    short_entry "EFI        ", ATTR_DIRECTORY, EFI_CLUSTER, 0, LOWER_NAME
     times ROOT_ENTRIES * 32 - ($ - boot_root) db 0
 
 ; ---- clusters, from number 2 ------------------------------------
 boot_data:
+    incbin "kernel.bin"
+    times (BIN_CLUSTER - 2) * CLUSTER_BYTES - ($ - boot_data) db 0
+bin_directory:
     short_entry ".          ", ATTR_DIRECTORY, BIN_CLUSTER, 0
     short_entry "..         ", ATTR_DIRECTORY, 0, 0
     short_entry "MENU    ELF", ATTR_FILE, MENU_CLUSTER, MENU_BYTES, LOWER_NAME
@@ -122,7 +139,7 @@ boot_data:
     short_entry "EDIT    ELF", ATTR_FILE, EDIT_CLUSTER, EDIT_BYTES, LOWER_NAME
     short_entry "HELLO   ELF", ATTR_FILE, HELLO_CLUSTER, HELLO_BYTES, LOWER_NAME
     short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, DISPLAY_BYTES, LOWER_NAME
-    times CLUSTER_BYTES - ($ - boot_data) db 0
+    times CLUSTER_BYTES - ($ - bin_directory) db 0
 
 ; program "file", first_cluster
 %macro program 2
@@ -135,3 +152,17 @@ boot_data:
     program "edit.elf", EDIT_CLUSTER
     program "hello.elf", HELLO_CLUSTER
     program "display.elf", DISPLAY_CLUSTER
+
+%macro directory 3                       ; cluster, parent, entry
+    times (%1 - 2) * CLUSTER_BYTES - ($ - boot_data) db 0
+    short_entry ".          ", ATTR_DIRECTORY, %1, 0
+    short_entry "..         ", ATTR_DIRECTORY, %2, 0
+    %3
+%endmacro
+
+    directory EFI_CLUSTER, 0, {short_entry "BOOT       ", ATTR_DIRECTORY, EFIBOOT_CLUSTER, 0, LOWER_NAME}
+    short_entry "MYOS       ", ATTR_DIRECTORY, MYOS_CLUSTER, 0, LOWER_NAME
+    directory EFIBOOT_CLUSTER, EFI_CLUSTER, {short_entry "BOOTX64 EFI", ATTR_FILE, LOADER_CLUSTER, LOADER_BYTES}
+    directory MYOS_CLUSTER, EFI_CLUSTER, {short_entry "KERNEL  BIN", ATTR_FILE, KERNEL_CLUSTER, KERNEL_BYTES, LOWER_NAME}
+
+    program "BOOTX64.EFI", LOADER_CLUSTER

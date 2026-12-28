@@ -20,6 +20,26 @@ foreach(NAME menu sh edit hello display)
     list(APPEND SIZES -D ${UPPER}_BYTES=${SIZE})
 endforeach()
 
+file(SIZE "${BUILD_DIR}/kernel.bin" SIZE)
+list(APPEND SIZES -D KERNEL_BYTES=${SIZE})
+
+# The UEFI loader is a file on the volume, so it is built first.
+execute_process(
+    COMMAND nasm
+        -I${SOURCE_DIR}/boot/
+        -f bin
+        ${SOURCE_DIR}/boot/uefi.asm
+        -o ${BUILD_DIR}/BOOTX64.EFI
+    RESULT_VARIABLE RESULT
+)
+
+if(RESULT)
+    message(FATAL_ERROR "Failed to build the UEFI loader")
+endif()
+
+file(SIZE "${BUILD_DIR}/BOOTX64.EFI" SIZE)
+list(APPEND SIZES -D LOADER_BYTES=${SIZE})
+
 execute_process(
     COMMAND nasm
         ${SIZES}
