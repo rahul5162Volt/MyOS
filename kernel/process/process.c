@@ -349,6 +349,30 @@ uint32_t process_count(void)
     return process_total;
 }
 
+int process_get_info(uint32_t index, process_info_t* info)
+{
+    uint32_t flags = cpu_irq_save();
+    const process_t* process = process_list;
+
+    while (process != 0 && index != 0)
+    {
+        process = process->next;
+        --index;
+    }
+
+    if (process != 0)
+    {
+        memset(info, 0, sizeof(*info));
+        info->pid = process->pid;
+        info->threads = process->live_threads;
+        strlcpy(info->name, process->name, sizeof(info->name));
+    }
+
+    cpu_irq_restore(flags);
+
+    return process != 0;
+}
+
 void process_forget_waiter(const thread_t* thread)
 {
     for (process_t* process = process_list; process != 0; process = process->next)

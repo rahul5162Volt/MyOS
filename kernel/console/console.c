@@ -75,6 +75,16 @@ void console_write(uint32_t writer, const char* text, uint32_t length)
 
         serial_write_char(character);
 
+        if (character == '\b')
+        {
+            if (!console_line_pending && console_column != 0)
+            {
+                console_lines[console_row][--console_column] = '\0';
+            }
+
+            continue;
+        }
+
         if (console_line_pending || console_column == CONSOLE_COLUMNS)
         {
             console_new_line();
@@ -91,6 +101,17 @@ void console_write(uint32_t writer, const char* text, uint32_t length)
                 (character >= ' ' && character <= '~') ? character : '?';
         }
     }
+
+    cpu_irq_restore(flags);
+}
+
+void console_cursor(uint32_t* line, uint32_t* column)
+{
+    uint32_t flags = cpu_irq_save();
+
+    /* A newline not yet scrolled for puts the cursor on the next line. */
+    *line = console_row + (console_line_pending && console_row < CONSOLE_LINES - 1 ? 1 : 0);
+    *column = console_line_pending ? 0 : console_column;
 
     cpu_irq_restore(flags);
 }

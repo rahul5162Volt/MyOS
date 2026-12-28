@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "sched/thread.h"
+#include "syscall/syscall_numbers.h" /* process_info_t */
 #include "vfs.h"
 
 /*
@@ -111,6 +112,9 @@ void process_exit(int exit_code) __attribute__((noreturn));
 int process_wait(process_t* process, int* exit_code);
 
 uint32_t process_count(void);
+
+/* Describes the process `index` places down the list. Returns 0 past its end. */
+int process_get_info(uint32_t index, process_info_t* info);
 
 /* For thread_kill(): the thread no longer waits for any process. */
 void process_forget_waiter(const thread_t* thread);

@@ -2,18 +2,19 @@
 
 #include "screen_kit.h"
 #include "processes.h"
+#include "terminal.h"
 #include "keyboard.h"
 
 #include "calculator/calculator.h"
 #include "editor/editor_app.h"
 #include "diagnostics/kernel_test.h"
 #include "process/process.h"
+#include "cpu/reboot.h"
 #include "sched/thread.h"
 #include "time/timer.h"
 
 #include "font.h"
 #include "framebuffer.h"
-#include "io.h"
 #include "kprintf.h"
 #include "memory.h"
 #include "video_info.h"
@@ -34,6 +35,7 @@
 
 typedef enum
 {
+    HOME_SHELL,
     HOME_EDITOR,
     HOME_CALCULATOR,
     HOME_PROCESSES,
@@ -42,8 +44,8 @@ typedef enum
     HOME_ITEM_COUNT
 } home_item_t;
 
-static const char* const home_items[HOME_ITEM_COUNT] = {"Editor", "Calculator", "Processes",
-                                                        "Diagnostics", "Restart"};
+static const char* const home_items[HOME_ITEM_COUNT] = {"Shell",     "Editor",      "Calculator",
+                                                        "Processes", "Diagnostics", "Restart"};
 
 static uint32_t home_tests_total;
 static uint32_t home_tests_failed;
@@ -167,41 +169,13 @@ static void home_draw(uint32_t selected)
     home_panel_line(6, "Self-tests", line.text, home_tests_failed ? KIT_BAD : KIT_GOOD);
 }
 
-static void home_restart(void)
-{
-    static const struct __attribute__((packed))
-    {
-        uint16_t limit;
-        uint32_t base;
-    } empty_idt = {0, 0};
-
-    kprintf("Restarting\n");
-    __asm__ volatile("cli");
-
-    /* Ask the keyboard controller to pulse the CPU reset line. */
-    for (uint32_t i = 0; i < 100000 && (inb(0x64) & 0x02); ++i)
-    {
-    }
-
-    outb(0x64, 0xFE);
-
-    for (volatile uint32_t i = 0; i < 1000000; ++i)
-    {
-    }
-
-    /* No reset: a fault with no IDT resets the CPU. */
-    __asm__ volatile("lidt %0; int3" : : "m"(empty_idt));
-
-    for (;;)
-    {
-        __asm__ volatile("hlt");
-    }
-}
-
 static void home_open(home_item_t item)
 {
     switch (item)
     {
+        case HOME_SHELL:
+            terminal_run();
+            break;
         case HOME_EDITOR:
             editor_run();
             break;
@@ -215,7 +189,7 @@ static void home_open(home_item_t item)
             kernel_test_show();
             break;
         case HOME_RESTART:
-            home_restart();
+            cpu_reboot();
             break;
         default:
             break;

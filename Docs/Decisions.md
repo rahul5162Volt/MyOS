@@ -50,3 +50,6 @@
 | The FAT32 free-space hint is marked unknown, not maintained | Other systems recount it; a wrong number would be worse. |
 | Programs link a C library of our own that reuses the kernel's string and formatting code | One copy to test; no outside dependency. |
 | One heap call, `sbrk`, that only grows, up to 16 MiB | All `malloc` needs; the limit keeps one program from taking all memory. |
+| One call, `run`, starts a program and waits for it; no PIDs to wait on | The shell runs one program at a time, so there are no orphans and only one program reads the keys. Background jobs would need separate start and wait calls. |
+| The shell is a ring-3 program; a kernel screen starts it and draws the console | The shell already is what step 4 boots into; drawing stays in the kernel until there is a terminal. |
+| Shell commands are built in, not separate programs | Fewer test-disk slots, and `ps` and `mem` are one call each. |

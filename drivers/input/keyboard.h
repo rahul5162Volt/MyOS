@@ -24,6 +24,9 @@ void keyboard_read_event(key_event_t* event);
 /* Same, but gives up at timer tick `wake_tick` and returns 0. */
 int keyboard_read_event_until(key_event_t* event, uint64_t wake_tick);
 
+/* Whether events are waiting to be read. */
+int keyboard_pending(void);
+
 /* Throws away queued events. */
 void keyboard_flush(void);
 

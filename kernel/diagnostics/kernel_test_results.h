@@ -90,6 +90,8 @@ typedef struct
     int program_library;
     int syscall_files;
     int syscall_file_pointers;
+    int shell_commands;
+    int shell_programs;
 } kernel_test_results_t;
 
 #endif

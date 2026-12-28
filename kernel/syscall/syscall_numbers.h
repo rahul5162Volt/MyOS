@@ -55,6 +55,44 @@
 #define SYSCALL_HEAP_BASE 0x10000000
 #define SYSCALL_HEAP_MAX  0x01000000 /* 16 MiB */
 
+/*
+ * (path, argv, int* exit_code): runs the program and waits for it to
+ * end. argv is a 0-terminated array of strings, the program's name
+ * first. Returns 0 with its exit code written (PROCESS_FAULTED() tells a
+ * crash), or a VFS_ERROR_* or PROGRAM_ERROR_* value if it never ran.
+ */
+#define SYSCALL_RUN 17
+/* (index, process_info_t*): 1, or 0 past the last process. */
+#define SYSCALL_PROCESS_INFO 18
+#define SYSCALL_MEMORY_INFO  19 /* (memory_info_t*): 0 */
+#define SYSCALL_CLEAR        20 /* (): empties the console; 0 */
+#define SYSCALL_REBOOT       21 /* (): restarts the computer */
+
+#define PROGRAM_ERROR_NOT_PROGRAM (-100) /* not an ELF program this kernel runs */
+#define PROGRAM_ERROR_NO_MEMORY   (-101)
+#define PROGRAM_ERROR_ARGUMENTS   (-102) /* too many or too long */
+
+#define PROGRAM_ARGUMENTS_MAX      16  /* the name included */
+#define PROGRAM_ARGUMENT_BYTES_MAX 512 /* all of them, closing 0s included */
+
+/* An exit code below this means a CPU exception ended the program. */
+#define PROCESS_FAULTED(exit_code) ((exit_code) <= -256)
+
+#define PROCESS_INFO_NAME 32
+
+typedef struct
+{
+    uint32_t pid;
+    uint32_t threads;
+    char name[PROCESS_INFO_NAME];
+} process_info_t;
+
+typedef struct
+{
+    uint32_t total_kb;
+    uint32_t free_kb;
+} memory_info_t;
+
 #define SYSCALL_ERROR_NO_MEMORY (-8) /* same value as VFS_ERROR_NO_MEMORY */
 
 /* One file write takes at most this much; write the rest with more calls. */

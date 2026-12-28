@@ -107,4 +107,29 @@ static inline int32_t sys_sbrk(uint32_t bytes)
     return syscall3(SYSCALL_SBRK, bytes, 0, 0);
 }
 
+static inline int32_t sys_run(const char* path, char* const* argv, int* exit_code)
+{
+    return syscall3(SYSCALL_RUN, (uint32_t)path, (uint32_t)argv, (uint32_t)exit_code);
+}
+
+static inline int32_t sys_process_info(uint32_t index, process_info_t* info)
+{
+    return syscall3(SYSCALL_PROCESS_INFO, index, (uint32_t)info, 0);
+}
+
+static inline int32_t sys_memory_info(memory_info_t* info)
+{
+    return syscall3(SYSCALL_MEMORY_INFO, (uint32_t)info, 0, 0);
+}
+
+static inline void sys_clear(void)
+{
+    syscall3(SYSCALL_CLEAR, 0, 0, 0);
+}
+
+static inline void sys_reboot(void)
+{
+    syscall3(SYSCALL_REBOOT, 0, 0, 0);
+}
+
 #endif

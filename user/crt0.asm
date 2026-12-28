@@ -1,5 +1,6 @@
-; Where every program starts: calls main() and exits with its result.
-; The kernel provides the stack; registers start at zero.
+; Where every program starts: calls main(argc, argv) and exits with its
+; result. The kernel provides the stack, with argc and argv on it;
+; registers start at zero.
 
 bits 32
 
@@ -11,7 +12,12 @@ global _start
 extern main
 
 _start:
-    and esp, -16                ; the alignment C code expects
+    mov eax, [esp]              ; argc
+    lea edx, [esp + 4]          ; argv
+    and esp, -16                ; the alignment C code expects at the call
+    sub esp, 8
+    push edx
+    push eax
     call main
     mov ebx, eax
     mov eax, SYS_EXIT
