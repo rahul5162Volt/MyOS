@@ -92,6 +92,19 @@
 
 #define SYSCALL_SCREEN_BASE 0x20000000
 
+/*
+ * (mouse_info_t*, milliseconds): waits up to that long for the mouse to
+ * move or a button to change. Returns 1 if it did, else 0; either way
+ * the struct says where the pointer is and what is held. Taking the
+ * screen throws away what the mouse did before.
+ */
+#define SYSCALL_WAIT_MOUSE 27
+
+/* The buttons of mouse_info_t. */
+#define SYSCALL_MOUSE_LEFT   0x01
+#define SYSCALL_MOUSE_RIGHT  0x02
+#define SYSCALL_MOUSE_MIDDLE 0x04
+
 #define SCREEN_POINT(x, y) (((uint32_t)(x) & 0xFFFF) | ((uint32_t)(y) << 16))
 
 /* The text of one draw call, the closing 0 included; the rest is cut. */
@@ -137,6 +150,13 @@ typedef struct
     uint32_t height;
     uint32_t pitch;
 } screen_map_t;
+
+typedef struct
+{
+    int32_t x; /* in screen pixels, always on the screen */
+    int32_t y;
+    uint32_t buttons; /* SYSCALL_MOUSE_* held down */
+} mouse_info_t;
 
 #define SYSCALL_ERROR_NO_MEMORY (-8) /* same value as VFS_ERROR_NO_MEMORY */
 #define SYSCALL_ERROR_NO_SCREEN (-103)

@@ -388,6 +388,18 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
+    else if (page == 13)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section("Desktop");
+
+        kernel_test_ui_test("Windows move and focus", kernel_test_results.display_windows);
+
+        kernel_test_ui_test("Bad mouse pointer refused", kernel_test_results.display_mouse_refused);
+
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
 }
 
 static void kernel_test_log(const char* name, int passed, uint32_t* passed_count,
@@ -476,6 +488,8 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("paging_shared_page", r->paging_shared_page, &passed, &failed);
     kernel_test_log("display_program", r->display_program, &passed, &failed);
     kernel_test_log("display_memory_refused", r->display_memory_refused, &passed, &failed);
+    kernel_test_log("display_windows", r->display_windows, &passed, &failed);
+    kernel_test_log("display_mouse_refused", r->display_mouse_refused, &passed, &failed);
 
     kernel_test_log("sync_wait_queue", r->sync_wait_queue, &passed, &failed);
     kernel_test_log("sync_mutex_exclusion", r->sync_mutex_exclusion, &passed, &failed);
@@ -653,6 +667,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(paging_shared_page, test_paging_shared_page);
     KERNEL_TEST_RUN(display_program, test_display_program);
     KERNEL_TEST_RUN(display_memory_refused, test_display_memory_refused);
+    KERNEL_TEST_RUN(display_windows, test_display_windows);
+    KERNEL_TEST_RUN(display_mouse_refused, test_display_mouse_refused);
     KERNEL_TEST_RUN(pci_scan, test_pci_scan);
     KERNEL_TEST_RUN(pci_host_bridge, test_pci_host_bridge);
     KERNEL_TEST_RUN(acpi_madt, test_acpi_madt);

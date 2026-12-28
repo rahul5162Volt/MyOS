@@ -46,6 +46,9 @@
 %define EDIT_CLUSTER    (MENU_CLUSTER + PROGRAM_CLUSTERS)
 %define DISPLAY_CLUSTER (EDIT_CLUSTER + PROGRAM_CLUSTERS)
 %define PROGRAM_BYTES   (PROGRAM_CLUSTERS * CLUSTER_BYTES)
+; The last one carries the fonts and takes three slots.
+%define DISPLAY_CLUSTERS (PROGRAM_CLUSTERS * 3)
+%define DISPLAY_BYTES   (DISPLAY_CLUSTERS * CLUSTER_BYTES)
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
 %macro short_entry 4-5 0
@@ -168,7 +171,7 @@
     %endrep
     fat_pair EOC, DISPLAY_CLUSTER + 1    ; display.elf
     %assign %%c DISPLAY_CLUSTER + 1
-    %rep (PROGRAM_CLUSTERS - 2) / 2
+    %rep (DISPLAY_CLUSTERS - 2) / 2
         fat_pair %%c + 1, %%c + 2
         %assign %%c %%c + 2
     %endrep
@@ -294,7 +297,7 @@ deep_end:
     short_entry "SH      ELF", ATTR_FILE, SH_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "MENU    ELF", ATTR_FILE, MENU_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "EDIT    ELF", ATTR_FILE, EDIT_CLUSTER, PROGRAM_BYTES, LOWER_NAME
-    short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+    short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, DISPLAY_BYTES, LOWER_NAME
 
     cluster HELLO_CLUSTER
 hello_program:
@@ -324,6 +327,6 @@ edit_program:
     cluster DISPLAY_CLUSTER
 display_program:
     incbin "display.elf"
-    times PROGRAM_BYTES - ($ - display_program) db 0
+    times DISPLAY_BYTES - ($ - display_program) db 0
 
     times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0

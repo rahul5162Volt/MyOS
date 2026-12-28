@@ -527,12 +527,12 @@ Initial commands:
 ## Milestone 25 — Window Manager
 
 - [x] Framebuffer access for a display server
-- [ ] Window objects
-- [ ] Window stacking
-- [ ] Window focus
-- [ ] Active window
-- [ ] Mouse cursor
-- [ ] Window movement
+- [x] Window objects
+- [x] Window stacking
+- [x] Window focus
+- [x] Active window
+- [x] Mouse cursor
+- [x] Window movement
 - [ ] Window resizing
 - [ ] Minimize
 - [ ] Maximize

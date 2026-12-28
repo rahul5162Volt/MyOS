@@ -11,6 +11,7 @@
 #include "keyboard.h"
 #include "kprintf.h"
 #include "memory.h"
+#include "mouse.h"
 #include "process/process.h"
 #include "process/program.h"
 #include "rtc.h"
@@ -77,18 +78,50 @@ static uint32_t syscall_read_key(void)
     return syscall_pack_key(event);
 }
 
-static uint32_t syscall_wait_key(uint32_t milliseconds)
+/* The timer tick a wait of `milliseconds` ends at. */
+static uint64_t syscall_deadline(uint32_t milliseconds)
 {
     /* Rounded up, so a short wait is not no wait. */
-    uint64_t ticks = ((uint64_t)milliseconds * TIMER_HZ + 999) / 1000;
+    return timer_ticks() + ((uint64_t)milliseconds * TIMER_HZ + 999) / 1000;
+}
+
+static uint32_t syscall_wait_key(uint32_t milliseconds)
+{
     key_event_t event;
 
-    if (!keyboard_read_event_until(&event, timer_ticks() + ticks))
+    if (!keyboard_read_event_until(&event, syscall_deadline(milliseconds)))
     {
         return 0;
     }
 
     return syscall_pack_key(event);
+}
+
+static int syscall_wait_mouse(uint32_t address, uint32_t milliseconds)
+{
+    mouse_event_t event;
+
+    /* Checked first, so a bad pointer doesn't take an event. */
+    if (!process_memory_writable(process_current(), address, sizeof(mouse_info_t)))
+    {
+        syscall_bad_pointer(address);
+    }
+
+    int moved = mouse_read_event_until(&event, syscall_deadline(milliseconds));
+
+    if (!moved)
+    {
+        mouse_get_state(&event);
+    }
+
+    mouse_info_t info = {event.x, event.y, event.buttons};
+
+    if (!process_copy_to(process_current(), address, &info, sizeof(info)))
+    {
+        syscall_bad_pointer(address);
+    }
+
+    return moved;
 }
 
 static void syscall_draw_rect(uint32_t position, uint32_t size, uint32_t color)
@@ -207,6 +240,7 @@ static int syscall_screen_map(uint32_t address)
                            video->width, video->height, video->pitch};
 
     syscall_copy_out(address, &screen, sizeof(screen));
+    mouse_flush();
 
     return 0;
 }
@@ -542,6 +576,10 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_SCREEN_MAP:
             result = (uint32_t)syscall_screen_map(frame->ebx);
+            break;
+
+        case SYSCALL_WAIT_MOUSE:
+            result = (uint32_t)syscall_wait_mouse(frame->ebx, frame->ecx);
             break;
 
         default:

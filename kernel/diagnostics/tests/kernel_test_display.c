@@ -75,6 +75,22 @@ int test_display_program(void)
     return test_run_display(arguments, sizeof(arguments), 0);
 }
 
+int test_display_windows(void)
+{
+    static const char arguments[] = "display\0"
+                                    "--windows";
+
+    return test_run_display(arguments, sizeof(arguments), 0);
+}
+
+int test_display_mouse_refused(void)
+{
+    static const char arguments[] = "display\0"
+                                    "--badmouse";
+
+    return test_run_display(arguments, sizeof(arguments), PROCESS_EXIT_FAULT(EXCEPTION_PAGE_FAULT));
+}
+
 int test_display_memory_refused(void)
 {
     static const char arguments[] = "display\0"
