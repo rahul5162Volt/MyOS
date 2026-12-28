@@ -6,6 +6,7 @@
 #include "io.h"
 #include "kprintf.h"
 #include "sync/sync.h"
+#include "time/timer.h"
 
 /* Primary channel registers. */
 #define ATA_DATA         0x1F0
@@ -46,9 +47,6 @@
 #define ATA_MAX_PER_COMMAND  255
 #define ATA_DRIVES           2
 
-/* Status reads before giving up; each takes about 1 us on real hardware. */
-#define ATA_WAIT_LIMIT 5000000
-
 static block_device_t ata_devices[ATA_DRIVES];
 static mutex_t ata_lock; /* both drives share one set of registers */
 
@@ -77,20 +75,24 @@ static void ata_delay(void)
 
 static int ata_wait_not_busy(void)
 {
-    for (uint32_t i = 0; i < ATA_WAIT_LIMIT; ++i)
+    uint64_t deadline = timer_deadline(BLOCK_WAIT_MS);
+
+    do
     {
         if (!(inb(ATA_STATUS) & ATA_STATUS_BSY))
         {
             return 1;
         }
-    }
+    } while (!timer_expired(deadline));
 
     return 0;
 }
 
 static int ata_wait_data(void)
 {
-    for (uint32_t i = 0; i < ATA_WAIT_LIMIT; ++i)
+    uint64_t deadline = timer_deadline(BLOCK_WAIT_MS);
+
+    do
     {
         uint8_t status = inb(ATA_STATUS);
 
@@ -108,7 +110,7 @@ static int ata_wait_data(void)
         {
             return 1;
         }
-    }
+    } while (!timer_expired(deadline));
 
     return 0;
 }

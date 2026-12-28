@@ -32,4 +32,17 @@ uint64_t timer_uptime_ms(void);
  */
 void timer_sleep_ms(uint32_t milliseconds);
 
+/*
+ * Time limits for polled hardware. Ticks stand still while interrupts
+ * are off, as in a system call, so these count processor cycles.
+ */
+
+/* Measures the cycle counter against the ticks. Call once, with interrupts on. */
+void timer_calibrate(void);
+
+/* The cycle count `milliseconds` from now, for timer_expired(). */
+uint64_t timer_deadline(uint32_t milliseconds);
+
+int timer_expired(uint64_t deadline);
+
 #endif

@@ -43,6 +43,17 @@ static inline int cpu_irqs_enabled(void)
     return (flags & 0x200) != 0;
 }
 
+/* The processor's cycle counter. It runs with interrupts off too. */
+static inline uint64_t cpu_cycles(void)
+{
+    uint32_t low;
+    uint32_t high;
+
+    __asm__ volatile("rdtsc" : "=a"(low), "=d"(high));
+
+    return ((uint64_t)high << 32) | low;
+}
+
 static inline void cpu_halt(void)
 {
     __asm__ volatile("hlt");

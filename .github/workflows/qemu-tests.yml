@@ -90,6 +90,13 @@ jobs:
           USB_INPUT=1 NO_PS2=1 BOOT=sata FIRMWARE=uefi QEMU_ARGS="-machine q35,i8042=off" \
             LOG_DIR=build/usbin-uefi tools/qemu-test.sh build/os.bin 128M
 
+      # A busy host: the disk takes over half a second to store data.
+      - name: Boot tests with a slow disk
+        run: |
+          mkdir -p build/slow build/slow-sata
+          SLOW_DISK=1 LOG_DIR=build/slow tools/qemu-test.sh build/os.bin 128M 120
+          SLOW_DISK=1 BOOT=sata LOG_DIR=build/slow-sata tools/qemu-test.sh build/os.bin 128M 120
+
       # A PC with no APIC tables must still work on the old PIC and PIT.
       - name: Boot test, no ACPI (PIC and PIT)
         run: |

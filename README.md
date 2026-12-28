@@ -483,6 +483,7 @@ UI and application functionality remains available as the OS test environment, b
 - [x] Disk identification
 - [x] Block device layer
 - [x] Disk cache
+- [x] Disk waits by time, with retries
 
 ## Milestone 23 — Filesystem
 

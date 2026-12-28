@@ -228,8 +228,10 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_section("Disk and File System Tests");
 
-        kernel_test_ui_test("Block ranges and disk cache", kernel_test_results.disk_block_bounds &&
-                                                               kernel_test_results.disk_cache);
+        kernel_test_ui_test("Disk cache, retries and time limits",
+                            kernel_test_results.disk_block_bounds &&
+                                kernel_test_results.disk_cache && kernel_test_results.disk_retry &&
+                                kernel_test_results.disk_wait_time);
 
         kernel_test_ui_test("Boot disk read", kernel_test_results.disk_read);
 
@@ -538,6 +540,8 @@ static uint32_t kernel_test_log_results(void)
 
     kernel_test_log("disk_block_bounds", r->disk_block_bounds, &passed, &failed);
     kernel_test_log("disk_cache", r->disk_cache, &passed, &failed);
+    kernel_test_log("disk_retry", r->disk_retry, &passed, &failed);
+    kernel_test_log("disk_wait_time", r->disk_wait_time, &passed, &failed);
     kernel_test_log("disk_read", r->disk_read, &passed, &failed);
     kernel_test_log("disk_write", r->disk_write, &passed, &failed);
     kernel_test_log("disk_threads", r->disk_threads, &passed, &failed);
@@ -674,6 +678,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(clock_time_call, test_syscall_time);
     KERNEL_TEST_RUN(disk_block_bounds, test_disk_block_bounds);
     KERNEL_TEST_RUN(disk_cache, test_disk_cache);
+    KERNEL_TEST_RUN(disk_retry, test_disk_retry);
+    KERNEL_TEST_RUN(disk_wait_time, test_disk_wait_time);
     KERNEL_TEST_RUN(disk_read, test_disk_read);
     KERNEL_TEST_RUN(disk_write, test_disk_write);
     KERNEL_TEST_RUN(disk_threads, test_disk_threads);

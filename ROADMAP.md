@@ -101,6 +101,7 @@ Goal: folders and renaming work, repeated disk reads are faster, and MyOS is usa
 1. **Folders and file renaming.** Create folders, rename files, and use paths, from system calls and the shell.
 2. **Disk cache.** Keep recently read sectors in memory, behind the existing block device layer.
 3. **USB keyboard and mouse.** USB host controller driver and HID keyboard and mouse input.
+4. **Disk waits by time.** Wait for a slow disk by the clock, and try again before reporting an error.
 
 Done when: a folder can be created and a file renamed from the shell, a file read a second time comes from memory, and a USB keyboard and mouse work in QEMU with PS/2 input unused.
 

@@ -1,4 +1,6 @@
 #include "kernel_test_disk.h"
+#include "cpu/cpu.h"
+#include "time/timer.h"
 
 #include <stdint.h>
 
@@ -319,7 +321,7 @@ int test_disk_cache(void)
     state.broken = 1;
     ok = ok && !block_read(&disk, 8, 1, test_sector);
     state.broken = 0;
-    ok = ok && test_cache_sector(&disk, 8, 0x2000000) && state.reads == 4;
+    ok = ok && test_cache_sector(&disk, 8, 0x2000000) && state.reads == 6;
 
     /* More sectors than fit: old ones are pushed out, and none are mixed up. */
     for (uint32_t lba = 0; ok && lba < TEST_CACHE_SECTORS; ++lba)
@@ -348,6 +350,94 @@ int test_disk_cache(void)
     ok = ok && test_cache_sector(&disk, 7, 0x2000000) && state.reads == reads + 1;
 
     block_cache_forget(&disk);
+
+    return ok;
+}
+
+/* A disk that fails its next `failures` transfers. */
+typedef struct
+{
+    uint32_t failures;
+    uint32_t calls;
+} test_flaky_disk_t;
+
+static int test_flaky_transfer(block_device_t* device)
+{
+    test_flaky_disk_t* state = device->driver_data;
+
+    ++state->calls;
+
+    if (state->failures == 0)
+    {
+        return 1;
+    }
+
+    --state->failures;
+
+    return 0;
+}
+
+static int test_flaky_read(block_device_t* device, uint32_t lba, uint32_t count, void* buffer)
+{
+    (void)lba;
+    (void)count;
+    (void)buffer;
+
+    return test_flaky_transfer(device);
+}
+
+static int test_flaky_write(block_device_t* device, uint32_t lba, uint32_t count,
+                            const void* buffer)
+{
+    (void)lba;
+    (void)count;
+    (void)buffer;
+
+    return test_flaky_transfer(device);
+}
+
+int test_disk_retry(void)
+{
+    test_flaky_disk_t state = {BLOCK_ATTEMPTS - 1, 0};
+    block_device_t disk = {"flaky", 8, test_flaky_read, test_flaky_write, &state, 0};
+
+    int ok = block_read(&disk, 0, 1, test_sector) && state.calls == BLOCK_ATTEMPTS;
+
+    state = (test_flaky_disk_t){BLOCK_ATTEMPTS - 1, 0};
+    ok = ok && block_write(&disk, 0, 1, test_sector) && state.calls == BLOCK_ATTEMPTS;
+
+    /* A disk that keeps failing is reported, not tried for ever. */
+    state = (test_flaky_disk_t){BLOCK_ATTEMPTS, 0};
+    ok = ok && !block_write(&disk, 0, 1, test_sector) && state.calls == BLOCK_ATTEMPTS;
+
+    return ok;
+}
+
+/* How many ticks a limit of `milliseconds` lasts. */
+static uint32_t test_limit_ticks(uint32_t milliseconds)
+{
+    uint64_t start = timer_ticks();
+    uint64_t deadline = timer_deadline(milliseconds);
+
+    while (!timer_expired(deadline))
+    {
+    }
+
+    return (uint32_t)(timer_ticks() - start);
+}
+
+int test_disk_wait_time(void)
+{
+    /* Wide margins: a busy host can delay or bunch up the ticks. */
+    uint32_t ticks = test_limit_ticks(200);
+    int ok = ticks >= 10 && ticks <= 60;
+
+    /* With interrupts off the ticks stand still, and the limit still ends. */
+    uint32_t flags = cpu_irq_save();
+
+    ok = ok && test_limit_ticks(20) == 0;
+
+    cpu_irq_restore(flags);
 
     return ok;
 }

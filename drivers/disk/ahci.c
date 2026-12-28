@@ -83,10 +83,8 @@
 #define ID_LONG_SECTORS   0x5000 /* valid, and logical sectors are longer */
 #define ID_SECTOR_VALID   0xD000
 
-/* Register reads before giving up; each takes about 1 us on real hardware. */
-#define AHCI_WAIT_LIMIT 10000000
-#define AHCI_SPINUP_MS  1000
-#define AHCI_MAX_DISKS  4
+#define AHCI_SPINUP_MS 1000
+#define AHCI_MAX_DISKS 4
 
 typedef struct
 {
@@ -155,13 +153,15 @@ uint32_t ahci_build_command(ahci_table_t* table, uint8_t command, uint32_t lba, 
 /* Waits until the bits of `mask` in a register are all clear. */
 static int ahci_wait_clear(const volatile uint32_t* reg, uint32_t mask)
 {
-    for (uint32_t i = 0; i < AHCI_WAIT_LIMIT; ++i)
+    uint64_t deadline = timer_deadline(BLOCK_WAIT_MS);
+
+    do
     {
         if (!(*reg & mask))
         {
             return 1;
         }
-    }
+    } while (!timer_expired(deadline));
 
     return 0;
 }
@@ -219,16 +219,17 @@ static int ahci_run(ahci_disk_t* disk, uint8_t command, uint32_t lba, uint32_t c
     __asm__ volatile("" : : : "memory");
     port[PORT_CI] = 1;
 
+    uint64_t deadline = timer_deadline(BLOCK_WAIT_MS);
     int done = 0;
 
-    for (uint32_t i = 0; i < AHCI_WAIT_LIMIT && !(port[PORT_IS] & PORT_IS_ERRORS); ++i)
+    do
     {
         if (!(port[PORT_CI] & 1))
         {
             done = 1;
             break;
         }
-    }
+    } while (!(port[PORT_IS] & PORT_IS_ERRORS) && !timer_expired(deadline));
 
     __asm__ volatile("" : : : "memory");
 
