@@ -70,3 +70,4 @@
 | Floating-point registers are saved and restored on every thread switch | Simple and leaks nothing between programs; lazy switching saves little and has had CPU leaks. |
 | The kernel is built with `-mgeneral-regs-only` | It can't touch a program's registers by accident, so system calls and interrupts need not save them. |
 | `%f` is in the programs' `printf` only, rounding halves up, below 2^64 | The kernel has no floating point; enough to show results without a math library. |
+| UEFI boot and AHCI come after the v0.7 desktop (v0.8) | Finish the desktop first; a newer target PC could move UEFI earlier. |
