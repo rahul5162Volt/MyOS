@@ -3,6 +3,8 @@
 #include <stdint.h>
 
 #include "keyboard.h"
+#include "mouse.h"
+#include "cpu/cpu.h"
 #include "sched/thread.h"
 #include "time/timer.h"
 
@@ -130,6 +132,86 @@ int test_input_killed_reader(void)
 
     test_type(key + 1, 1);
     keyboard_flush();
+
+    return ok;
+}
+
+/* Feeds a packet's bytes to `decoder`; true only if the last completes it. */
+static int test_packet(mouse_decoder_t* decoder, uint8_t first, uint8_t x, uint8_t y,
+                       mouse_event_t* event)
+{
+    return !mouse_decode(decoder, first, event) && !mouse_decode(decoder, x, event) &&
+           mouse_decode(decoder, y, event);
+}
+
+static int test_moved(const mouse_event_t* event, int dx, int dy, uint8_t buttons)
+{
+    return event->dx == dx && event->dy == dy && event->buttons == buttons;
+}
+
+int test_input_mouse_packets(void)
+{
+    mouse_decoder_t decoder = {0};
+    mouse_event_t event;
+
+    int ok =
+        test_packet(&decoder, 0x09, 5, 3, &event) && test_moved(&event, 5, -3, MOUSE_BUTTON_LEFT);
+
+    /* Negative movement: -1 right, -256 up. */
+    ok = ok && test_packet(&decoder, 0x3E, 0xFF, 0x00, &event) &&
+         test_moved(&event, -1, 256, MOUSE_BUTTON_RIGHT | MOUSE_BUTTON_MIDDLE);
+
+    /* Overflow: the buttons count, the movement doesn't. */
+    ok = ok && test_packet(&decoder, 0x49, 200, 200, &event) &&
+         test_moved(&event, 0, 0, MOUSE_BUTTON_LEFT);
+
+    /* A stray byte without bit 3 is skipped. */
+    ok = ok && !mouse_decode(&decoder, 0x00, &event) && test_packet(&decoder, 0x08, 1, 0, &event) &&
+         test_moved(&event, 1, 0, 0);
+
+    return ok;
+}
+
+int test_input_mouse_events(void)
+{
+    /* Interrupts off, so a real mouse can't mix its bytes in. */
+    uint32_t flags = cpu_irq_save();
+    mouse_event_t event;
+    mouse_event_t state;
+    uint16_t width;
+    uint16_t height;
+
+    mouse_get_bounds(&width, &height);
+    mouse_flush();
+
+    /* Far left and up, then 10 right and 20 down. */
+    for (int i = 0; i < 8; ++i)
+    {
+        mouse_handle_byte(0x18);
+        mouse_handle_byte(0x00);
+        mouse_handle_byte(0xFF);
+    }
+
+    mouse_handle_byte(0x29);
+    mouse_handle_byte(10);
+    mouse_handle_byte((uint8_t)-20);
+
+    int ok = 1;
+
+    for (int i = 0; i < 9; ++i)
+    {
+        ok = ok && mouse_read_event_until(&event, 0);
+    }
+
+    mouse_get_state(&state);
+
+    ok = ok && event.x == 10 && event.y == 20 && event.buttons == MOUSE_BUTTON_LEFT &&
+         state.x == 10 && state.y == 20 && !mouse_read_event_until(&event, 0);
+
+    /* Back to the middle. */
+    mouse_set_bounds(width, height);
+    mouse_flush();
+    cpu_irq_restore(flags);
 
     return ok;
 }

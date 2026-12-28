@@ -63,6 +63,8 @@ typedef struct
     int input_blocking_read;
     int input_killed_reader;
     int input_read_key_call;
+    int input_mouse_packets;
+    int input_mouse_events;
     int console_lines_apart;
     int console_log_apart;
     int console_threads;

@@ -78,6 +78,8 @@ case "$result" in
         last=$(od -An -tu4 -j $((512 * 512)) -N4 "$SCRATCH" | tr -d ' ')
         if grep -q 'test skipped' "$SERIAL_LOG" || [[ $first != 256 || $last != 512 ]]; then
             echo "FAIL ($MEMORY): the disk tests did not reach the scratch disk"
+        elif ! grep -q 'PS/2 mouse ready' "$SERIAL_LOG"; then
+            echo "FAIL ($MEMORY): the PS/2 mouse did not start"
         elif grep -qE 'TESTS DONE: [0-9]+ passed, 0 failed' "$SERIAL_LOG"; then
             echo "PASS ($MEMORY): $(grep 'TESTS DONE:' "$SERIAL_LOG")"
             exit 0
