@@ -301,44 +301,32 @@ deep_end:
 
     cluster HELLO_CLUSTER
 hello_program:
-%ifndef NO_PROGRAMS
     incbin "hello.elf"
-%endif
     times PROGRAM_BYTES - ($ - hello_program) db 0
 
     cluster LIBTEST_CLUSTER
 libtest_program:
-%ifndef NO_PROGRAMS
     incbin "libtest.elf"
-%endif
     times PROGRAM_BYTES - ($ - libtest_program) db 0
 
     cluster SH_CLUSTER
 sh_program:
-%ifndef NO_PROGRAMS
     incbin "sh.elf"
-%endif
     times PROGRAM_BYTES - ($ - sh_program) db 0
 
     cluster MENU_CLUSTER
 menu_program:
-%ifndef NO_PROGRAMS
     incbin "menu.elf"
-%endif
     times PROGRAM_BYTES - ($ - menu_program) db 0
 
     cluster EDIT_CLUSTER
 edit_program:
-%ifndef NO_PROGRAMS
     incbin "edit.elf"
-%endif
     times PROGRAM_BYTES - ($ - edit_program) db 0
 
     cluster DISPLAY_CLUSTER
 display_program:
-%ifndef NO_PROGRAMS
     incbin "display.elf"
-%endif
     times DISPLAY_BYTES - ($ - display_program) db 0
 
     times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0

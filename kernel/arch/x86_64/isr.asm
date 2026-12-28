@@ -3,13 +3,16 @@ bits 64
 ; Every exception and IRQ builds an exception_frame_t (see
 ; exception_frame.h): the processor pushes SS, RSP, RFLAGS, CS and RIP
 ; and aligns the stack to 16 first; with the error code, the vector and
-; 15 registers it is still aligned at the calls below.
+; 15 registers it is still aligned at the calls below. int 0x80, the
+; system call, leaves the same frame.
 
 global isr_stubs
+global isr_syscall
 global isr_spurious
 
 extern exception_handler
 extern irq_dispatch
+extern syscall_dispatch
 
 section .text
 
@@ -72,18 +75,63 @@ stub_ %+ vector:
     add rsp, 16             ; vector and error code
 %endmacro
 
+; A program's data segment registers are its own, a null selector too,
+; and another thread must not change them. The kernel does not use them
+; in 64-bit mode. Four pushes keep the stack aligned; the frame starts
+; above them, SEGMENTS_BYTES from the stack pointer.
+%define SEGMENTS_BYTES 32
+
+%macro SAVE_SEGMENTS 0
+    mov eax, ds
+    push rax
+    mov eax, es
+    push rax
+    mov eax, fs
+    push rax
+    mov eax, gs
+    push rax
+%endmacro
+
+%macro RESTORE_SEGMENTS 0
+    pop rax
+    mov gs, eax
+    pop rax
+    mov fs, eax
+    pop rax
+    mov es, eax
+    pop rax
+    mov ds, eax
+%endmacro
+
+; int 0x80: the dispatcher reads the arguments from the frame and sets
+; the saved rax.
+isr_syscall:
+    push 0                  ; no error code
+    push 0x80               ; vector
+    SAVE_REGISTERS
+    SAVE_SEGMENTS
+    lea rdi, [rsp + SEGMENTS_BYTES]
+    call syscall_dispatch
+    RESTORE_SEGMENTS
+    RESTORE_REGISTERS
+    iretq
+
 irq_common:
     SAVE_REGISTERS
+    SAVE_SEGMENTS
     ; irq_dispatch sends the EOI itself, before any thread switch.
-    mov rdi, [rsp + 15 * 8] ; vector
+    mov rdi, [rsp + SEGMENTS_BYTES + 15 * 8] ; vector
     call irq_dispatch
+    RESTORE_SEGMENTS
     RESTORE_REGISTERS
     iretq
 
 exception_common:
     SAVE_REGISTERS
-    mov rdi, rsp
+    SAVE_SEGMENTS
+    lea rdi, [rsp + SEGMENTS_BYTES]
     call exception_handler
+    RESTORE_SEGMENTS
     RESTORE_REGISTERS
     iretq
 

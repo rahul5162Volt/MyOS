@@ -48,6 +48,8 @@ static void gdt_load(const gdt_pointer_t* pointer)
                      "movl %%eax, %%ds\n\t"
                      "movl %%eax, %%es\n\t"
                      "movl %%eax, %%ss\n\t"
+                     "movl %%eax, %%fs\n\t"
+                     "movl %%eax, %%gs\n\t"
                      "movl %3, %%eax\n\t"
                      "ltr %%ax"
                      :

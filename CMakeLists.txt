@@ -90,8 +90,13 @@ include(${MYOS_ROOT}/cmake/os.cmake)
 include(${MYOS_ROOT}/cmake/kernel.cmake)
 include(${MYOS_ROOT}/cmake/boot.cmake)
 include(${MYOS_ROOT}/cmake/apps.cmake)
-if(MYOS_USER_PROGRAMS)
+
+# Programs are 32-bit, and both kernels run them.
+set(MYOS_PROGRAMS menu sh edit hello display)
+if(MYOS_ARCH STREQUAL "i386")
     include(${MYOS_ROOT}/cmake/user.cmake)
+else()
+    include(${MYOS_ROOT}/cmake/user32.cmake)
 endif()
 
 # --------------------------------------------------
@@ -100,9 +105,14 @@ endif()
 
 set(OS_IMAGE ${MYOS_BUILD}/os.bin)
 
-set(OS_PROGRAMS)
-if(MYOS_USER_PROGRAMS)
-    set(OS_PROGRAMS menu.elf sh.elf edit.elf hello.elf display.elf)
+list(TRANSFORM MYOS_PROGRAMS APPEND .elf OUTPUT_VARIABLE OS_PROGRAMS)
+
+set(SCRATCH_PROGRAMS ${OS_PROGRAMS} libtest.elf)
+
+if(NOT MYOS_ARCH STREQUAL "i386")
+    # Built by another target: name the files, not the targets.
+    list(TRANSFORM OS_PROGRAMS PREPEND ${MYOS_BUILD}/)
+    list(TRANSFORM SCRATCH_PROGRAMS PREPEND ${MYOS_BUILD}/)
 endif()
 
 add_custom_command(
@@ -130,21 +140,13 @@ add_custom_command(
     COMMENT "Creating OS image..."
 )
 
-# Second drive for the disk tests. Without programs their places on it
-# are left empty.
+# Second drive for the disk tests.
 set(SCRATCH_IMAGE ${MYOS_BUILD}/scratch.img)
-set(SCRATCH_PROGRAMS)
-set(SCRATCH_DEFINES -DNO_PROGRAMS)
-if(MYOS_USER_PROGRAMS)
-    set(SCRATCH_PROGRAMS hello.elf display.elf libtest.elf sh.elf menu.elf edit.elf)
-    set(SCRATCH_DEFINES)
-endif()
 
 add_custom_command(
     OUTPUT ${SCRATCH_IMAGE}
 
     COMMAND nasm
-            ${SCRATCH_DEFINES}
             -I${MYOS_BUILD}/
             -f bin
             ${MYOS_ROOT}/tools/scratch_disk.asm
@@ -169,3 +171,7 @@ add_dependencies(
     stage2
     kernel_bin
 )
+
+if(NOT MYOS_ARCH STREQUAL "i386")
+    add_dependencies(os_image user32)
+endif()

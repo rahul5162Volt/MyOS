@@ -629,7 +629,8 @@ After the 32-bit architecture is mature:
 - [x] Long mode
 - [x] 64-bit GDT
 - [x] 64-bit paging
-- [x] 64-bit kernel: interrupts, threads and drivers (programs come next)
+- [x] 64-bit kernel: interrupts, threads and drivers
+- [x] The 64-bit kernel runs the 32-bit programs
 - [ ] 64-bit syscall ABI
 - [ ] 64-bit applications
 
@@ -731,7 +732,7 @@ The project uses a cross-compilation toolchain:
 - Ninja for builds
 - QEMU for testing
 
-`.\build.bat 64` builds the 64-bit kernel instead (needs `x86_64-elf-gcc`). It runs the kernel and its tests, drivers and disks, but no programs yet: its home screen offers the calculator, processes and diagnostics.
+`.\build.bat 64` builds the 64-bit kernel instead (needs `x86_64-elf-gcc`, and `i686-elf-gcc` for the programs). It runs the same 32-bit programs as the 32-bit kernel.
 
 Build the OS with:
 

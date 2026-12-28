@@ -20,7 +20,9 @@
 | Boot goes to a keyboard-only home screen; test pages are under Diagnostics and open by themselves on a failure | A usable first screen; mouse and windows wait for v0.7. |
 | The 64-bit kernel is linked at -2 GiB and maps RAM separately at `0xFFFF800000000000` with 2 MiB pages | The usual layout for `-mcmodel=kernel`; RAM above 4 GiB can be added without moving anything. |
 | The 64-bit kernel has two entries: 32-bit for stage 2, 64-bit for the UEFI loader, which loads its own page tables before copying | UEFI stays in long mode; the firmware's tables may lie where the kernel goes. Five-level firmware takes the 32-bit entry. |
-| Until #100 the 64-bit kernel builds with `MYOS_USER_PROGRAMS OFF`: no system calls or programs, and their tests are reported NOT RUN | The kernel, disks and files can be tested now; a test that can't run is never counted as passed. |
+| The 64-bit kernel runs today's programs in compatibility mode, through the same `int 0x80` and `syscall.c` | The programs need no change; only the processor code differs. |
+| The 64-bit build makes the programs with a second, i686-elf build of the same tree (`cmake/user32.cmake`) | They are byte for byte the 32-bit build's. `x86_64-elf-gcc -m32` usually has no 32-bit libgcc. |
+| The 64-bit interrupt entry saves and restores DS, ES, FS and GS, as the 32-bit one does | A program may load them; another thread must not change them. |
 | In the 64-bit kernel a program's memory ends at `PROGRAM_SPACE_END` (3 GiB), as in the 32-bit kernel | Today's 32-bit programs run unchanged (#100). |
 | Calculator uses whole numbers (64-bit) with remainders | FPU registers are not saved on a thread switch yet. |
 | Text is JetBrains Mono (OFL), pre-rasterized with 4-bit anti-aliasing by `tools/gen_font.py`; same character grid as before | Easier to read; no font engine in the kernel and no layout changes. |

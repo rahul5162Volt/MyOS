@@ -19,8 +19,6 @@ set(MYOS_BOOT_DEFINES)
 set(MYOS_ARCH_ENTRY ${MYOS_ARCH_DIR}/kernel_entry.asm)
 set(MYOS_ARCH_LINKER_SCRIPT ${MYOS_ARCH_DIR}/linker.ld)
 
-set(MYOS_USER_PROGRAMS ON)
-
 set(MYOS_ARCH_SOURCES
     ${MYOS_ARCH_DIR}/arch_test.asm
     ${MYOS_ARCH_DIR}/frame_test.c
