@@ -21,6 +21,9 @@ int test_syscall_write(void);
 int test_syscall_exit(void);
 int test_syscall_bad_gate(void);
 
+/* A program creates, writes, reads back and deletes a file. */
+int test_syscall_file_write(void);
+
 /* A program opens, reads, stats and lists files. */
 int test_syscall_files(void);
 

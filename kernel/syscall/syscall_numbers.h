@@ -37,6 +37,17 @@
 #define SYSCALL_STAT     11 /* (path, vfs_stat_t*): 0 */
 #define SYSCALL_READ_DIR 12 /* (handle, vfs_dir_entry_t*): 1, or 0 at the end */
 
+/*
+ * A handle from SYSCALL_CREATE writes at the end of its file. A file
+ * that is open can't be created again or deleted.
+ */
+#define SYSCALL_CREATE     13 /* (path): a handle on a new or emptied file */
+#define SYSCALL_FILE_WRITE 14 /* (handle, buffer, size): bytes written */
+#define SYSCALL_DELETE     15 /* (path): 0 */
+
+/* One file write takes at most this much; write the rest with more calls. */
+#define SYSCALL_FILE_WRITE_MAX 2048
+
 /* One read returns at most this much; read the rest with more calls. */
 #define SYSCALL_READ_MAX 2048
 

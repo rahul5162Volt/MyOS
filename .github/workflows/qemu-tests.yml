@@ -59,7 +59,12 @@ jobs:
             mkdir -p "build/fat$type"
             SCRATCH_SOURCE="build/fat$type.img" LOG_DIR="build/fat$type" \
               tools/qemu-test.sh build/os.bin 128M
+            tools/check-fat-disk.sh "build/fat$type/scratch-128M.img"
           done
+
+      # What MyOS wrote must be sound to other systems.
+      - name: Check the written volume
+        run: tools/check-fat-disk.sh build/scratch-128M.img
 
       - name: Upload logs
         if: always()

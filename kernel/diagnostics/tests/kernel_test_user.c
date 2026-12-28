@@ -17,6 +17,7 @@
 #include "string.h"
 #include "syscall/syscall_numbers.h"
 #include "time/timer.h"
+#include "vfs.h"
 #include "vm_layout.h"
 
 /* Keep USER_DATA in sync with user_programs.asm. */
@@ -60,6 +61,8 @@ USER_PROGRAM(sys_files);
 USER_PROGRAM(sys_bad_path);
 USER_PROGRAM(sys_bad_read);
 USER_PROGRAM(sys_bad_stat);
+USER_PROGRAM(sys_write_file);
+USER_PROGRAM(sys_bad_file_write);
 USER_PROGRAM(poke);
 USER_PROGRAM(blind_write);
 USER_PROGRAM(jump);
@@ -610,6 +613,55 @@ int test_syscall_files(void)
     return passed && after.used_bytes == before.used_bytes;
 }
 
+#define WRITTEN_PATH "/docs/notes/From a program.txt"
+
+int test_syscall_file_write(void)
+{
+    if (!test_vfs_mount_scratch())
+    {
+        return 1;
+    }
+
+    vfs_delete(WRITTEN_PATH); /* left by an interrupted run */
+
+    process_t* process = LOAD(sys_write_file);
+    int started =
+        process != 0 &&
+        process_write_memory(process, FILE_PATH, WRITTEN_PATH, sizeof(WRITTEN_PATH)) &&
+        process_write_memory(process, USER_DATA + FILE_STAT, "written\n", 8) &&
+        process_start_user_thread(process, "writer", USER_CODE, USER_STACK + STACK_SIZE) != 0;
+
+    while (process != 0 && process->live_threads != 0)
+    {
+        timer_sleep_ms(10);
+    }
+
+    int passed = 0;
+
+    if (started)
+    {
+        uint32_t physical = 0;
+
+        paging_translate_user(process->page_directory, USER_DATA, &physical);
+
+        const uint8_t* page = (const uint8_t*)PHYS_TO_VIRT(physical);
+        const uint32_t* result = ((const user_data_t*)page)->result;
+
+        passed = result[0] == 0 && result[1] == 5 && result[2] == 3 &&
+                 result[3] == (uint32_t)VFS_ERROR_BUSY && result[4] == 0 && result[5] == 0 &&
+                 result[6] == 8 && result[7] == (uint32_t)VFS_ERROR_NOT_WRITABLE &&
+                 result[8] == 0 && result[9] == (uint32_t)VFS_ERROR_NOT_FOUND &&
+                 memcmp(page + FILE_DATA, "written\n", 8) == 0;
+    }
+
+    int code = 0;
+
+    passed = process_wait(process, &code) && code == 7 && passed;
+    test_vfs_restore();
+
+    return passed;
+}
+
 /* Runs one of the sys_bad_ programs against `address`. */
 static int user_bad_file_call(process_t* process, uint32_t address)
 {
@@ -630,6 +682,15 @@ int test_syscall_file_pointers(void)
                  user_bad_file_call(LOAD(sys_bad_read), KERNEL_VIRTUAL_BASE) &&
                  user_bad_file_call(LOAD(sys_bad_read), USER_CODE) &&
                  user_bad_file_call(LOAD(sys_bad_stat), USER_CODE);
+
+    /* This one writes to "/HELLO.TXT" if let through, so it gets a file of its own. */
+    process_t* writer = LOAD(sys_bad_file_write);
+
+    passed = passed && writer != 0 &&
+             process_write_memory(writer, FILE_PATH, "/docs/notes/bad.txt", 20) &&
+             user_aim(writer, KERNEL_VIRTUAL_BASE, 0) &&
+             user_expect_fault(writer, EXCEPTION_PAGE_FAULT) &&
+             vfs_delete("/docs/notes/bad.txt") == 0;
 
     test_vfs_restore();
 

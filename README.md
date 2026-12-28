@@ -50,6 +50,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] ATA disk driver (PIO) and block device layer
 - [x] FAT12/16/32 filesystem, read only
 - [x] Virtual filesystem and file system calls (`open`, `read`, `close`, `stat`, directory listing)
+- [x] Creating, writing and deleting files (`create`, `write`, `delete`)
 
 ---
 
@@ -477,10 +478,10 @@ UI and application functionality remains available as the OS test environment, b
 - [x] Filesystem abstraction
 - [x] File structure
 - [x] Directory structure
-- [ ] File creation
-- [ ] File deletion
+- [x] File creation
+- [x] File deletion
 - [x] File reading
-- [ ] File writing
+- [x] File writing
 - [x] Open
 - [x] Close
 

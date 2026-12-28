@@ -1,17 +1,30 @@
 #include "vfs.h"
 
+#include "cpu/cpu.h"
 #include "heap.h"
+#include "sync/sync.h"
 #include "vfs_fat.h"
 
 struct vfs_file
 {
     vfs_node_t node;
-    uint32_t offset;              /* files: where the next read starts */
+    uint32_t offset; /* files: where the next read starts */
+    int writable;
+    vfs_file_t* next;             /* in the list of everything open */
     _Alignas(8) uint8_t cursor[]; /* directories: the filesystem's position */
 };
 
 /* The volume at "/", or 0. */
 static const vfs_filesystem_t* vfs_root;
+
+/* One lock for the tables and the volume: a write changes what other calls read. */
+static mutex_t vfs_lock;
+
+/*
+ * Everything open in any process. Changed with interrupts off as well,
+ * so that vfs_close_all never has to wait for the lock.
+ */
+static vfs_file_t* vfs_open_files;
 
 int vfs_mount(block_device_t* device)
 {
@@ -66,7 +79,12 @@ static int vfs_lookup(const char* path, vfs_node_t* node)
 int vfs_stat(const char* path, vfs_stat_t* stat)
 {
     vfs_node_t node;
+
+    mutex_lock(&vfs_lock);
+
     int error = vfs_lookup(path, &node);
+
+    mutex_unlock(&vfs_lock);
 
     if (error == 0)
     {
@@ -77,22 +95,52 @@ int vfs_stat(const char* path, vfs_stat_t* stat)
     return error;
 }
 
-/* Puts a new open file for `node` in a free slot. The table is locked. */
-static int vfs_add(vfs_files_t* files, const vfs_node_t* node)
+/* The first free handle, or VFS_ERROR_TOO_MANY_OPEN. */
+static int vfs_free_handle(const vfs_files_t* files)
 {
-    int handle = 0;
-
-    while (handle < VFS_MAX_OPEN && files->open[handle] != 0)
+    for (int handle = 0; handle < VFS_MAX_OPEN; ++handle)
     {
-        ++handle;
+        if (files->open[handle] == 0)
+        {
+            return handle;
+        }
     }
 
-    if (handle == VFS_MAX_OPEN)
+    return VFS_ERROR_TOO_MANY_OPEN;
+}
+
+/* Fills a free slot with `file`. */
+static void vfs_add(vfs_files_t* files, int handle, vfs_file_t* file, const vfs_node_t* node)
+{
+    file->node = *node;
+    file->offset = 0;
+    files->open[handle] = file;
+
+    uint32_t flags = cpu_irq_save();
+
+    file->next = vfs_open_files;
+    vfs_open_files = file;
+    cpu_irq_restore(flags);
+}
+
+static int vfs_open_locked(vfs_files_t* files, const char* path)
+{
+    vfs_node_t node;
+    int error = vfs_lookup(path, &node);
+
+    if (error != 0)
     {
-        return VFS_ERROR_TOO_MANY_OPEN;
+        return error;
     }
 
-    uint32_t cursor_size = node->directory ? vfs_root->cursor_size : 0;
+    int handle = vfs_free_handle(files);
+
+    if (handle < 0)
+    {
+        return handle;
+    }
+
+    uint32_t cursor_size = node.directory ? vfs_root->cursor_size : 0;
     vfs_file_t* file = (vfs_file_t*)kmalloc(sizeof(vfs_file_t) + cursor_size);
 
     if (file == 0)
@@ -100,36 +148,120 @@ static int vfs_add(vfs_files_t* files, const vfs_node_t* node)
         return VFS_ERROR_NO_MEMORY;
     }
 
-    file->node = *node;
-    file->offset = 0;
-
-    if (node->directory && !vfs_root->dir_open(node, file->cursor))
+    if (node.directory && !vfs_root->dir_open(&node, file->cursor))
     {
         kfree(file);
         return VFS_ERROR_IO;
     }
 
-    files->open[handle] = file;
+    file->writable = 0;
+    vfs_add(files, handle, file, &node);
 
     return handle;
 }
 
 int vfs_open(vfs_files_t* files, const char* path)
 {
-    vfs_node_t node;
-    int result = vfs_lookup(path, &node);
+    mutex_lock(&vfs_lock);
 
-    if (result == 0)
-    {
-        mutex_lock(&files->lock);
-        result = vfs_add(files, &node);
-        mutex_unlock(&files->lock);
-    }
+    int result = vfs_open_locked(files, path);
+
+    mutex_unlock(&vfs_lock);
 
     return result;
 }
 
-/* The open file behind a handle, or 0. The table is locked. */
+/* Whether any process has this file open. */
+static int vfs_in_use(const vfs_node_t* node)
+{
+    uint32_t flags = cpu_irq_save();
+    const vfs_file_t* file = vfs_open_files;
+
+    while (file != 0 && (file->node.entry_sector != node->entry_sector ||
+                         file->node.entry_offset != node->entry_offset))
+    {
+        file = file->next;
+    }
+
+    cpu_irq_restore(flags);
+
+    return file != 0;
+}
+
+static int vfs_create_locked(vfs_files_t* files, const char* path)
+{
+    vfs_node_t node;
+    int error = vfs_lookup(path, &node);
+
+    if (error == VFS_ERROR_BAD_PATH || vfs_root == 0)
+    {
+        return error;
+    }
+
+    if (error == 0 && !node.directory && vfs_in_use(&node))
+    {
+        return VFS_ERROR_BUSY;
+    }
+
+    /* Everything that can fail comes before the old contents are lost. */
+    int handle = vfs_free_handle(files);
+
+    if (handle < 0)
+    {
+        return handle;
+    }
+
+    vfs_file_t* file = (vfs_file_t*)kmalloc(sizeof(vfs_file_t));
+
+    if (file == 0)
+    {
+        return VFS_ERROR_NO_MEMORY;
+    }
+
+    error = vfs_root->create(path, &node);
+
+    if (error != 0)
+    {
+        kfree(file);
+        return error;
+    }
+
+    file->writable = 1;
+    vfs_add(files, handle, file, &node);
+
+    return handle;
+}
+
+int vfs_create(vfs_files_t* files, const char* path)
+{
+    mutex_lock(&vfs_lock);
+
+    int result = vfs_create_locked(files, path);
+
+    mutex_unlock(&vfs_lock);
+
+    return result;
+}
+
+int vfs_delete(const char* path)
+{
+    vfs_node_t node;
+
+    mutex_lock(&vfs_lock);
+
+    int result = vfs_lookup(path, &node);
+
+    if (result == 0)
+    {
+        result = !node.directory && vfs_in_use(&node) ? VFS_ERROR_BUSY : vfs_root->remove(path);
+    }
+
+    mutex_unlock(&vfs_lock);
+
+    return result;
+}
+
+/* The open file behind a handle, or 0. */
 static vfs_file_t* vfs_file(const vfs_files_t* files, int handle)
 {
     return handle >= 0 && handle < VFS_MAX_OPEN ? files->open[handle] : 0;
@@ -139,7 +271,7 @@ int32_t vfs_read(vfs_files_t* files, int handle, void* buffer, uint32_t size)
 {
     int32_t result = VFS_ERROR_BAD_HANDLE;
 
-    mutex_lock(&files->lock);
+    mutex_lock(&vfs_lock);
 
     vfs_file_t* file = vfs_file(files, handle);
 
@@ -161,7 +293,30 @@ int32_t vfs_read(vfs_files_t* files, int handle, void* buffer, uint32_t size)
         }
     }
 
-    mutex_unlock(&files->lock);
+    mutex_unlock(&vfs_lock);
+
+    return result;
+}
+
+int32_t vfs_write(vfs_files_t* files, int handle, const void* buffer, uint32_t size)
+{
+    int32_t result = VFS_ERROR_BAD_HANDLE;
+
+    mutex_lock(&vfs_lock);
+
+    vfs_file_t* file = vfs_file(files, handle);
+
+    if (file != 0 && !file->writable)
+    {
+        result = file->node.directory ? VFS_ERROR_IS_DIRECTORY : VFS_ERROR_NOT_WRITABLE;
+    }
+    else if (file != 0)
+    {
+        result = vfs_root->append(&file->node, buffer, size);
+        file->offset = file->node.size;
+    }
+
+    mutex_unlock(&vfs_lock);
 
     return result;
 }
@@ -170,7 +325,7 @@ int vfs_read_dir(vfs_files_t* files, int handle, vfs_dir_entry_t* entry)
 {
     int result = VFS_ERROR_BAD_HANDLE;
 
-    mutex_lock(&files->lock);
+    mutex_lock(&vfs_lock);
 
     vfs_file_t* file = vfs_file(files, handle);
 
@@ -188,33 +343,52 @@ int vfs_read_dir(vfs_files_t* files, int handle, vfs_dir_entry_t* entry)
         }
     }
 
-    mutex_unlock(&files->lock);
+    mutex_unlock(&vfs_lock);
 
     return result;
 }
 
-int vfs_close(vfs_files_t* files, int handle)
+/* Frees the file in a slot, if there is one. */
+static int vfs_release(vfs_files_t* files, int handle)
 {
-    mutex_lock(&files->lock);
-
     vfs_file_t* file = vfs_file(files, handle);
 
-    if (file != 0)
+    if (file == 0)
     {
-        kfree(file);
-        files->open[handle] = 0;
+        return VFS_ERROR_BAD_HANDLE;
     }
 
-    mutex_unlock(&files->lock);
+    uint32_t flags = cpu_irq_save();
+    vfs_file_t** link = &vfs_open_files;
 
-    return file != 0 ? 0 : VFS_ERROR_BAD_HANDLE;
+    while (*link != file)
+    {
+        link = &(*link)->next;
+    }
+
+    *link = file->next;
+    cpu_irq_restore(flags);
+    kfree(file);
+    files->open[handle] = 0;
+
+    return 0;
+}
+
+int vfs_close(vfs_files_t* files, int handle)
+{
+    mutex_lock(&vfs_lock);
+
+    int result = vfs_release(files, handle);
+
+    mutex_unlock(&vfs_lock);
+
+    return result;
 }
 
 void vfs_close_all(vfs_files_t* files)
 {
     for (int handle = 0; handle < VFS_MAX_OPEN; ++handle)
     {
-        kfree(files->open[handle]);
-        files->open[handle] = 0;
+        vfs_release(files, handle);
     }
 }

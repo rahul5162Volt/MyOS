@@ -17,6 +17,7 @@
 #define BPB_FAT_SECTORS_32      36
 #define BPB_EXT_FLAGS           40
 #define BPB_ROOT_CLUSTER        44
+#define BPB_INFO_SECTOR         48
 #define BOOT_SIGNATURE          510
 
 /* BPB_EXT_FLAGS: only one FAT is up to date, and which one. */
@@ -139,6 +140,14 @@ static int fat_parse(fat_volume_t* volume, const uint8_t* data, uint32_t start, 
     volume->data_lba = start + data_offset;
     volume->root_cluster = type == 32 ? fat_get32(data + BPB_ROOT_CLUSTER) : 0;
 
+    int single = type == 32 && (data[BPB_EXT_FLAGS] & FAT_SINGLE_ACTIVE);
+    uint32_t info = type == 32 ? fat_get16(data + BPB_INFO_SECTOR) : 0;
+
+    volume->fat_sectors = fat_sectors;
+    volume->fat_copies = single ? 1 : fats;
+    volume->info_lba = info != 0 && info < reserved ? start + info : 0;
+    volume->next_free = FAT_FIRST_CLUSTER;
+
     return type != 32 || fat_cluster_valid(volume, volume->root_cluster);
 }
 
@@ -208,8 +217,8 @@ uint32_t fat_cluster_lba(const fat_volume_t* volume, uint32_t cluster)
     return volume->data_lba + (cluster - FAT_FIRST_CLUSTER) * volume->sectors_per_cluster;
 }
 
-int fat_next_cluster(const fat_volume_t* volume, fat_sector_t* sector, uint32_t cluster,
-                     uint32_t* next)
+int fat_get_entry(const fat_volume_t* volume, fat_sector_t* sector, uint32_t cluster,
+                  uint32_t* result)
 {
     uint32_t offset = cluster * volume->type / 8;
     uint32_t width = volume->type == 32 ? 4 : 2;
@@ -236,7 +245,21 @@ int fat_next_cluster(const fat_volume_t* volume, fat_sector_t* sector, uint32_t 
         value >>= 4;
     }
 
-    value &= mask;
+    *result = value & mask;
+
+    return 1;
+}
+
+int fat_next_cluster(const fat_volume_t* volume, fat_sector_t* sector, uint32_t cluster,
+                     uint32_t* next)
+{
+    uint32_t mask = volume->type == 32 ? 0x0FFFFFFF : (1u << volume->type) - 1;
+    uint32_t value;
+
+    if (!fat_get_entry(volume, sector, cluster, &value))
+    {
+        return 0;
+    }
 
     /* The top eight values all mark the end of a chain. */
     if (value >= mask - 7)

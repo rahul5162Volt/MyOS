@@ -36,6 +36,9 @@ SYS_READ   equ 9
 SYS_CLOSE  equ 10
 SYS_STAT   equ 11
 SYS_READ_DIR equ 12
+SYS_CREATE equ 13
+SYS_FILE_WRITE equ 14
+SYS_DELETE equ 15
 
 ; SYSCALL number [, ebx [, ecx [, edx]]]
 %macro SYSCALL 1-4
@@ -113,6 +116,44 @@ PROGRAM sys_files
     SYSCALL SYS_EXIT, 7
     ud2
 END_PROGRAM sys_files
+
+; Writes a file in two parts, reads it back and deletes it. The data page
+; holds the path and, at FILE_STAT, the 8 bytes to write.
+PROGRAM sys_write_file
+    SYSCALL SYS_CREATE, USER_DATA + FILE_PATH
+    STORE 0
+    mov esi, eax
+    SYSCALL SYS_FILE_WRITE, esi, USER_DATA + FILE_STAT, 5
+    STORE 1
+    SYSCALL SYS_FILE_WRITE, esi, USER_DATA + FILE_STAT + 5, 3
+    STORE 2
+    SYSCALL SYS_DELETE, USER_DATA + FILE_PATH       ; still open
+    STORE 3
+    SYSCALL SYS_CLOSE, esi
+    STORE 4
+    SYSCALL SYS_OPEN, USER_DATA + FILE_PATH
+    STORE 5
+    mov esi, eax
+    SYSCALL SYS_READ, esi, USER_DATA + FILE_DATA, 32
+    STORE 6
+    SYSCALL SYS_FILE_WRITE, esi, USER_DATA + FILE_STAT, 1 ; opened for reading
+    STORE 7
+    SYSCALL SYS_CLOSE, esi
+    SYSCALL SYS_DELETE, USER_DATA + FILE_PATH
+    STORE 8
+    SYSCALL SYS_OPEN, USER_DATA + FILE_PATH
+    STORE 9
+    SYSCALL SYS_EXIT, 7
+    ud2
+END_PROGRAM sys_write_file
+
+; Writes from memory it doesn't own.
+PROGRAM sys_bad_file_write
+    SYSCALL SYS_CREATE, USER_DATA + FILE_PATH
+    SYSCALL SYS_FILE_WRITE, eax, [USER_DATA + ADDRESS], 16
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM sys_bad_file_write
 
 ; One file call with a pointer the kernel must refuse. The address is in
 ; the data page.

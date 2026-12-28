@@ -43,3 +43,8 @@
 | The loader reads the whole file into the kernel heap first (1 MiB limit) | Simple, needs no seeking, and a bad file is checked against its real size. |
 | A program's stack is 64 KiB at the top of its space, with unmapped pages above and below | An overflow faults instead of overwriting data. |
 | Test programs take fixed 16 KiB slots on the NASM-built test volume | NASM can't size the FAT chain from the file, and the Windows build needs no new tools. |
+| A file is written only through a handle from `create`, which empties it; writes go at the end | Enough to save files, with no seek, open flags or partial overwrite to get wrong. |
+| A file that is open can't be created again or deleted | Another handle never reads clusters that have been freed and reused. |
+| One lock for the whole VFS | A write changes the table and directories every other call reads; there is only one volume. |
+| FAT writes are ordered so a power cut leaves at worst unused clusters marked used | A repair tool can reclaim them; two files never share a cluster. |
+| The FAT32 free-space hint is marked unknown, not maintained | Other systems recount it; a wrong number would be worse. |

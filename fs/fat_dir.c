@@ -5,35 +5,11 @@
 #include "fat_internal.h"
 #include "lib/string.h"
 
-/* A 32-byte directory entry. */
-#define ENTRY_SIZE         32
-#define ENTRY_ATTRIBUTES   11
-#define ENTRY_CASE         12
-#define ENTRY_CLUSTER_HIGH 20
-#define ENTRY_CLUSTER_LOW  26
-#define ENTRY_FILE_SIZE    28
-#define ENTRIES_PER_SECTOR (BLOCK_SECTOR_SIZE / ENTRY_SIZE)
+#define ENTRY_KANJI 0x05 /* stands for a name that really starts with 0xE5 */
 
-#define ENTRY_END     0x00
-#define ENTRY_DELETED 0xE5
-#define ENTRY_KANJI   0x05 /* stands for a name that really starts with 0xE5 */
-
-#define ATTRIBUTE_VOLUME_LABEL 0x08
-#define ATTRIBUTE_DIRECTORY    0x10
-#define ATTRIBUTE_LONG_NAME    0x0F
-
-#define CASE_LOWER_BASE      0x08
-#define CASE_LOWER_EXTENSION 0x10
-
-#define BASE_LENGTH      8
-#define EXTENSION_LENGTH 3
-
-/* A long name is spread over entries placed before the short one, last part first. */
-#define LONG_LAST        0x40
 #define LONG_NUMBER_MASK 0x1F
-#define LONG_CHECKSUM    13
-#define LONG_CHARS       13
-#define LONG_PARTS_MAX   20
+
+const uint8_t fat_long_offsets[LONG_CHARS] = {1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30};
 
 typedef struct
 {
@@ -55,7 +31,6 @@ static char fat_ascii(uint32_t c)
 
 static void long_name_add(long_name_t* name, const uint8_t* raw)
 {
-    static const uint8_t offsets[LONG_CHARS] = {1, 3, 5, 7, 9, 14, 16, 18, 20, 22, 24, 28, 30};
     uint32_t number = raw[0] & LONG_NUMBER_MASK;
 
     if (raw[0] & LONG_LAST)
@@ -75,7 +50,7 @@ static void long_name_add(long_name_t* name, const uint8_t* raw)
 
     for (uint32_t i = 0; i < LONG_CHARS; ++i)
     {
-        uint32_t c = fat_get16(raw + offsets[i]);
+        uint32_t c = fat_get16(raw + fat_long_offsets[i]);
 
         if (c == 0)
         {
@@ -88,8 +63,8 @@ static void long_name_add(long_name_t* name, const uint8_t* raw)
     --name->next;
 }
 
-/* Ties a long name to its short entry, so a stale one is not picked up. */
-static uint8_t fat_short_checksum(const uint8_t* raw)
+/* Checked, so a stale long name is not picked up. */
+uint8_t fat_short_checksum(const uint8_t* raw)
 {
     uint8_t sum = 0;
 
@@ -161,6 +136,7 @@ static void fat_fill_entry(const fat_volume_t* volume, const uint8_t* raw,
     }
 
     entry->directory = (raw[ENTRY_ATTRIBUTES] & ATTRIBUTE_DIRECTORY) != 0;
+    entry->read_only = (raw[ENTRY_ATTRIBUTES] & ATTRIBUTE_READ_ONLY) != 0;
     entry->size = entry->directory ? 0 : fat_get32(raw + ENTRY_FILE_SIZE);
     entry->first_cluster = fat_get16(raw + ENTRY_CLUSTER_LOW);
 
@@ -194,8 +170,7 @@ int fat_dir_open(const fat_volume_t* volume, const fat_entry_t* directory, fat_d
            (dir->cluster == 0 && volume->root_sectors != 0);
 }
 
-/* The next 32-byte slot, used or not. Same results as fat_dir_next. */
-static int fat_dir_slot(fat_dir_t* dir, const uint8_t** raw)
+int fat_dir_slot(fat_dir_t* dir, uint8_t** raw)
 {
     const fat_volume_t* volume = dir->volume;
     uint32_t lba;
@@ -257,7 +232,7 @@ int fat_dir_next(fat_dir_t* dir, fat_entry_t* entry)
 
     while (!dir->finished)
     {
-        const uint8_t* raw;
+        uint8_t* raw;
         int result = fat_dir_slot(dir, &raw);
 
         if (result < 0)
@@ -286,6 +261,8 @@ int fat_dir_next(fat_dir_t* dir, fat_entry_t* entry)
         else
         {
             fat_fill_entry(dir->volume, raw, &long_name, entry);
+            entry->entry_lba = dir->sector.lba;
+            entry->entry_offset = (uint32_t)(raw - dir->sector.data);
             return 1;
         }
     }
@@ -309,9 +286,33 @@ static int fat_name_matches(const char* name, const char* component, uint32_t le
     return name[length] == '\0';
 }
 
-int fat_find(const fat_volume_t* volume, const char* path, fat_entry_t* entry)
+int fat_dir_lookup(const fat_volume_t* volume, const fat_entry_t* directory, const char* name,
+                   uint32_t length, fat_entry_t* entry)
 {
     fat_dir_t dir;
+    fat_entry_t found;
+    int result;
+
+    if (!fat_dir_open(volume, directory, &dir))
+    {
+        return -1;
+    }
+
+    while ((result = fat_dir_next(&dir, &found)) == 1)
+    {
+        if (fat_name_matches(found.name, name, length) ||
+            fat_name_matches(found.short_name, name, length))
+        {
+            *entry = found;
+            break;
+        }
+    }
+
+    return result;
+}
+
+int fat_find(const fat_volume_t* volume, const char* path, fat_entry_t* entry)
+{
 
     fat_root(volume, entry);
 
@@ -336,20 +337,7 @@ int fat_find(const fat_volume_t* volume, const char* path, fat_entry_t* entry)
             ++length;
         }
 
-        if (!fat_dir_open(volume, entry, &dir))
-        {
-            return 0;
-        }
-
-        int found = 0;
-
-        while (!found && fat_dir_next(&dir, entry) == 1)
-        {
-            found = fat_name_matches(entry->name, path, length) ||
-                    fat_name_matches(entry->short_name, path, length);
-        }
-
-        if (!found)
+        if (!entry->directory || fat_dir_lookup(volume, entry, path, length, entry) != 1)
         {
             return 0;
         }

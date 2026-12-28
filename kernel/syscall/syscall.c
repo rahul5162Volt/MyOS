@@ -103,6 +103,39 @@ static void syscall_copy_out(uint32_t address, const void* data, uint32_t size)
     }
 }
 
+static int32_t syscall_file_write(int handle, uint32_t address, uint32_t size)
+{
+    uint8_t data[SYSCALL_FILE_WRITE_MAX];
+
+    if (size > SYSCALL_FILE_WRITE_MAX)
+    {
+        size = SYSCALL_FILE_WRITE_MAX;
+    }
+
+    if (!process_read_memory(process_current(), address, data, size))
+    {
+        syscall_bad_pointer(address);
+    }
+
+    return vfs_write(&process_current()->files, handle, data, size);
+}
+
+static int syscall_create(uint32_t path_address)
+{
+    char path[VFS_PATH_MAX];
+    int error = syscall_path(path_address, path);
+
+    return error != 0 ? error : vfs_create(&process_current()->files, path);
+}
+
+static int syscall_delete(uint32_t path_address)
+{
+    char path[VFS_PATH_MAX];
+    int error = syscall_path(path_address, path);
+
+    return error != 0 ? error : vfs_delete(path);
+}
+
 static int syscall_open(uint32_t path_address)
 {
     char path[VFS_PATH_MAX];
@@ -231,6 +264,18 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_READ_DIR:
             result = (uint32_t)syscall_read_dir((int)frame->ebx, frame->ecx);
+            break;
+
+        case SYSCALL_CREATE:
+            result = (uint32_t)syscall_create(frame->ebx);
+            break;
+
+        case SYSCALL_FILE_WRITE:
+            result = (uint32_t)syscall_file_write((int)frame->ebx, frame->ecx, frame->edx);
+            break;
+
+        case SYSCALL_DELETE:
+            result = (uint32_t)syscall_delete(frame->ebx);
             break;
 
         default:
