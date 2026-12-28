@@ -26,6 +26,13 @@
 /* How long a wait for the mouse lasts before the keys are looked at. */
 #define DISPLAY_KEY_POLL_MS 20
 
+/*
+ * Redrawn around every change. A scaled QEMU window leaves a thin line
+ * of the old picture at the edge of what was written; with the margin
+ * that edge only ever falls on pixels that did not change.
+ */
+#define DISPLAY_DAMAGE_MARGIN 4
+
 /* The top bar and its line: title bars stay below them. */
 #define DISPLAY_TOP 34
 
@@ -64,7 +71,16 @@ static void display_present(const screen_map_t* screen, const canvas_t* canvas)
 static void display_update(const screen_map_t* screen, canvas_t* canvas, const desktop_t* desktop,
                            const mouse_info_t* mouse, rect_t damage)
 {
-    canvas->clip = rect_intersect(damage, (rect_t){0, 0, canvas->width, canvas->height});
+    if (rect_empty(damage))
+    {
+        return;
+    }
+
+    rect_t wider = {damage.x - DISPLAY_DAMAGE_MARGIN, damage.y - DISPLAY_DAMAGE_MARGIN,
+                    damage.width + 2 * DISPLAY_DAMAGE_MARGIN,
+                    damage.height + 2 * DISPLAY_DAMAGE_MARGIN};
+
+    canvas->clip = rect_intersect(wider, (rect_t){0, 0, canvas->width, canvas->height});
 
     if (!rect_empty(canvas->clip))
     {
