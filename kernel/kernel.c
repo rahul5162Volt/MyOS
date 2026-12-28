@@ -1,6 +1,7 @@
 #include "kernel.h"
 #include "kernel_panic.h"
 #include "kernel_status.h"
+#include "ahci.h"
 #include "ata.h"
 #include "boot_disk.h"
 #include "pci.h"
@@ -141,6 +142,7 @@ static kernel_status_t kernel_initialize(void)
     pci_initialize();
 
     ata_initialize();
+    ahci_initialize();
     boot_disk_initialize();
 
     if (vfs_mount_boot())

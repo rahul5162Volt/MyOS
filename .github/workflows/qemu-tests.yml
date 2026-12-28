@@ -70,6 +70,15 @@ jobs:
           FIRMWARE=uefi BOOT=usb SCRATCH=none LOG_DIR=build/uefi-usb \
             tools/qemu-test.sh build/os.bin 256M
 
+      # A PC with SATA disks and no IDE ports: the AHCI driver.
+      - name: Boot tests from a SATA disk
+        run: |
+          mkdir -p build/sata build/sata-uefi
+          BOOT=sata LOG_DIR=build/sata tools/qemu-test.sh build/os.bin 128M
+          BOOT=sata LOG_DIR=build/sata tools/qemu-test.sh build/os.bin 16M
+          tools/check-fat-disk.sh build/sata/scratch-128M.img
+          BOOT=sata FIRMWARE=uefi LOG_DIR=build/sata-uefi tools/qemu-test.sh build/os.bin 128M
+
       # A PC with no APIC tables must still work on the old PIC and PIT.
       - name: Boot test, no ACPI (PIC and PIT)
         run: |
@@ -113,5 +122,6 @@ jobs:
             build/pic/*.log
             build/usb*/*.log
             build/uefi*/*.log
+            build/sata*/*.log
             build/os.bin
           if-no-files-found: ignore

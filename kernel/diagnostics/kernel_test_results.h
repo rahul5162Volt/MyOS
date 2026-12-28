@@ -116,6 +116,8 @@ typedef struct
     int boot_disk_choice;
     int boot_info;
     int boot_kernel_file;
+    int disk_ahci_command;
+    int disk_ahci_recovery;
 } kernel_test_results_t;
 
 #endif

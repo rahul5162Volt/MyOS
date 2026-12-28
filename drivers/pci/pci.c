@@ -21,20 +21,34 @@
 static pci_device_t pci_devices[PCI_MAX_DEVICES];
 static uint32_t pci_found;
 
+static uint32_t pci_address(uint8_t bus, uint8_t device, uint8_t function, uint8_t offset)
+{
+    return PCI_ENABLE | ((uint32_t)bus << 16) | ((uint32_t)device << 11) |
+           ((uint32_t)function << 8) | (offset & 0xFCu);
+}
+
+/* The two port accesses must not be split by another one. */
 uint32_t pci_config_read32(uint8_t bus, uint8_t device, uint8_t function, uint8_t offset)
 {
-    uint32_t address = PCI_ENABLE | ((uint32_t)bus << 16) | ((uint32_t)device << 11) |
-                       ((uint32_t)function << 8) | (offset & 0xFCu);
-
-    /* The two port accesses must not be split by another read. */
     uint32_t flags = cpu_irq_save();
 
-    outl(PCI_ADDRESS_PORT, address);
+    outl(PCI_ADDRESS_PORT, pci_address(bus, device, function, offset));
     uint32_t value = inl(PCI_DATA_PORT);
 
     cpu_irq_restore(flags);
 
     return value;
+}
+
+void pci_config_write32(uint8_t bus, uint8_t device, uint8_t function, uint8_t offset,
+                        uint32_t value)
+{
+    uint32_t flags = cpu_irq_save();
+
+    outl(PCI_ADDRESS_PORT, pci_address(bus, device, function, offset));
+    outl(PCI_DATA_PORT, value);
+
+    cpu_irq_restore(flags);
 }
 
 uint32_t pci_scan(pci_reader_t read, pci_device_t* devices, uint32_t max)

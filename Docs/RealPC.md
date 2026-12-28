@@ -21,7 +21,7 @@
 
 ## What to expect
 
-- MyOS never mounts or writes the PC's own disks.
+- MyOS never mounts or writes the PC's own disks. It reads SATA (AHCI) and IDE disks to identify them and to find its own boot disk.
 - Booted from USB, programs run from a copy in RAM: saved files are lost at power off.
 - The diagnostics page "Boot Disk" says which case you are in. The disk tests that need the test disk are skipped and count as passed.
 
