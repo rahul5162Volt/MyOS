@@ -60,6 +60,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Booting from a USB stick through BIOS ([how to](Docs/RealPC.md); tested in QEMU, real PC pending)
 - [x] UEFI boot: the same `os.bin` also starts on 64-bit UEFI PCs, Secure Boot off (tested in QEMU)
 - [x] AHCI disk driver: SATA disks with DMA, behind the same block device layer (tested in QEMU)
+- [x] USB keyboard and mouse through xHCI, for PCs without PS/2 (tested in QEMU)
 
 ---
 
@@ -609,8 +610,8 @@ Long-term goal:
 - [ ] ACPI
 - [ ] SMP / multiple CPU cores
 - [ ] PCIe
-- [ ] USB
-- [ ] USB HID
+- [x] USB (xHCI controller, ports only, no hubs)
+- [x] USB HID (keyboard and mouse)
 - [ ] Audio
 - [ ] GPU acceleration
 
@@ -712,7 +713,7 @@ The kernel now has:
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**v0.8, newer PCs (UEFI and AHCI), is complete. Next is v0.9: folders and file renaming, a disk cache, and USB keyboard and mouse (see [ROADMAP.md](ROADMAP.md)).**
+**v0.9, folders and file renaming, a disk cache, and USB keyboard and mouse, is complete (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 

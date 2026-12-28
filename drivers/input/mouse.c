@@ -82,6 +82,13 @@ void mouse_register(void)
     input_register(&mouse_device);
 }
 
+void mouse_register_usb(void)
+{
+    static const input_device_t usb_mouse = {"USB mouse", &mouse_queue};
+
+    input_register(&usb_mouse);
+}
+
 void mouse_set_bounds(uint16_t width, uint16_t height)
 {
     uint32_t flags = cpu_irq_save();
@@ -123,11 +130,21 @@ void mouse_handle_byte(uint8_t byte)
 
     if (mouse_decode(&mouse_decoder, byte, &event))
     {
-        event.x = mouse_clamp(mouse_state.x + event.dx, mouse_width);
-        event.y = mouse_clamp(mouse_state.y + event.dy, mouse_height);
-        mouse_state = event;
-        input_queue_push(&mouse_queue, &event);
+        mouse_move(event.dx, event.dy, event.buttons);
     }
+
+    cpu_irq_restore(flags);
+}
+
+void mouse_move(int dx, int dy, uint8_t buttons)
+{
+    uint32_t flags = cpu_irq_save();
+    mouse_event_t event = {.dx = (int16_t)dx, .dy = (int16_t)dy, .buttons = buttons};
+
+    event.x = mouse_clamp(mouse_state.x + dx, mouse_width);
+    event.y = mouse_clamp(mouse_state.y + dy, mouse_height);
+    mouse_state = event;
+    input_queue_push(&mouse_queue, &event);
 
     cpu_irq_restore(flags);
 }

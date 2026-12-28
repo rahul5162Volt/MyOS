@@ -7,7 +7,7 @@
  */
 
 /*
- * Registers the keyboard and turns the mouse on, if there is one. Call
+ * If there is a controller, registers the keyboard and turns the mouse on, if there is one. Call
  * with interrupts off, before IRQ1 and IRQ12 are unmasked.
  */
 void ps2_initialize(void);

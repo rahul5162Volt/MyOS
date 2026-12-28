@@ -49,6 +49,13 @@ int paging_map_range(uint32_t virtual_address, uint32_t physical_address, uint32
  */
 void* paging_map_device(uint32_t physical_address, uint32_t size, uint32_t flags);
 
+/*
+ * The same for registers that the firmware put anywhere below 1 TiB (a
+ * 64-bit BAR). Above 4 GiB they are reached through one 4 MiB page
+ * (PSE-36), so call it before the first address space is created.
+ */
+void* paging_map_device_above_4g(uint64_t physical_address, uint32_t size, uint32_t flags);
+
 /* Physical address of the kernel page directory (the CR3 value). */
 uint32_t paging_get_directory_physical(void);
 

@@ -6,6 +6,7 @@
 #include "block_cache.h"
 #include "boot_disk.h"
 #include "pci.h"
+#include "xhci.h"
 #include "ps2.h"
 #include "mouse.h"
 #include "vfs.h"
@@ -141,6 +142,7 @@ static kernel_status_t kernel_initialize(void)
             (unsigned)TIMER_HZ);
 
     pci_initialize();
+    xhci_initialize();
 
     block_cache_initialize();
     ata_initialize();

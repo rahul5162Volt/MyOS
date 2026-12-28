@@ -127,15 +127,22 @@ void keyboard_handle_scancode(uint8_t byte)
     if (byte == KEYBOARD_EXTENDED_PREFIX)
     {
         keyboard_extended = 1;
-        cpu_irq_restore(irq_flags);
-        return;
+    }
+    else
+    {
+        int extended = keyboard_extended;
+
+        keyboard_extended = 0;
+        keyboard_handle_key(byte & ~KEYBOARD_RELEASE_BIT, extended,
+                            (byte & KEYBOARD_RELEASE_BIT) != 0);
     }
 
-    int extended = keyboard_extended;
-    int released = (byte & KEYBOARD_RELEASE_BIT) != 0;
-    uint8_t code = byte & ~KEYBOARD_RELEASE_BIT;
+    cpu_irq_restore(irq_flags);
+}
 
-    keyboard_extended = 0;
+void keyboard_handle_key(uint8_t code, int extended, int released)
+{
+    uint32_t irq_flags = cpu_irq_save();
 
     /* Some extended keys come wrapped in a fake Shift; drop it. */
     if (extended && (code == KEYBOARD_LEFT_SHIFT || code == KEYBOARD_RIGHT_SHIFT))
@@ -185,6 +192,13 @@ void keyboard_handle_scancode(uint8_t byte)
 void keyboard_register(void)
 {
     input_register(&keyboard_device);
+}
+
+void keyboard_register_usb(void)
+{
+    static const input_device_t usb_keyboard = {"USB keyboard", &keyboard_queue};
+
+    input_register(&usb_keyboard);
 }
 
 /* The modifiers of the last event read describe the keys. */
