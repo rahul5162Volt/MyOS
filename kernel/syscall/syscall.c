@@ -10,11 +10,14 @@
 #include "rtc.h"
 #include "sched/thread.h"
 #include "time/timer.h"
+#include "vfs.h"
 
 /*
  * Interrupts stay off for the whole call, so every call has to be
  * short or give up the CPU (sleep, yield, read_key and exit switch
- * threads).
+ * threads). File calls poll the disk; their size limit keeps them short.
+ * With interrupts off a thread can't be killed halfway through one,
+ * unless it has to wait for the disk.
  */
 
 /*
@@ -69,6 +72,102 @@ static uint32_t syscall_time(void)
     return rtc_read(&now) ? rtc_unix_seconds(&now) : 0;
 }
 
+/*
+ * Copies a path from the program. Returns 0, or VFS_ERROR_BAD_PATH if
+ * it is too long.
+ */
+static int syscall_path(uint32_t address, char* path)
+{
+    for (uint32_t i = 0; i < VFS_PATH_MAX; ++i)
+    {
+        if (!process_read_memory(process_current(), address + i, &path[i], 1))
+        {
+            syscall_bad_pointer(address + i);
+        }
+
+        if (path[i] == '\0')
+        {
+            return 0;
+        }
+    }
+
+    return VFS_ERROR_BAD_PATH;
+}
+
+/* Hands a result to the program. */
+static void syscall_copy_out(uint32_t address, const void* data, uint32_t size)
+{
+    if (!process_copy_to(process_current(), address, data, size))
+    {
+        syscall_bad_pointer(address);
+    }
+}
+
+static int syscall_open(uint32_t path_address)
+{
+    char path[VFS_PATH_MAX];
+    int error = syscall_path(path_address, path);
+
+    return error != 0 ? error : vfs_open(&process_current()->files, path);
+}
+
+static int32_t syscall_read(int handle, uint32_t address, uint32_t size)
+{
+    uint8_t data[SYSCALL_READ_MAX];
+
+    if (size > SYSCALL_READ_MAX)
+    {
+        size = SYSCALL_READ_MAX;
+    }
+
+    /* Checked first, so a bad buffer doesn't move the position. */
+    if (!process_memory_writable(process_current(), address, size))
+    {
+        syscall_bad_pointer(address);
+    }
+
+    int32_t result = vfs_read(&process_current()->files, handle, data, size);
+
+    if (result > 0)
+    {
+        syscall_copy_out(address, data, (uint32_t)result);
+    }
+
+    return result;
+}
+
+static int syscall_stat(uint32_t path_address, uint32_t stat_address)
+{
+    char path[VFS_PATH_MAX];
+    vfs_stat_t stat;
+    int error = syscall_path(path_address, path);
+
+    if (error == 0)
+    {
+        error = vfs_stat(path, &stat);
+    }
+
+    if (error == 0)
+    {
+        syscall_copy_out(stat_address, &stat, sizeof(stat));
+    }
+
+    return error;
+}
+
+static int syscall_read_dir(int handle, uint32_t address)
+{
+    vfs_dir_entry_t entry;
+    int result = vfs_read_dir(&process_current()->files, handle, &entry);
+
+    if (result == 1)
+    {
+        syscall_copy_out(address, &entry, sizeof(entry));
+    }
+
+    return result;
+}
+
 void syscall_dispatch(exception_frame_t* frame)
 {
     /* For programs only: kernel code calls the functions directly. */
@@ -112,6 +211,26 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_TIME:
             result = syscall_time();
+            break;
+
+        case SYSCALL_OPEN:
+            result = (uint32_t)syscall_open(frame->ebx);
+            break;
+
+        case SYSCALL_READ:
+            result = (uint32_t)syscall_read((int)frame->ebx, frame->ecx, frame->edx);
+            break;
+
+        case SYSCALL_CLOSE:
+            result = (uint32_t)vfs_close(&process_current()->files, (int)frame->ebx);
+            break;
+
+        case SYSCALL_STAT:
+            result = (uint32_t)syscall_stat(frame->ebx, frame->ecx);
+            break;
+
+        case SYSCALL_READ_DIR:
+            result = (uint32_t)syscall_read_dir((int)frame->ebx, frame->ecx);
             break;
 
         default:

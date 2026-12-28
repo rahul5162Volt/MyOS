@@ -108,8 +108,9 @@ thread_t* process_start_thread(process_t* process, const char* name, thread_entr
     return thread_create_in(process, name, entry, argument);
 }
 
-/* Whether every page of [address, address + size) is mapped. */
-static int process_range_mapped(const process_t* process, uint32_t address, uint32_t size)
+/* Whether every page of [address, address + size) is mapped (and writable, if asked). */
+static int process_range_mapped(const process_t* process, uint32_t address, uint32_t size,
+                                int writable)
 {
     if (process == 0 || (uint64_t)address + size > USER_SPACE_END)
     {
@@ -122,7 +123,8 @@ static int process_range_mapped(const process_t* process, uint32_t address, uint
     for (uint64_t page = address & ~(uint32_t)(MEMORY_PAGE_SIZE - 1); size != 0 && page < end;
          page += MEMORY_PAGE_SIZE)
     {
-        if (!paging_translate_user(process->page_directory, (uint32_t)page, &physical))
+        if (!paging_translate_user(process->page_directory, (uint32_t)page, &physical) ||
+            (writable && !paging_user_writable(process->page_directory, (uint32_t)page)))
         {
             return 0;
         }
@@ -165,7 +167,7 @@ static void process_copy(const process_t* process, uint32_t address, uint8_t* bu
 int process_write_memory(process_t* process, uint32_t address, const void* data, uint32_t size)
 {
     /* Check the whole range first, so a bad one changes nothing. */
-    if (!process_range_mapped(process, address, size))
+    if (!process_range_mapped(process, address, size, 0))
     {
         return 0;
     }
@@ -177,7 +179,7 @@ int process_write_memory(process_t* process, uint32_t address, const void* data,
 
 int process_read_memory(const process_t* process, uint32_t address, void* buffer, uint32_t size)
 {
-    if (!process_range_mapped(process, address, size))
+    if (!process_range_mapped(process, address, size, 0))
     {
         return 0;
     }
@@ -185,6 +187,17 @@ int process_read_memory(const process_t* process, uint32_t address, void* buffer
     process_copy(process, address, (uint8_t*)buffer, size, 0);
 
     return 1;
+}
+
+int process_memory_writable(const process_t* process, uint32_t address, uint32_t size)
+{
+    return process_range_mapped(process, address, size, 1);
+}
+
+int process_copy_to(process_t* process, uint32_t address, const void* data, uint32_t size)
+{
+    return process_memory_writable(process, address, size) &&
+           process_write_memory(process, address, data, size);
 }
 
 static void process_user_thread(void* argument)
@@ -285,6 +298,7 @@ int process_wait(process_t* process, int* exit_code)
         *exit_code = process->exit_code;
     }
 
+    vfs_close_all(&process->files);
     paging_destroy_address_space(process->page_directory);
 
     process_t** link = &process_list;

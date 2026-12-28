@@ -35,3 +35,7 @@
 | A disk write returns after the drive's cache is flushed | Power off right after a save must not lose it. |
 | The FAT driver reads FAT12, FAT16 and FAT32 with long names, on a whole disk or the first FAT partition | Disks filled by Windows or Linux can be any of these. |
 | The test FAT volume is a partition on the scratch disk, written out in NASM; CI also boots with volumes made by `mkfs.fat` and `mtools` | The Windows build needs no new tools, and the ATA driver sees only two drives. CI still checks what other tools write. |
+| The VFS has one volume at `/` and no mount table | One disk volume is all there is; a filesystem is a table of functions, so a second one can be added. |
+| Open files live in a per-process table behind a mutex | Threads can share handles without one closing a file another is reading; everything goes with the process. |
+| File calls run with interrupts off and `read` returns at most 2 KiB | A thread can't be killed halfway through a disk transfer, and each call stays short. |
+| A system call's results go only to memory the program may write | The loader's copy ignores read-only pages; a program must not use a call to write its own code. |

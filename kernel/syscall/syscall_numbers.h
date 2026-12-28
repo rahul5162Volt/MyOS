@@ -3,12 +3,14 @@
 
 /*
  * The system call interface programs see. A program puts the call
- * number in eax and up to two arguments in ebx and ecx, then runs
- * `int 0x80`. The result comes back in eax; every other register is
+ * number in eax and up to three arguments in ebx, ecx and edx, then
+ * runs `int 0x80`. The result comes back in eax; every other register is
  * unchanged. Negative results are errors.
  *
  * Numbers are part of the interface: add new ones at the end.
  */
+
+#include "vfs_abi.h"
 
 #define SYSCALL_VECTOR 0x80
 
@@ -24,6 +26,19 @@
  * read. The clock has no time zone: local time gives local seconds.
  */
 #define SYSCALL_TIME 7
+
+/*
+ * Files. Paths are absolute, such as "/docs/read me.txt". A negative
+ * result is one of the VFS_ERROR_* values in vfs_abi.h.
+ */
+#define SYSCALL_OPEN     8  /* (path): a handle on a file or directory */
+#define SYSCALL_READ     9  /* (handle, buffer, size): bytes read, 0 at the end */
+#define SYSCALL_CLOSE    10 /* (handle): 0 */
+#define SYSCALL_STAT     11 /* (path, vfs_stat_t*): 0 */
+#define SYSCALL_READ_DIR 12 /* (handle, vfs_dir_entry_t*): 1, or 0 at the end */
+
+/* One read returns at most this much; read the rest with more calls. */
+#define SYSCALL_READ_MAX 2048
 
 /*
  * A key event is one value: the scancode (set 1, no release bit), the

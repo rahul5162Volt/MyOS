@@ -2,6 +2,7 @@
 #include "kernel_panic.h"
 #include "kernel_status.h"
 #include "ata.h"
+#include "vfs.h"
 #include "kprintf.h"
 #include "serial.h"
 #include "cpu/gdt.h"
@@ -124,6 +125,15 @@ static kernel_status_t kernel_initialize(void)
             (unsigned)TIMER_HZ);
 
     ata_initialize();
+
+    if (vfs_mount_first())
+    {
+        kprintf("Mounted the disk volume at /\n");
+    }
+    else
+    {
+        kprintf("No FAT volume found, nothing mounted at /\n");
+    }
 
     return KERNEL_STATUS_OK;
 }

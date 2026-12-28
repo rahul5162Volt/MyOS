@@ -8,6 +8,7 @@
 #include "heap.h"
 #include "interrupts/exception_vectors.h"
 #include "keyboard.h"
+#include "kernel_test_vfs.h"
 #include "memory.h"
 #include "paging.h"
 #include "process/process.h"
@@ -55,6 +56,10 @@ USER_PROGRAM(sys_exit);
 USER_PROGRAM(sys_bad_gate);
 USER_PROGRAM(sys_print);
 USER_PROGRAM(sys_bad_write);
+USER_PROGRAM(sys_files);
+USER_PROGRAM(sys_bad_path);
+USER_PROGRAM(sys_bad_read);
+USER_PROGRAM(sys_bad_stat);
 USER_PROGRAM(poke);
 USER_PROGRAM(blind_write);
 USER_PROGRAM(jump);
@@ -535,4 +540,98 @@ int test_isolation_neighbor(void)
     process_wait(neighbor, &code);
 
     return passed && code == PROCESS_EXIT_FAULT(EXCEPTION_INVALID_OPCODE);
+}
+
+/* Keep in sync with sys_files in user_programs.asm. */
+#define FILE_PATH (USER_DATA + 128)
+#define ROOT_PATH (USER_DATA + 160)
+#define FILE_DATA 256
+#define FILE_STAT 320
+#define DIR_ENTRY 512
+
+static int user_put_paths(process_t* process)
+{
+    return process_write_memory(process, FILE_PATH, "/HELLO.TXT", 11) &&
+           process_write_memory(process, ROOT_PATH, "/", 2);
+}
+
+int test_syscall_files(void)
+{
+    if (!test_vfs_mount_scratch())
+    {
+        return 1;
+    }
+
+    heap_stats_t before;
+    heap_stats_t after;
+
+    heap_get_stats(&before);
+
+    process_t* process = LOAD(sys_files);
+    int started =
+        process != 0 && user_put_paths(process) &&
+        process_start_user_thread(process, "files", USER_CODE, USER_STACK + STACK_SIZE) != 0;
+
+    while (process != 0 && process->live_threads != 0)
+    {
+        timer_sleep_ms(10);
+    }
+
+    int passed = 0;
+
+    if (started)
+    {
+        uint32_t physical = 0;
+
+        paging_translate_user(process->page_directory, USER_DATA, &physical);
+
+        const uint8_t* page = (const uint8_t*)PHYS_TO_VIRT(physical);
+        const user_data_t* data = (const user_data_t*)page;
+        const vfs_stat_t* stat = (const vfs_stat_t*)(page + FILE_STAT);
+        const uint32_t* result = data->result;
+
+        /* "Hello from FAT\n" is 15 bytes; the root has 6 entries. */
+        passed = result[0] == 0 && result[1] == 6 && result[2] == 9 && result[3] == 0 &&
+                 result[4] == 0 && result[5] == (uint32_t)VFS_ERROR_BAD_HANDLE && result[6] == 0 &&
+                 memcmp(page + FILE_DATA, "Hello from FAT\n", 15) == 0 && stat->size == 15 &&
+                 stat->type == VFS_TYPE_FILE && result[7] == 0 && result[8] == 0 &&
+                 result[9] == 6 && result[10] == 1 &&
+                 ((const vfs_dir_entry_t*)(page + DIR_ENTRY))->name[0] != '\0';
+    }
+
+    int code = 0;
+
+    passed = process_wait(process, &code) && code == 7 && passed;
+
+    /* The files it left open went with it. */
+    heap_get_stats(&after);
+    test_vfs_restore();
+
+    return passed && after.used_bytes == before.used_bytes;
+}
+
+/* Runs one of the sys_bad_ programs against `address`. */
+static int user_bad_file_call(process_t* process, uint32_t address)
+{
+    return process != 0 && user_put_paths(process) && user_aim(process, address, 0) &&
+           user_expect_fault(process, EXCEPTION_PAGE_FAULT);
+}
+
+int test_syscall_file_pointers(void)
+{
+    if (!test_vfs_mount_scratch())
+    {
+        return 1;
+    }
+
+    /* Kernel memory, nothing at all, and the program's read-only code. */
+    int passed = user_bad_file_call(LOAD(sys_bad_path), KERNEL_VIRTUAL_BASE) &&
+                 user_bad_file_call(LOAD(sys_bad_path), 0) &&
+                 user_bad_file_call(LOAD(sys_bad_read), KERNEL_VIRTUAL_BASE) &&
+                 user_bad_file_call(LOAD(sys_bad_read), USER_CODE) &&
+                 user_bad_file_call(LOAD(sys_bad_stat), USER_CODE);
+
+    test_vfs_restore();
+
+    return passed;
 }

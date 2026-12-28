@@ -19,6 +19,7 @@
 #include "tests/kernel_test_disk.h"
 #include "tests/kernel_test_editor.h"
 #include "tests/kernel_test_fat.h"
+#include "tests/kernel_test_vfs.h"
 #include "console/console.h"
 #include "ui/kernel_test_ui.h"
 #include "ui/kernel_test_ui_config.h"
@@ -217,6 +218,16 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("FAT damaged volume", kernel_test_results.fat_damaged);
 
+        kernel_test_ui_test("VFS open, read and close", kernel_test_results.vfs_open_read);
+
+        kernel_test_ui_test("VFS stat and listing", kernel_test_results.vfs_directories);
+
+        kernel_test_ui_test("VFS refuses bad requests", kernel_test_results.vfs_errors);
+
+        kernel_test_ui_test("Program reads files", kernel_test_results.syscall_files);
+
+        kernel_test_ui_test("Bad file call pointers", kernel_test_results.syscall_file_pointers);
+
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 5)
@@ -368,6 +379,11 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("fat_directories", r->fat_directories, &passed, &failed);
     kernel_test_log("fat_large_file", r->fat_large_file, &passed, &failed);
     kernel_test_log("fat_damaged", r->fat_damaged, &passed, &failed);
+    kernel_test_log("vfs_open_read", r->vfs_open_read, &passed, &failed);
+    kernel_test_log("vfs_directories", r->vfs_directories, &passed, &failed);
+    kernel_test_log("vfs_errors", r->vfs_errors, &passed, &failed);
+    kernel_test_log("syscall_files", r->syscall_files, &passed, &failed);
+    kernel_test_log("syscall_file_pointers", r->syscall_file_pointers, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
@@ -460,6 +476,11 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(fat_directories, test_fat_directories);
     KERNEL_TEST_RUN(fat_large_file, test_fat_large_file);
     KERNEL_TEST_RUN(fat_damaged, test_fat_damaged);
+    KERNEL_TEST_RUN(vfs_open_read, test_vfs_open_read);
+    KERNEL_TEST_RUN(vfs_directories, test_vfs_directories);
+    KERNEL_TEST_RUN(vfs_errors, test_vfs_errors);
+    KERNEL_TEST_RUN(syscall_files, test_syscall_files);
+    KERNEL_TEST_RUN(syscall_file_pointers, test_syscall_file_pointers);
 
 #undef KERNEL_TEST_RUN
 

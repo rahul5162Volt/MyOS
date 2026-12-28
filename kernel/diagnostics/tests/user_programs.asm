@@ -31,14 +31,22 @@ SYS_YIELD  equ 4
 SYS_UPTIME equ 5
 SYS_READ_KEY equ 6
 SYS_TIME   equ 7
+SYS_OPEN   equ 8
+SYS_READ   equ 9
+SYS_CLOSE  equ 10
+SYS_STAT   equ 11
+SYS_READ_DIR equ 12
 
-; SYSCALL number [, ebx [, ecx]]
-%macro SYSCALL 1-3
+; SYSCALL number [, ebx [, ecx [, edx]]]
+%macro SYSCALL 1-4
     %if %0 > 1
     mov ebx, %2
     %endif
     %if %0 > 2
     mov ecx, %3
+    %endif
+    %if %0 > 3
+    mov edx, %4
     %endif
     mov eax, %1
     int 0x80
@@ -59,6 +67,73 @@ user_program_%1_end:
 %endmacro
 
 section .rodata
+
+; Offsets in the data page for the file program. The kernel test puts
+; the paths there.
+FILE_PATH equ 128
+ROOT_PATH equ 160
+FILE_DATA equ 256
+FILE_STAT equ 320
+DIR_ENTRY equ 512
+
+; Reads a file in two parts, stats it, lists the root and leaves a file
+; open behind.
+PROGRAM sys_files
+    SYSCALL SYS_OPEN, USER_DATA + FILE_PATH
+    STORE 0
+    mov esi, eax
+    SYSCALL SYS_READ, esi, USER_DATA + FILE_DATA, 6
+    STORE 1
+    SYSCALL SYS_READ, esi, USER_DATA + FILE_DATA + 6, 32
+    STORE 2
+    SYSCALL SYS_READ, esi, USER_DATA + FILE_DATA, 32
+    STORE 3
+    SYSCALL SYS_CLOSE, esi
+    STORE 4
+    SYSCALL SYS_READ, esi, USER_DATA + FILE_DATA, 32
+    STORE 5
+    SYSCALL SYS_STAT, USER_DATA + FILE_PATH, USER_DATA + FILE_STAT
+    STORE 6
+    SYSCALL SYS_OPEN, USER_DATA + ROOT_PATH
+    STORE 7
+    mov esi, eax
+    xor edi, edi                ; entries listed
+.next:
+    SYSCALL SYS_READ_DIR, esi, USER_DATA + DIR_ENTRY
+    cmp eax, 1
+    jne .listed
+    inc edi
+    jmp .next
+.listed:
+    STORE 8
+    mov eax, edi
+    STORE 9
+    SYSCALL SYS_OPEN, USER_DATA + FILE_PATH
+    STORE 10
+    SYSCALL SYS_EXIT, 7
+    ud2
+END_PROGRAM sys_files
+
+; One file call with a pointer the kernel must refuse. The address is in
+; the data page.
+PROGRAM sys_bad_path
+    SYSCALL SYS_OPEN, [USER_DATA + ADDRESS]
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM sys_bad_path
+
+PROGRAM sys_bad_read
+    SYSCALL SYS_OPEN, USER_DATA + FILE_PATH
+    SYSCALL SYS_READ, eax, [USER_DATA + ADDRESS], 16
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM sys_bad_read
+
+PROGRAM sys_bad_stat
+    SYSCALL SYS_STAT, USER_DATA + FILE_PATH, [USER_DATA + ADDRESS]
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM sys_bad_stat
 
 ; Waits for two key events and keeps them.
 PROGRAM sys_read_key

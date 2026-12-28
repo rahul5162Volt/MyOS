@@ -47,6 +47,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_process.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_scheduler.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_sync.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_user.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_vfs.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/user_programs.asm
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_memory.c
@@ -80,6 +81,8 @@ ${MYOS_ROOT}/kernel/memory/heap/heap.c
 
 ${MYOS_ROOT}/fs/fat.c
 ${MYOS_ROOT}/fs/fat_dir.c
+${MYOS_ROOT}/fs/vfs.c
+${MYOS_ROOT}/fs/vfs_fat.c
 
 ${DRIVER_SOURCES}
 )
