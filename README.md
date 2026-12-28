@@ -54,6 +54,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] C library for programs (strings, `printf`, `malloc`, system call wrappers)
 - [x] Command shell (`ls`, `cat`, `echo`, `ps`, `mem`, `clear`, `reboot`, programs by name)
 - [x] Editor and home menu as programs; the editor opens and saves files
+- [x] Boot flow: `os.bin` alone carries the programs and boots to the home menu
 
 ---
 
@@ -728,7 +729,7 @@ TESTS DONE: 86 passed, 0 failed
 
 ## Automated tests
 
-Every pull request and every push to `main` runs the **QEMU tests** GitHub Actions workflow (`.github/workflows/qemu-tests.yml`, check name `qemu-tests`). It builds MyOS on Linux, boots it headless in QEMU, with a scratch disk as the second drive, with 128 MB, 16 MB and 3 GB of RAM, then with FAT12, FAT16 and FAT32 volumes made by `mkfs.fat` and `mtools`, and passes only if the serial log reports `TESTS DONE: N passed, 0 failed` with no panic or CPU exception.
+Every pull request and every push to `main` runs the **QEMU tests** GitHub Actions workflow (`.github/workflows/qemu-tests.yml`, check name `qemu-tests`). It builds MyOS on Linux, boots it headless in QEMU, with a scratch disk as the second drive, with 128 MB, 16 MB and 3 GB of RAM, then with FAT12, FAT16 and FAT32 volumes made by `mkfs.fat` and `mtools`, and passes only if the serial log reports `TESTS DONE: N passed, 0 failed` with no panic or CPU exception. It also checks the volume with the programs inside `os.bin`.
 
 Run the same check locally (Linux, macOS or WSL):
 

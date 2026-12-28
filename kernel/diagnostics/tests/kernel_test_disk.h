@@ -23,4 +23,7 @@ int test_disk_write(void);
 /* Two threads use the disk at once without mixing their data. */
 int test_disk_threads(void);
 
+/* A disk of zeros, so with no volume on it. Not registered. */
+block_device_t* test_blank_disk(void);
+
 #endif

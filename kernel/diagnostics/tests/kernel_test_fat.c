@@ -33,12 +33,11 @@ int test_fat_mount(void)
 {
     fat_volume_t volume;
     int mounted;
-    int boot_refused = block_get(0) == 0 || block_get(0) == test_scratch_disk() ||
-                       !fat_mount(&volume, block_get(0));
+    int blank_refused = !fat_mount(&volume, test_blank_disk());
 
     if (!test_scratch_volume(&volume, &mounted))
     {
-        return boot_refused;
+        return blank_refused;
     }
 
     if (mounted)
@@ -47,7 +46,7 @@ int test_fat_mount(void)
                 (unsigned)volume.cluster_count);
     }
 
-    return mounted && boot_refused;
+    return mounted && blank_refused;
 }
 
 static int test_contents(const fat_volume_t* volume, const char* path, const char* expected)

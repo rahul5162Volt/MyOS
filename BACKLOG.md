@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. The shell (#23, `user/sh.c`) is done. The editor and the home menu are programs (#24). Next: #25, boot flow; see `ROADMAP.md`.
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. The shell (#23, `user/sh.c`) is done. The editor and the home menu are programs (#24). The boot flow (#25) puts the programs on `os.bin`, which completes v0.5. Next: release v0.5, then v0.6; see `ROADMAP.md`.
 
 ## Bugs and gaps
 
@@ -16,7 +16,9 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - System calls run with interrupts off. A blocking call sleeps; a slow one would need to enable them.
 - One key queue for everything: any program can read keys. Fine while programs run one at a time.
 - The shell has no working directory, command history, Ctrl+C or background jobs; a stuck program needs a restart.
-- The menu, editor and shell are on the scratch disk (`/bin`): `os.bin` alone, as in a release, has only diagnostics and restart. Step #25 has to solve this.
+- Files saved on `os.bin` are lost when it is rebuilt or replaced by a new release.
+- The programs are found only if the boot disk is an ATA disk: booted from USB, the menu cannot start.
+- Diagnostics run on every boot; there is no way to skip them.
 - `run` loads the program with interrupts off.
 - Disk transfers busy-wait and hold one lock; with interrupts off (in a system call) a large one would delay the clock. File calls are limited to 2 KiB per read, but a long directory search or cluster chain still runs with interrupts off.
 - One volume, at `/`, picked at boot: the first disk with a FAT volume. No mount call, no working directory, no seek.
