@@ -56,6 +56,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Editor and home menu as programs; the editor opens and saves files
 - [x] Boot flow: `os.bin` alone carries the programs and boots to the home menu
 - [x] Floating point in programs (x87 and SSE state per thread, `%f` in their `printf`)
+- [x] Booting from a USB stick through BIOS ([how to](Docs/RealPC.md); tested in QEMU, real PC pending)
 
 ---
 

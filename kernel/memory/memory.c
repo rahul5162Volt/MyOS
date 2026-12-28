@@ -14,8 +14,11 @@ extern unsigned char kernel_end;
 #define MEMORY_STACK_BASE 0x0008F000
 #define MEMORY_STACK_SIZE 0x00002000
 
-/* Page bitmaps go in usable RAM above 1 MiB (and below 768 MiB). */
-#define MEMORY_BITMAP_MIN_ADDRESS MEMORY_LOW_END
+/*
+ * Page bitmaps go in usable RAM above 2 MiB (and below 768 MiB); the
+ * boot volume's copy is at 1 MiB.
+ */
+#define MEMORY_BITMAP_MIN_ADDRESS 0x00200000ULL
 
 static uint64_t memory_usable_end;
 static uint64_t memory_bitmap_address;

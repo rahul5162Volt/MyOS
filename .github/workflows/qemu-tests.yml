@@ -51,6 +51,14 @@ jobs:
       - name: Boot test, 3 GB RAM
         run: tools/qemu-test.sh build/os.bin 3G
 
+      # A PC booted from USB: the programs come from the copy in RAM.
+      # The second boot has no other disk at all, like a real PC.
+      - name: Boot tests from a USB stick
+        run: |
+          mkdir -p build/usb build/usb-alone
+          BOOT=usb LOG_DIR=build/usb tools/qemu-test.sh build/os.bin 128M
+          BOOT=usb SCRATCH=none LOG_DIR=build/usb-alone tools/qemu-test.sh build/os.bin 128M
+
       # A PC with no APIC tables must still work on the old PIC and PIT.
       - name: Boot test, no ACPI (PIC and PIT)
         run: |
@@ -92,5 +100,6 @@ jobs:
             build/qemu-*.log
             build/fat*/*.log
             build/pic/*.log
+            build/usb*/*.log
             build/os.bin
           if-no-files-found: ignore

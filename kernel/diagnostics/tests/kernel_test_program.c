@@ -1,3 +1,4 @@
+#include "boot_disk.h"
 #include "kernel_test_program.h"
 
 #include <stdint.h>
@@ -81,18 +82,14 @@ static int test_is_program(const char* path)
     return ok && handle >= 0 && count == 0 && size == stat.size;
 }
 
-/* os.bin must work on its own: its volume holds the programs. */
+/*
+ * os.bin must work on its own: its volume holds the programs. Run from
+ * the copy in RAM, which is what a PC booted from USB has.
+ */
 int test_boot_programs(void)
 {
-    block_device_t* disk = block_get(0);
-
-    /* No disk driver for the boot disk (USB): nothing to check. */
-    if (disk == 0 || disk == test_scratch_disk())
-    {
-        return 1;
-    }
-
-    int ok = vfs_mount(disk) && test_is_program("/bin/menu.elf") &&
+    block_device_t* disk = boot_disk_memory();
+    int ok = disk != 0 && vfs_mount(disk) && test_is_program("/bin/menu.elf") &&
              test_is_program("/bin/sh.elf") && test_is_program("/bin/edit.elf");
     process_t* process = 0;
     int code = 0;

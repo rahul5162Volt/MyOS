@@ -9,12 +9,23 @@ bits 16
 %define STAGE2_SECTORS 4
 %endif
 
+; Some BIOSes treat a USB stick like a floppy and write a disk
+; description over bytes 3 to 61, so no code may live there.
+    jmp short start
+    nop
+    times 62-($-$$) db 0
+
 start:
 
     cli
 
     mov ax,0x0000
     mov ds,ax
+    mov ss,ax
+    mov sp,REAL_MODE_STACK
+
+    ; BIOS USB drivers need interrupts.
+    sti
 
     mov [BOOT_DRIVE],dl
 
@@ -45,6 +56,7 @@ start:
 
     jc disk_error
 
+    mov dl,[BOOT_DRIVE]
     mov [BOOT_DRIVE_ADDRESS], dl
 
     jmp 0x0800:0x0000
