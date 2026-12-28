@@ -1,5 +1,6 @@
 #include "gdt.h"
 
+#include "arch.h"
 #include "string.h"
 
 typedef struct
@@ -73,7 +74,7 @@ static void gdt_set_entry(int index, uint32_t base, uint32_t limit, uint8_t acce
     gdt[index].base_high = (uint8_t)((base >> 24) & 0xFF);
 }
 
-void gdt_initialize(uint32_t kernel_stack_top)
+void arch_initialize(uintptr_t kernel_stack_top)
 {
     gdt_set_entry(0, 0, 0, 0, 0);
 
@@ -109,7 +110,7 @@ void gdt_initialize(uint32_t kernel_stack_top)
     tss_flush(GDT_TSS_SELECTOR);
 }
 
-void gdt_set_kernel_stack(uint32_t kernel_stack_top)
+void arch_set_kernel_stack(uintptr_t kernel_stack_top)
 {
     tss.esp0 = kernel_stack_top;
 }

@@ -2,7 +2,7 @@
 
 #include <stdint.h>
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "sched/thread.h"
 #include "sync/sync.h"
 #include "time/timer.h"

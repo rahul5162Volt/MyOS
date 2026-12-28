@@ -2,7 +2,7 @@
 
 #include "boot_disk.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "heap.h"
 #include "sync/sync.h"
 #include "vfs_fat.h"

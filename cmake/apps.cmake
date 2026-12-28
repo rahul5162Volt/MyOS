@@ -36,7 +36,7 @@ target_include_directories(app_objects
 target_compile_options(
     app_objects
     PRIVATE
-    -m32
+    ${MYOS_ARCH_C_FLAGS}
     -ffreestanding
     -fno-stack-protector
     -fno-pie

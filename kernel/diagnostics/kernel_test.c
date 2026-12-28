@@ -6,6 +6,7 @@
 #include "tests/kernel_test_pmm_basic.h"
 #include "tests/kernel_test_pmm_advanced.h"
 #include "tests/kernel_test_heap.h"
+#include "tests/kernel_test_arch.h"
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_pci.h"
@@ -122,6 +123,9 @@ static void kernel_test_render_page(uint16_t page)
         kernel_test_ui_test("Preemption", kernel_test_results.thread_preemption);
 
         kernel_test_ui_test("Sleep wake order", kernel_test_results.thread_sleep_order);
+
+        kernel_test_ui_test("Processor layer",
+                            kernel_test_results.arch_frames && kernel_test_results.arch_context);
 
         kernel_test_ui_test("32 threads", kernel_test_results.thread_many);
 
@@ -471,6 +475,8 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("heap_stress", r->heap_stress, &passed, &failed);
     kernel_test_log("heap_out_of_memory", r->heap_out_of_memory, &passed, &failed);
     kernel_test_log("timer_irq", r->timer_irq, &passed, &failed);
+    kernel_test_log("arch_frames", r->arch_frames, &passed, &failed);
+    kernel_test_log("arch_context", r->arch_context, &passed, &failed);
     kernel_test_log("paging_enabled", r->paging_enabled, &passed, &failed);
     kernel_test_log("paging_higher_half", r->paging_higher_half, &passed, &failed);
     kernel_test_log("paging_direct_map", r->paging_direct_map, &passed, &failed);
@@ -625,6 +631,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(heap_stress, test_heap_stress);
     KERNEL_TEST_RUN(heap_out_of_memory, test_heap_out_of_memory);
     KERNEL_TEST_RUN(timer_irq, kernel_test_timer_irq);
+    KERNEL_TEST_RUN(arch_frames, test_arch_frames);
+    KERNEL_TEST_RUN(arch_context, test_arch_context);
     KERNEL_TEST_RUN(paging_enabled, test_paging_enabled);
     KERNEL_TEST_RUN(paging_higher_half, test_paging_higher_half);
     KERNEL_TEST_RUN(paging_direct_map, test_paging_direct_map);

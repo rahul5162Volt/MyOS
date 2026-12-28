@@ -1,6 +1,6 @@
 #include "keyboard.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "input.h"
 
 #define KEYBOARD_EXTENDED_PREFIX 0xE0

@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 
+#include "cpu.h"
 #include "heap.h"
 #include "memory.h"
 #include "paging.h"
@@ -28,20 +29,13 @@ static uint32_t test_paging_find_free_virtual(void)
 
 int test_paging_enabled(void)
 {
-    uint32_t cr0;
-
-    __asm__ volatile("mov %%cr0, %0" : "=r"(cr0));
-
-    return paging_is_enabled() && (cr0 & 0x80000000u) != 0;
+    return paging_is_enabled() && cpu_paging_on();
 }
 
 int test_paging_higher_half(void)
 {
-    uint32_t esp;
-    uint32_t cr3;
-
-    __asm__ volatile("mov %%esp, %0" : "=r"(esp));
-    __asm__ volatile("mov %%cr3, %0" : "=r"(cr3));
+    uintptr_t esp = cpu_stack_pointer();
+    uintptr_t cr3 = cpu_address_space();
 
     uint32_t code = (uint32_t)(uintptr_t)&test_paging_higher_half;
     uint32_t data = (uint32_t)(uintptr_t)&kernel_end;
@@ -73,7 +67,7 @@ int test_paging_direct_map(void)
     for (uint32_t i = 0; i < sizeof(physical_addresses) / sizeof(physical_addresses[0]); ++i)
     {
         uint32_t virtual_address = (uint32_t)(uintptr_t)PHYS_TO_VIRT(physical_addresses[i]);
-        uint32_t physical;
+        uintptr_t physical;
 
         if (!paging_translate(virtual_address, &physical) || physical != physical_addresses[i])
         {
@@ -123,7 +117,7 @@ int test_paging_map_unmap(void)
     {
         volatile uint32_t* virtual_page = (volatile uint32_t*)(uintptr_t)virtual_address;
 
-        uint32_t translated = 0;
+        uintptr_t translated = 0;
 
         /* Write through the new mapping, read through the direct map. */
         virtual_page[0] = 0xC0FFEE01u;

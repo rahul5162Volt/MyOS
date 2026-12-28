@@ -1,6 +1,6 @@
 #include "input.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "string.h"
 #include "time/timer.h"
 

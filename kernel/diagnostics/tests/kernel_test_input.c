@@ -4,7 +4,7 @@
 
 #include "keyboard.h"
 #include "mouse.h"
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "sched/thread.h"
 #include "time/timer.h"
 

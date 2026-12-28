@@ -19,6 +19,8 @@ typedef struct
     int heap_stress;
     int heap_out_of_memory;
     int timer_irq;
+    int arch_frames;
+    int arch_context;
     int paging_enabled;
     int paging_higher_half;
     int paging_direct_map;

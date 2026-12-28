@@ -1,6 +1,6 @@
 #include "mouse.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "input.h"
 #include "time/timer.h"
 

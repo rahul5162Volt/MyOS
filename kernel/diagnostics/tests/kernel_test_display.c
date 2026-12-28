@@ -39,7 +39,7 @@ int test_paging_shared_page(void)
 {
     uint32_t before = memory_get_free_pages();
     void* page = memory_allocate_page_below(KERNEL_DIRECT_MAP_PHYSICAL_LIMIT);
-    uint32_t directory = paging_create_address_space();
+    uintptr_t directory = paging_create_address_space();
     int ok = page != 0 && directory != 0 &&
              paging_map_user_page(directory, TEST_ADDRESS, (uint32_t)(uintptr_t)page,
                                   PAGE_WRITABLE | PAGE_SHARED) &&

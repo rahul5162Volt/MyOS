@@ -3,9 +3,9 @@
 #include <stdint.h>
 
 #include "console/console.h"
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "cpu/fpu.h"
-#include "cpu/gdt.h"
+#include "gdt.h"
 #include "heap.h"
 #include "interrupts/exception_vectors.h"
 #include "keyboard.h"
@@ -97,7 +97,7 @@ static process_t* user_load(const uint8_t* code, uint32_t size)
 
 static const volatile user_data_t* user_data(const process_t* process)
 {
-    uint32_t physical = 0;
+    uintptr_t physical = 0;
 
     paging_translate_user(process->page_directory, USER_DATA, &physical);
 
@@ -646,7 +646,7 @@ int test_syscall_files(void)
 
     if (started)
     {
-        uint32_t physical = 0;
+        uintptr_t physical = 0;
 
         paging_translate_user(process->page_directory, USER_DATA, &physical);
 
@@ -702,7 +702,7 @@ int test_syscall_file_write(void)
 
     if (started)
     {
-        uint32_t physical = 0;
+        uintptr_t physical = 0;
 
         paging_translate_user(process->page_directory, USER_DATA, &physical);
 

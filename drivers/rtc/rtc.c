@@ -1,6 +1,6 @@
 #include "rtc.h"
 
-#include "cpu/cpu.h"
+#include "cpu.h"
 #include "io.h"
 
 #define CMOS_INDEX 0x70

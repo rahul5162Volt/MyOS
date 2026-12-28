@@ -1,5 +1,5 @@
-#include "idt.h"
-#include "apic.h"
+#include "interrupts/idt.h"
+#include "interrupts/apic.h"
 #include "isr.h"
 #include "syscall/syscall_numbers.h"
 

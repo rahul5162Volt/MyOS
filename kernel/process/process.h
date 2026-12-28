@@ -30,7 +30,7 @@ typedef struct process
 {
     uint32_t pid;
     char name[THREAD_NAME_LENGTH];
-    uint32_t page_directory; /* physical address (CR3 value) */
+    uintptr_t page_directory; /* physical address (CR3 value) */
 
     thread_t* threads;     /* linked by thread->process_next */
     uint32_t live_threads; /* those that haven't ended */

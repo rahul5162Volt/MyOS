@@ -4,7 +4,7 @@
 #include "memory.h"
 #include "paging.h"
 #include "string.h"
-#include "cpu/cpu.h"
+#include "cpu.h"
 
 #define HEAP_MAGIC_USED 0xA110CA7Eu
 #define HEAP_MAGIC_FREE 0xF4EEB10Cu
@@ -68,7 +68,7 @@ static int heap_grow(uint32_t bytes)
     {
         void* page = memory_allocate_page();
 
-        if (page == 0 || !paging_map_page(address, (uint32_t)(uintptr_t)page, PAGE_WRITABLE))
+        if (page == 0 || !paging_map_page(address, (uintptr_t)page, PAGE_WRITABLE))
         {
             /* Give back what this call mapped. */
             if (page != 0)
@@ -78,7 +78,7 @@ static int heap_grow(uint32_t bytes)
 
             for (uint32_t undo = heap_end; undo < address; undo += MEMORY_PAGE_SIZE)
             {
-                uint32_t physical;
+                uintptr_t physical;
 
                 if (paging_translate(undo, &physical))
                 {
