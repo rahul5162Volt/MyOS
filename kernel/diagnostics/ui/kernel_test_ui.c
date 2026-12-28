@@ -5,6 +5,10 @@
 
 #include "framebuffer.h"
 #include "font.h"
+#include "format.h"
+#include "pci.h"
+
+#include <stdarg.h>
 
 static uint16_t kernel_test_ui_test_y;
 
@@ -141,4 +145,57 @@ void kernel_test_ui_status(const char* text)
 {
     font_draw_string_scaled(KERNEL_TEST_MARGIN_X, KERNEL_TEST_STATUS_Y, text,
                             KERNEL_TEST_STATUS_COLOR, KERNEL_TEST_STATUS_SCALE);
+}
+
+typedef struct
+{
+    char text[64];
+    uint32_t length;
+} kernel_test_line_t;
+
+static void kernel_test_line_put(char character, void* context)
+{
+    kernel_test_line_t* line = context;
+
+    if (line->length < sizeof(line->text) - 1)
+    {
+        line->text[line->length++] = character;
+    }
+}
+
+static void kernel_test_ui_line(uint16_t x, uint16_t y, const char* format, ...)
+{
+    kernel_test_line_t line = {.length = 0};
+    va_list arguments;
+
+    va_start(arguments, format);
+    format_write(kernel_test_line_put, &line, format, arguments);
+    va_end(arguments);
+
+    line.text[line.length] = 0;
+
+    font_draw_string_scaled(x, y, line.text, KERNEL_TEST_LABEL_COLOR, KERNEL_TEST_LABEL_SCALE);
+}
+
+void kernel_test_ui_pci_devices(void)
+{
+    uint32_t shown = 0;
+    const pci_device_t* d;
+
+    for (; shown < 2 * KERNEL_TEST_PCI_ROWS && (d = pci_get_device(shown)) != 0; ++shown)
+    {
+        uint16_t x =
+            KERNEL_TEST_MARGIN_X + (shown / KERNEL_TEST_PCI_ROWS) * KERNEL_TEST_PCI_COLUMN_WIDTH;
+        uint16_t y =
+            KERNEL_TEST_PCI_Y + (shown % KERNEL_TEST_PCI_ROWS) * KERNEL_TEST_TEST_ROW_HEIGHT;
+
+        kernel_test_ui_line(x, y, "%02x:%02x.%u  %04x:%04x  %s", d->bus, d->device, d->function,
+                            d->vendor_id, d->device_id, pci_class_name(d->class_code, d->subclass));
+    }
+
+    if (pci_found_count() > shown)
+    {
+        kernel_test_ui_line(KERNEL_TEST_MARGIN_X, KERNEL_TEST_STATUS_Y - 24, "and %u more",
+                            (unsigned)(pci_found_count() - shown));
+    }
 }

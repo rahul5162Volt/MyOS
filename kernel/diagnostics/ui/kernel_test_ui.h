@@ -17,6 +17,9 @@ void kernel_test_ui_count(const char* label, uint16_t count);
 
 void kernel_test_ui_memory_region(uint16_t index, uint16_t row, const memory_region_t* region);
 
+/* The devices the boot-time scan found. */
+void kernel_test_ui_pci_devices(void);
+
 void kernel_test_ui_status(const char* text);
 
 void kernel_test_ui_set_page(uint16_t current_page, uint16_t total_pages);

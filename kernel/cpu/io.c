@@ -13,3 +13,17 @@ void outb(unsigned short port, unsigned char value)
 {
     __asm__ volatile("outb %0, %1" : : "a"(value), "Nd"(port));
 }
+
+unsigned int inl(unsigned short port)
+{
+    unsigned int value;
+
+    __asm__ volatile("inl %1, %0" : "=a"(value) : "Nd"(port));
+
+    return value;
+}
+
+void outl(unsigned short port, unsigned int value)
+{
+    __asm__ volatile("outl %0, %1" : : "a"(value), "Nd"(port));
+}

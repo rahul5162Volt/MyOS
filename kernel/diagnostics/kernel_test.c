@@ -8,6 +8,7 @@
 #include "tests/kernel_test_heap.h"
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
+#include "tests/kernel_test_pci.h"
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_shell.h"
 #include "tests/kernel_test_menu.h"
@@ -32,6 +33,7 @@
 
 #include "keyboard.h"
 #include "kprintf.h"
+#include "pci.h"
 #include "screen_kit.h"
 
 static kernel_test_results_t kernel_test_results;
@@ -300,6 +302,20 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
+    else if (page == 8)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section("PCI Devices");
+
+        kernel_test_ui_test("Bus scan", kernel_test_results.pci_scan);
+
+        kernel_test_ui_test("Host bridge found", kernel_test_results.pci_host_bridge);
+
+        kernel_test_ui_pci_devices();
+
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
 }
 
 static void kernel_test_log(const char* name, int passed, uint32_t* passed_count,
@@ -430,6 +446,9 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("shell_commands", r->shell_commands, &passed, &failed);
     kernel_test_log("shell_programs", r->shell_programs, &passed, &failed);
 
+    kernel_test_log("pci_scan", r->pci_scan, &passed, &failed);
+    kernel_test_log("pci_host_bridge", r->pci_host_bridge, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
     return failed;
@@ -540,6 +559,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(editor_files, test_editor_files);
     KERNEL_TEST_RUN(menu_program, test_menu_program);
     KERNEL_TEST_RUN(boot_programs, test_boot_programs);
+    KERNEL_TEST_RUN(pci_scan, test_pci_scan);
+    KERNEL_TEST_RUN(pci_host_bridge, test_pci_host_bridge);
 
 #undef KERNEL_TEST_RUN
 

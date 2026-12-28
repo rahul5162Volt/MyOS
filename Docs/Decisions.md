@@ -61,3 +61,4 @@
 | The programs are on a FAT12 volume inside `os.bin`, listed in its partition table | One file boots the whole system; the shell and editor need no second disk, and saved files stay on it. |
 | NASM lays out that volume; the build passes it the program sizes | No new tools on Windows, and no fixed size per program. |
 | Boot ends at the home menu with Shell highlighted, not inside the shell; diagnostics run on every boot | Keeps the approved home screen, and CI reads the test report without extra input. |
+| PCI is read through configuration ports `0xCF8`/`0xCFC`, trying every bus, once at boot | Works on any PC this kernel boots on, needs no ACPI tables and no walking of bridges. |
