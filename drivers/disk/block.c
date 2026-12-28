@@ -1,5 +1,7 @@
 #include "block.h"
 
+#include "block_cache.h"
+
 static block_device_t* block_devices[BLOCK_MAX_DEVICES];
 static uint32_t block_devices_used;
 
@@ -10,6 +12,7 @@ int block_register(block_device_t* device)
         return 0;
     }
 
+    device->cached = 1;
     block_devices[block_devices_used++] = device;
 
     return 1;
@@ -33,10 +36,22 @@ static int block_range_valid(const block_device_t* device, uint32_t lba, uint32_
 
 int block_read(block_device_t* device, uint32_t lba, uint32_t count, void* buffer)
 {
-    return block_range_valid(device, lba, count) && device->read(device, lba, count, buffer);
+    if (!block_range_valid(device, lba, count))
+    {
+        return 0;
+    }
+
+    return device->cached ? block_cache_read(device, lba, count, buffer)
+                          : device->read(device, lba, count, buffer);
 }
 
 int block_write(block_device_t* device, uint32_t lba, uint32_t count, const void* buffer)
 {
-    return block_range_valid(device, lba, count) && device->write(device, lba, count, buffer);
+    if (!block_range_valid(device, lba, count))
+    {
+        return 0;
+    }
+
+    return device->cached ? block_cache_write(device, lba, count, buffer)
+                          : device->write(device, lba, count, buffer);
 }

@@ -72,6 +72,7 @@ typedef struct
     int clock_ticks;
     int clock_time_call;
     int disk_block_bounds;
+    int disk_cache;
     int disk_read;
     int disk_write;
     int disk_threads;
