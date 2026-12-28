@@ -334,6 +334,20 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
+    else if (page == 10)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section(irq_uses_apic() ? "Interrupts: APIC" : "Interrupts: PIC and PIT");
+
+        kernel_test_ui_test("ACPI interrupt table", kernel_test_results.acpi_madt);
+
+        kernel_test_ui_test("Interrupt routing", kernel_test_results.interrupt_routing);
+
+        kernel_test_ui_test("Clock rate", kernel_test_results.timer_rate);
+
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
 }
 
 static void kernel_test_log(const char* name, int passed, uint32_t* passed_count,
@@ -469,6 +483,9 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("pci_scan", r->pci_scan, &passed, &failed);
     kernel_test_log("pci_host_bridge", r->pci_host_bridge, &passed, &failed);
 
+    kernel_test_log("acpi_madt", r->acpi_madt, &passed, &failed);
+    kernel_test_log("interrupt_routing", r->interrupt_routing, &passed, &failed);
+    kernel_test_log("timer_rate", r->timer_rate, &passed, &failed);
     kernel_test_log("diagnostics_pages", r->diagnostics_pages, &passed, &failed);
 
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
@@ -585,6 +602,9 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(boot_programs, test_boot_programs);
     KERNEL_TEST_RUN(pci_scan, test_pci_scan);
     KERNEL_TEST_RUN(pci_host_bridge, test_pci_host_bridge);
+    KERNEL_TEST_RUN(acpi_madt, test_acpi_madt);
+    KERNEL_TEST_RUN(interrupt_routing, test_interrupt_routing);
+    KERNEL_TEST_RUN(timer_rate, test_timer_rate);
     KERNEL_TEST_RUN(diagnostics_pages, test_diagnostics_pages);
 
 #undef KERNEL_TEST_RUN

@@ -35,6 +35,7 @@ extern void isr30(void);
 extern void isr31(void);
 
 extern void isr_syscall(void);
+extern void isr_spurious(void);
 
 extern void irq0(void);
 extern void irq1(void);

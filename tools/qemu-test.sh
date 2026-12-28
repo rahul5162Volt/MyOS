@@ -11,12 +11,16 @@
 #
 # SCRATCH_SOURCE=<img> boots with another scratch disk, such as one
 # from tools/make-fat-test-disk.sh.
+#
+# QEMU_ARGS="..." adds QEMU options. The kernel must report that it uses
+# INTERRUPTS=<APIC|PIC> (default APIC); -machine acpi=off gives PIC.
 # ------------------------------------------------------------------
 set -euo pipefail
 
 IMAGE=${1:?usage: qemu-test.sh <os.bin> [memory] [timeout-seconds]}
 MEMORY=${2:-128M}
 TIMEOUT=${3:-60}
+INTERRUPTS=${INTERRUPTS:-APIC}
 
 LOG_DIR=${LOG_DIR:-$(dirname "$IMAGE")}
 SERIAL_LOG="$LOG_DIR/serial-$MEMORY.log"
@@ -36,7 +40,8 @@ qemu-system-i386 \
     -no-reboot \
     -serial "file:$SERIAL_LOG" \
     -d cpu_reset,guest_errors \
-    -D "$QEMU_LOG" &
+    -D "$QEMU_LOG" \
+    ${QEMU_ARGS:-} &
 QEMU_PID=$!
 
 trap 'kill "$QEMU_PID" 2>/dev/null || true' EXIT
@@ -80,6 +85,8 @@ case "$result" in
             echo "FAIL ($MEMORY): the disk tests did not reach the scratch disk"
         elif ! grep -q 'PS/2 mouse ready' "$SERIAL_LOG"; then
             echo "FAIL ($MEMORY): the PS/2 mouse did not start"
+        elif ! grep -q "Interrupts: $INTERRUPTS" "$SERIAL_LOG"; then
+            echo "FAIL ($MEMORY): the kernel did not use the $INTERRUPTS"
         elif grep -qE 'TESTS DONE: [0-9]+ passed, 0 failed' "$SERIAL_LOG"; then
             echo "PASS ($MEMORY): $(grep 'TESTS DONE:' "$SERIAL_LOG")"
             exit 0

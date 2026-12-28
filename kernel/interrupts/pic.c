@@ -59,3 +59,14 @@ void pic_unmask_irq(unsigned char irq)
         outb(PIC1_DATA, mask);
     }
 }
+
+void pic_disable(void)
+{
+    outb(PIC1_DATA, 0xFF);
+    outb(PIC2_DATA, 0xFF);
+}
+
+int pic_is_disabled(void)
+{
+    return inb(PIC1_DATA) == 0xFF && inb(PIC2_DATA) == 0xFF;
+}

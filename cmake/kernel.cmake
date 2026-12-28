@@ -69,6 +69,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_pmm_helpers.c
 ${MYOS_ROOT}/kernel/diagnostics/ui/kernel_test_ui.c
 ${MYOS_ROOT}/kernel/diagnostics/ui/kernel_test_ui_format.c
 
+${MYOS_ROOT}/kernel/interrupts/apic.c
 ${MYOS_ROOT}/kernel/interrupts/exception.c
 ${MYOS_ROOT}/kernel/interrupts/exception_format.c
 ${MYOS_ROOT}/kernel/interrupts/exception_handler.c

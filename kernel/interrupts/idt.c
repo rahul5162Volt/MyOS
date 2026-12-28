@@ -1,4 +1,5 @@
 #include "idt.h"
+#include "apic.h"
 #include "isr.h"
 #include "syscall/syscall_numbers.h"
 
@@ -95,6 +96,8 @@ void idt_initialize(void)
     idt_set_gate(45, (uint32_t)irq13, IDT_KERNEL_GATE);
     idt_set_gate(46, (uint32_t)irq14, IDT_KERNEL_GATE);
     idt_set_gate(47, (uint32_t)irq15, IDT_KERNEL_GATE);
+
+    idt_set_gate(APIC_SPURIOUS_VECTOR, (uint32_t)isr_spurious, IDT_KERNEL_GATE);
 
     idt_set_gate(SYSCALL_VECTOR, (uint32_t)isr_syscall, IDT_USER_GATE);
 

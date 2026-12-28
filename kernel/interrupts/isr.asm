@@ -34,6 +34,7 @@ global isr30
 global isr31
 
 global isr_syscall
+global isr_spurious
 
 global irq0
 global irq1
@@ -57,6 +58,10 @@ extern irq_dispatch
 extern syscall_dispatch
 
 section .text
+
+; The local APIC's spurious vector: no handler and no end of interrupt.
+isr_spurious:
+    iret
 
 ; User code can leave anything in the data segment registers, so each
 ; interrupt saves them, loads the kernel's and puts them back.
