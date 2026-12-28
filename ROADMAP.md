@@ -85,6 +85,15 @@ Goal: Windows and the mouse in user space. README Milestones 18 and 25.
 
 Done when: The shell and editor run in movable windows driven by the mouse.
 
+## v0.8 Newer PCs
+
+Goal: MyOS starts and finds its disk on PCs without legacy BIOS. README Milestones 2 and 22.
+
+1. **UEFI boot.** Our own UEFI loader next to the BIOS one: screen setup and memory map from UEFI. The kernel stays 32-bit. Secure Boot must be off.
+2. **AHCI disk driver.** SATA disks with DMA, behind the existing block device layer, found by the PCI scan.
+
+Done when: MyOS boots in QEMU with UEFI firmware and reads and writes files on an AHCI disk, and BIOS boot still works.
+
 ## Later
 
-Networking (README 26), security and users (27), OS services (28), native development (29), 64-bit (31), and multi-core. These get their own milestones once v0.7 is done.
+Networking (README 26), security and users (27), OS services (28), native development (29), 64-bit (31), and multi-core. These get their own milestones once v0.8 is done. USB is also needed on PCs without PS/2 support.
