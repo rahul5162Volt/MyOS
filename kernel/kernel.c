@@ -24,6 +24,7 @@
 
 #include "framebuffer.h"
 #include "video_info.h"
+#include "boot_info.h"
 
 /* Top of the kernel stack: physical 0x90000 (see boot/memory.inc). */
 #define KERNEL_STACK_TOP ((uint32_t)(uintptr_t)PHYS_TO_VIRT(0x90000))
@@ -61,6 +62,7 @@ static kernel_status_t kernel_initialize(void)
     gdt_initialize(KERNEL_STACK_TOP);
     kprintf("GDT and TSS loaded\n");
 
+    kprintf("Firmware: %s\n", boot_info_firmware() == BOOT_FIRMWARE_UEFI ? "UEFI" : "BIOS");
     kernel_log_memory_map();
 
     if (!memory_initialize_from_bootloader())

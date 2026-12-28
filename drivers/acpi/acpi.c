@@ -1,4 +1,5 @@
 #include "acpi.h"
+#include "boot_info.h"
 
 #include "paging.h"
 #include "string.h"
@@ -150,6 +151,18 @@ static const uint8_t* acpi_scan_for_rsdp(uint32_t start, uint32_t end)
 
 static const uint8_t* acpi_find_rsdp(void)
 {
+    /* UEFI names it; it need not be in the areas a BIOS uses. */
+    uint32_t given = boot_info_rsdp();
+
+    if (given != 0)
+    {
+        const uint8_t* bytes = (const uint8_t*)paging_map_device(given, ACPI_RSDP_LENGTH, 0);
+        int valid = bytes != 0 && memcmp(bytes, "RSD PTR ", 8) == 0 &&
+                    acpi_checksum_ok(bytes, ACPI_RSDP_LENGTH);
+
+        return valid ? bytes : 0;
+    }
+
     uint32_t ebda = (uint32_t)acpi_read16((const uint8_t*)PHYS_TO_VIRT(BIOS_EBDA_SEGMENT)) << 4;
 
     if (ebda >= 0x80000 && ebda < 0xA0000)

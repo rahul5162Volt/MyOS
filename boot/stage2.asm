@@ -59,6 +59,10 @@ start:
     mov eax, [vbe_framebuffer]
     mov [VIDEO_INFO_ADDRESS + 8], eax
 
+    ; The kernel finds the ACPI tables itself.
+    mov dword [BOOT_RSDP_ADDRESS], 0
+    mov dword [BOOT_FIRMWARE_ADDRESS], BOOT_FIRMWARE_BIOS
+
     cli
 
     in al, 0x92

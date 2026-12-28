@@ -2,9 +2,9 @@
 
 ## What the PC needs
 
-- BIOS boot: a PC with "Legacy" or "CSM" boot. UEFI-only PCs can't start MyOS yet.
-- A video card with a 1024x768, 32-bit mode.
-- A keyboard. A USB one works only through the BIOS's PS/2 emulation ("USB legacy support").
+- BIOS boot ("Legacy" or "CSM"), or 64-bit UEFI with Secure Boot off. UEFI is tested only in QEMU.
+- BIOS: a 1024x768, 32-bit video mode. UEFI: a screen of at least 1024x768; larger ones show MyOS in the middle.
+- A PS/2 keyboard, or a USB one through the firmware's PS/2 emulation ("USB legacy support"). MyOS has no USB driver yet, and most UEFI-only PCs have no such emulation: MyOS would start there but get no keys.
 
 ## Write the USB stick
 
@@ -16,8 +16,8 @@
 
 ## Boot it
 
-1. In the PC's BIOS setup, turn Secure Boot off, turn Legacy/CSM boot and USB legacy support on.
-2. Plug the stick in, open the boot menu (often F12, F11, F9 or Esc at power on) and pick the stick (not its "UEFI:" entry).
+1. In the PC's setup, turn Secure Boot off and USB legacy support on.
+2. Plug the stick in, open the boot menu (often F12, F11, F9 or Esc at power on) and pick the stick. A "UEFI:" entry uses the UEFI loader, the other one BIOS.
 
 ## What to expect
 

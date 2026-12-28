@@ -103,6 +103,8 @@ add_custom_command(
         ${MYOS_ROOT}/boot/image.asm
         ${MYOS_ROOT}/boot/boot_volume.inc
         ${MYOS_ROOT}/boot/layout.inc
+        ${MYOS_ROOT}/boot/memory.inc
+        ${MYOS_ROOT}/boot/uefi.asm
         ${MYOS_ROOT}/cmake/build_image.cmake
         menu.elf
         sh.elf
