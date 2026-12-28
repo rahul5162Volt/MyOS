@@ -118,6 +118,7 @@ add_custom_command(
         ${MYOS_ROOT}/tools/scratch_disk.asm
         hello.elf
         libtest.elf
+        sh.elf
 
     COMMENT "Creating scratch disk..."
 )

@@ -9,6 +9,7 @@
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_scheduler.h"
+#include "tests/kernel_test_shell.h"
 #include "tests/kernel_test_sync.h"
 #include "tests/kernel_test_console.h"
 #include "tests/kernel_test_input.h"
@@ -246,6 +247,10 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("C library in a program", kernel_test_results.program_library);
 
+        kernel_test_ui_test("Shell built-in commands", kernel_test_results.shell_commands);
+
+        kernel_test_ui_test("Shell starts programs", kernel_test_results.shell_programs);
+
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 5)
@@ -412,6 +417,9 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("vfs_write", r->vfs_write, &passed, &failed);
     kernel_test_log("syscall_file_write", r->syscall_file_write, &passed, &failed);
 
+    kernel_test_log("shell_commands", r->shell_commands, &passed, &failed);
+    kernel_test_log("shell_programs", r->shell_programs, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
     return failed;
@@ -516,6 +524,9 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(program_library, test_program_library);
     KERNEL_TEST_RUN(syscall_files, test_syscall_files);
     KERNEL_TEST_RUN(syscall_file_pointers, test_syscall_file_pointers);
+
+    KERNEL_TEST_RUN(shell_commands, test_shell_commands);
+    KERNEL_TEST_RUN(shell_programs, test_shell_programs);
 
 #undef KERNEL_TEST_RUN
 

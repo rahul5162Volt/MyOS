@@ -57,4 +57,5 @@ function(myos_add_program NAME)
 endfunction()
 
 myos_add_program(hello ${MYOS_ROOT}/user/hello.c)
+myos_add_program(sh ${MYOS_ROOT}/user/sh.c)
 myos_add_program(libtest ${MYOS_ROOT}/user/libtest.c)

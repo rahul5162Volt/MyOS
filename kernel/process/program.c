@@ -155,12 +155,54 @@ static int program_read(const char* path, uint8_t** image, uint32_t* size)
     return 0;
 }
 
-int program_start(const char* path, process_t** process)
+/*
+ * Puts the arguments at the top of the stack, as crt0 expects them:
+ * from the stack pointer up, the count, the pointers, a 0, the strings.
+ * Returns the stack pointer, or 0.
+ */
+static uint32_t program_push_arguments(process_t* process, const char* arguments, uint32_t count,
+                                       uint32_t size)
+{
+    uint32_t words[PROGRAM_ARGUMENTS_MAX + 2];
+    uint32_t strings = PROGRAM_STACK_TOP - size;
+    uint32_t offset = 0;
+
+    words[0] = count;
+
+    for (uint32_t i = 0; i < count; ++i)
+    {
+        words[i + 1] = strings + offset;
+        offset += (uint32_t)strlen(arguments + offset) + 1;
+    }
+
+    words[count + 1] = 0;
+
+    uint32_t bytes = (count + 2) * sizeof(uint32_t);
+    uint32_t stack = (strings & ~3u) - bytes;
+
+    if (!process_write_memory(process, strings, arguments, size) ||
+        !process_write_memory(process, stack, words, bytes))
+    {
+        return 0;
+    }
+
+    return stack;
+}
+
+int program_start_args(const char* path, const char* arguments, uint32_t count, uint32_t size,
+                       process_t** process)
 {
     uint8_t* image = 0;
-    uint32_t size = 0;
+    uint32_t image_size = 0;
     uint32_t entry = 0;
-    int result = program_read(path, &image, &size);
+    uint32_t stack = 0;
+
+    if (count > PROGRAM_ARGUMENTS_MAX || size > PROGRAM_ARGUMENT_BYTES_MAX)
+    {
+        return PROGRAM_ERROR_ARGUMENTS;
+    }
+
+    int result = program_read(path, &image, &image_size);
 
     if (result != 0)
     {
@@ -180,12 +222,13 @@ int program_start(const char* path, process_t** process)
 
     process_t* created = process_create(name);
 
-    result = created != 0 ? program_load(created, image, size, &entry) : PROGRAM_ERROR_NO_MEMORY;
+    result = created != 0 ? program_load(created, image, image_size, &entry) : PROGRAM_ERROR_NO_MEMORY;
     kfree(image);
 
     if (result == 0 && (!process_map_memory(created, PROGRAM_STACK_TOP - PROGRAM_STACK_SIZE,
                                             PROGRAM_STACK_SIZE, PAGE_WRITABLE) ||
-                        !process_start_user_thread(created, name, entry, PROGRAM_STACK_TOP)))
+                        (stack = program_push_arguments(created, arguments, count, size)) == 0 ||
+                        !process_start_user_thread(created, name, entry, stack)))
     {
         result = PROGRAM_ERROR_NO_MEMORY;
     }
@@ -199,4 +242,9 @@ int program_start(const char* path, process_t** process)
     *process = created;
 
     return 0;
+}
+
+int program_start(const char* path, process_t** process)
+{
+    return program_start_args(path, path, 1, (uint32_t)strlen(path) + 1, process);
 }

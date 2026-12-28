@@ -3,10 +3,13 @@
 #include <stdint.h>
 
 #include "console/console.h"
+#include "cpu/reboot.h"
 #include "interrupts/exception_vectors.h"
 #include "keyboard.h"
 #include "kprintf.h"
+#include "memory.h"
 #include "process/process.h"
+#include "process/program.h"
 #include "rtc.h"
 #include "sched/thread.h"
 #include "time/timer.h"
@@ -208,6 +211,114 @@ static int32_t syscall_sbrk(uint32_t bytes)
     return previous != 0 ? (int32_t)previous : SYSCALL_ERROR_NO_MEMORY;
 }
 
+/*
+ * Copies the program's argv into `block`, the strings one after another.
+ * Returns how many there are, or PROGRAM_ERROR_ARGUMENTS.
+ */
+static int syscall_arguments(uint32_t address, char* block, uint32_t* size)
+{
+    uint32_t used = 0;
+
+    for (int count = 0;; ++count)
+    {
+        uint32_t text = 0;
+
+        if (!process_read_memory(process_current(), address + (uint32_t)count * sizeof(text), &text,
+                                 sizeof(text)))
+        {
+            syscall_bad_pointer(address);
+        }
+
+        if (text == 0)
+        {
+            *size = used;
+            return count;
+        }
+
+        if (count == PROGRAM_ARGUMENTS_MAX)
+        {
+            return PROGRAM_ERROR_ARGUMENTS;
+        }
+
+        do
+        {
+            if (used == PROGRAM_ARGUMENT_BYTES_MAX)
+            {
+                return PROGRAM_ERROR_ARGUMENTS;
+            }
+
+            if (!process_read_memory(process_current(), text, &block[used], 1))
+            {
+                syscall_bad_pointer(text);
+            }
+
+            ++text;
+        } while (block[used++] != '\0');
+    }
+}
+
+static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t code_address)
+{
+    char path[VFS_PATH_MAX];
+    char block[PROGRAM_ARGUMENT_BYTES_MAX];
+    uint32_t size = 0;
+    process_t* child = 0;
+    int code = 0;
+    int error = syscall_path(path_address, path);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    int count = syscall_arguments(argv_address, block, &size);
+
+    if (count < 0)
+    {
+        return count;
+    }
+
+    /* Checked before the program runs, not after its work is done. */
+    if (!process_memory_writable(process_current(), code_address, sizeof(code)))
+    {
+        syscall_bad_pointer(code_address);
+    }
+
+    error = program_start_args(path, block, (uint32_t)count, size, &child);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    process_wait(child, &code);
+    syscall_copy_out(code_address, &code, sizeof(code));
+
+    return 0;
+}
+
+static int syscall_process_info(uint32_t index, uint32_t address)
+{
+    process_info_t info;
+
+    if (!process_get_info(index, &info))
+    {
+        return 0;
+    }
+
+    syscall_copy_out(address, &info, sizeof(info));
+
+    return 1;
+}
+
+static void syscall_memory_info(uint32_t address)
+{
+    const uint32_t page_kb = MEMORY_PAGE_SIZE / 1024;
+    memory_info_t info = {memory_get_total_pages() * page_kb, memory_get_free_pages() * page_kb};
+
+    syscall_copy_out(address, &info, sizeof(info));
+}
+
 void syscall_dispatch(exception_frame_t* frame)
 {
     /* For programs only: kernel code calls the functions directly. */
@@ -288,6 +399,25 @@ void syscall_dispatch(exception_frame_t* frame)
         case SYSCALL_SBRK:
             result = (uint32_t)syscall_sbrk(frame->ebx);
             break;
+
+        case SYSCALL_RUN:
+            result = (uint32_t)syscall_run(frame->ebx, frame->ecx, frame->edx);
+            break;
+
+        case SYSCALL_PROCESS_INFO:
+            result = (uint32_t)syscall_process_info(frame->ebx, frame->ecx);
+            break;
+
+        case SYSCALL_MEMORY_INFO:
+            syscall_memory_info(frame->ebx);
+            break;
+
+        case SYSCALL_CLEAR:
+            console_clear();
+            break;
+
+        case SYSCALL_REBOOT:
+            cpu_reboot();
 
         default:
             result = (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL;

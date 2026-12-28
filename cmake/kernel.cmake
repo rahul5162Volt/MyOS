@@ -12,6 +12,7 @@ ${MYOS_ROOT}/kernel/cpu/gdt.c
 ${MYOS_ROOT}/kernel/cpu/gdt_flush.asm
 ${MYOS_ROOT}/kernel/cpu/usermode.asm
 ${MYOS_ROOT}/kernel/cpu/io.c
+${MYOS_ROOT}/kernel/cpu/reboot.c
 
 ${MYOS_ROOT}/kernel/lib/format.c
 ${MYOS_ROOT}/kernel/lib/string.c
@@ -49,6 +50,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_paging.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_process.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_program.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_scheduler.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_shell.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_sync.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_user.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_vfs.c

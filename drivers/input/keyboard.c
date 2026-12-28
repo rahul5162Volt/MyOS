@@ -251,6 +251,15 @@ int keyboard_read_event_until(key_event_t* event, uint64_t wake_tick)
     return found;
 }
 
+int keyboard_pending(void)
+{
+    uint32_t flags = cpu_irq_save();
+    int pending = keyboard_queue_head != keyboard_queue_tail;
+    cpu_irq_restore(flags);
+
+    return pending;
+}
+
 void keyboard_flush(void)
 {
     uint32_t flags = cpu_irq_save();
