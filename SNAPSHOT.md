@@ -2,7 +2,7 @@
 
 Boot: `boot/` stage 1 (`0x7C00`) -> stage 2 (`0x8000`, VBE 1024x768x32, E820) -> protected mode -> `kernel/kernel_entry.asm` (turns on paging) -> `kernel_main`.
 
-Boot disk (`os.bin`, 1.44 MiB, `boot/layout.inc`): boot sector, stage 2 and kernel, then from sector 1024 a FAT12 volume (`boot/boot_volume.inc`) with `menu`, `sh`, `edit` and `hello` in `/bin`. It is mounted at `/`.
+Boot disk (`os.bin`, 1.44 MiB, `boot/layout.inc`): boot sector, stage 2 and kernel, then from sector 1024 a FAT12 volume (`boot/boot_volume.inc`) with `menu`, `sh`, `edit` and `hello` in `/bin`. Stage 2 copies the volume to RAM at 1 MiB; `drivers/disk/boot_disk.h` mounts the disk itself if ATA reaches it, else the copy (USB). No other disk is mounted. Real PC notes: `Docs/RealPC.md`.
 
 After boot: splash with self-tests -> home menu (Shell highlighted). The test pages open by themselves if one fails.
 

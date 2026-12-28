@@ -20,6 +20,13 @@
 ; Video information passed from stage2 to the kernel
 %define VIDEO_INFO_ADDRESS        0x9000
 
+; The boot disk's volume, copied to RAM by stage2 (keep in sync with
+; drivers/disk/boot_disk.h). The dword holds its size in sectors, 0 if
+; the copy failed. The copy goes through the bounce buffer.
+%define BOOT_VOLUME_INFO_ADDRESS  0x9010
+%define BOOT_VOLUME_MEMORY        0x100000
+%define BOUNCE_SEGMENT            0x8000
+
 ; Real-mode stack
 %define REAL_MODE_STACK           0x7000
 

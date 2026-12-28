@@ -1,5 +1,7 @@
 #include "vfs.h"
 
+#include "boot_disk.h"
+
 #include "cpu/cpu.h"
 #include "heap.h"
 #include "sync/sync.h"
@@ -40,17 +42,11 @@ int vfs_mount(block_device_t* device)
     return 1;
 }
 
-int vfs_mount_first(void)
+int vfs_mount_boot(void)
 {
-    for (uint32_t i = 0; i < block_device_count(); ++i)
-    {
-        if (vfs_mount(block_get(i)))
-        {
-            return 1;
-        }
-    }
+    block_device_t* disk = boot_disk_find();
 
-    return 0;
+    return disk != 0 && vfs_mount(disk);
 }
 
 void vfs_unmount(void)

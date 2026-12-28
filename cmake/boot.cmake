@@ -58,6 +58,8 @@ add_custom_command(
         ${MYOS_ROOT}/boot/memory_map.asm
         ${MYOS_ROOT}/boot/memory.inc
         ${MYOS_ROOT}/boot/vbe.inc
+        ${MYOS_ROOT}/boot/layout.inc
+        ${MYOS_ROOT}/boot/print.asm
 
     COMMENT "Building Stage 2..."
 )

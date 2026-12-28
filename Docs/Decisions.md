@@ -71,3 +71,5 @@
 | The kernel is built with `-mgeneral-regs-only` | It can't touch a program's registers by accident, so system calls and interrupts need not save them. |
 | `%f` is in the programs' `printf` only, rounding halves up, below 2^64 | The kernel has no floating point; enough to show results without a math library. |
 | UEFI boot and AHCI come after the v0.7 desktop (v0.8) | Finish the desktop first; a newer target PC could move UEFI earlier. |
+| Stage 2 copies the boot volume to RAM through the BIOS | A USB stick boots and runs programs with no USB driver; saves are lost until there is one. |
+| Only the boot disk's volume is ever mounted; a disk must match the copy in RAM | On a real PC the first FAT disk may be the user's own, or an old MyOS install. |

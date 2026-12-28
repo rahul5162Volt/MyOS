@@ -16,6 +16,7 @@ bits 16
 
 %include "memory.inc"
 %include "vbe.inc"
+%include "layout.inc"
 
 %if KERNEL_SECTORS > KERNEL_MAX_SECTORS
 %error "Kernel is too large to load below KERNEL_MEMORY_LIMIT"
@@ -33,6 +34,11 @@ start:
     mov ds, ax
     mov ss, ax
     mov sp, REAL_MODE_STACK
+    sti                             ; BIOS USB drivers need interrupts
+
+    ; Disks first: a failure can still be reported in text mode.
+    call disk_load_kernel
+    call disk_load_volume
 
     call vbe_init
     call memory_map_detect
@@ -53,7 +59,7 @@ start:
     mov eax, [vbe_framebuffer]
     mov [VIDEO_INFO_ADDRESS + 8], eax
 
-    call disk_load_kernel
+    cli
 
     in al, 0x92
     or al, 0x02
@@ -126,6 +132,7 @@ gdt_descriptor:
 ; Stage 2 modules
 ; ================================================================
 
+%include "print.asm"
 %include "vbe.asm"
 %include "disk.asm"
 %include "memory_map.asm"

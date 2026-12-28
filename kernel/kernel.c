@@ -2,6 +2,7 @@
 #include "kernel_panic.h"
 #include "kernel_status.h"
 #include "ata.h"
+#include "boot_disk.h"
 #include "pci.h"
 #include "ps2.h"
 #include "mouse.h"
@@ -138,8 +139,9 @@ static kernel_status_t kernel_initialize(void)
     pci_initialize();
 
     ata_initialize();
+    boot_disk_initialize();
 
-    if (vfs_mount_first())
+    if (vfs_mount_boot())
     {
         kprintf("Mounted the disk volume at /\n");
     }
