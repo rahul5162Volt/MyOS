@@ -526,6 +526,7 @@ Initial commands:
 
 ## Milestone 25 — Window Manager
 
+- [x] Framebuffer access for a display server
 - [ ] Window objects
 - [ ] Window stacking
 - [ ] Window focus

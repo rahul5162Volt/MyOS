@@ -15,6 +15,11 @@
 #define PAGE_USER          0x004
 #define PAGE_WRITE_THROUGH 0x008
 #define PAGE_CACHE_DISABLE 0x010
+/*
+ * A bit the CPU ignores: the frame is not the address space's own (the
+ * screen), so it isn't freed with it and system calls don't touch it.
+ */
+#define PAGE_SHARED 0x200
 
 /*
  * Builds the kernel page directory: page tables for the whole kernel
@@ -70,9 +75,8 @@ uint32_t paging_create_address_space(void);
 
 /*
  * Maps one user page (PAGE_USER is added). The address space owns the
- * physical page from then on. Returns 0 if out of memory, if an address
- * isn't aligned, if virtual_address isn't below USER_SPACE_END, or if
- * it is already mapped.
+ * physical page from then on, unless flags has PAGE_SHARED. Returns 0 if out of memory, if an
+ * address isn't aligned, if virtual_address isn't below USER_SPACE_END, or if it is already mapped.
  */
 int paging_map_user_page(uint32_t directory, uint32_t virtual_address, uint32_t physical_address,
                          uint32_t flags);
@@ -82,6 +86,9 @@ int paging_translate_user(uint32_t directory, uint32_t virtual_address, uint32_t
 
 /* Whether the address is mapped there and the program may write it. */
 int paging_user_writable(uint32_t directory, uint32_t virtual_address);
+
+/* Whether the address is mapped there with PAGE_SHARED. */
+int paging_user_shared(uint32_t directory, uint32_t virtual_address);
 
 /*
  * Frees every user page, every user page table and the directory. The

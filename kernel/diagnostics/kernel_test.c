@@ -12,6 +12,7 @@
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_shell.h"
 #include "tests/kernel_test_menu.h"
+#include "tests/kernel_test_display.h"
 #include "tests/kernel_test_sync.h"
 #include "tests/kernel_test_console.h"
 #include "tests/kernel_test_input.h"
@@ -93,6 +94,15 @@ static void kernel_test_render_page(uint16_t page)
         kernel_test_ui_test("Page map and unmap", kernel_test_results.paging_map_unmap);
 
         kernel_test_ui_test("Diagnostics page numbers", kernel_test_results.diagnostics_pages);
+
+        kernel_test_ui_test("One program holds screen", kernel_test_results.screen_one_holder);
+
+        kernel_test_ui_test("Shared pages not freed", kernel_test_results.paging_shared_page);
+
+        kernel_test_ui_test("Program maps the screen", kernel_test_results.display_program);
+
+        kernel_test_ui_test("Screen is not call memory",
+                            kernel_test_results.display_memory_refused);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
@@ -462,6 +472,10 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("editor_files", r->editor_files, &passed, &failed);
     kernel_test_log("menu_program", r->menu_program, &passed, &failed);
     kernel_test_log("boot_programs", r->boot_programs, &passed, &failed);
+    kernel_test_log("screen_one_holder", r->screen_one_holder, &passed, &failed);
+    kernel_test_log("paging_shared_page", r->paging_shared_page, &passed, &failed);
+    kernel_test_log("display_program", r->display_program, &passed, &failed);
+    kernel_test_log("display_memory_refused", r->display_memory_refused, &passed, &failed);
 
     kernel_test_log("sync_wait_queue", r->sync_wait_queue, &passed, &failed);
     kernel_test_log("sync_mutex_exclusion", r->sync_mutex_exclusion, &passed, &failed);
@@ -635,6 +649,10 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(editor_files, test_editor_files);
     KERNEL_TEST_RUN(menu_program, test_menu_program);
     KERNEL_TEST_RUN(boot_programs, test_boot_programs);
+    KERNEL_TEST_RUN(screen_one_holder, test_screen_one_holder);
+    KERNEL_TEST_RUN(paging_shared_page, test_paging_shared_page);
+    KERNEL_TEST_RUN(display_program, test_display_program);
+    KERNEL_TEST_RUN(display_memory_refused, test_display_memory_refused);
     KERNEL_TEST_RUN(pci_scan, test_pci_scan);
     KERNEL_TEST_RUN(pci_host_bridge, test_pci_host_bridge);
     KERNEL_TEST_RUN(acpi_madt, test_acpi_madt);

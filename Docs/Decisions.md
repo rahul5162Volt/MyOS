@@ -73,3 +73,5 @@
 | UEFI boot and AHCI come after the v0.7 desktop (v0.8) | Finish the desktop first; a newer target PC could move UEFI earlier. |
 | Stage 2 copies the boot volume to RAM through the BIOS | A USB stick boots and runs programs with no USB driver; saves are lost until there is one. |
 | Only the boot disk's volume is ever mounted; a disk must match the copy in RAM | On a real PC the first FAT disk may be the user's own, or an old MyOS install. |
+| A display server gets the framebuffer mapped into its own memory, and holds it until it ends | It can draw any pixels at full speed; one holder means nothing draws over it, and there is no release call to get wrong. |
+| Mapped screen pages are marked shared: not freed with the process, and refused as system call memory | They are not RAM the process owns, and the kernel can't reach them through its direct map. |

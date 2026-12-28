@@ -108,6 +108,7 @@ add_custom_command(
         sh.elf
         edit.elf
         hello.elf
+        display.elf
 
     COMMENT "Creating OS image..."
 )
@@ -127,6 +128,7 @@ add_custom_command(
     DEPENDS
         ${MYOS_ROOT}/tools/scratch_disk.asm
         hello.elf
+        display.elf
         libtest.elf
         sh.elf
         menu.elf

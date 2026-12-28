@@ -40,6 +40,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_apps.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_clock.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_console.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_disk.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_display.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_boot.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_editor.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_fat.c
