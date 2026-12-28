@@ -47,10 +47,10 @@ void kernel_test_ui_page(void)
     font_draw_string_scaled(KERNEL_TEST_PAGE_X + 48, KERNEL_TEST_PAGE_Y, current_page_text,
                             KERNEL_TEST_PAGE_COLOR, KERNEL_TEST_PAGE_SCALE);
 
-    font_draw_string_scaled(KERNEL_TEST_PAGE_X + 64, KERNEL_TEST_PAGE_Y, "/",
+    font_draw_string_scaled(KERNEL_TEST_PAGE_X + 72, KERNEL_TEST_PAGE_Y, "/",
                             KERNEL_TEST_PAGE_COLOR, KERNEL_TEST_PAGE_SCALE);
 
-    font_draw_string_scaled(KERNEL_TEST_PAGE_X + 80, KERNEL_TEST_PAGE_Y, total_pages_text,
+    font_draw_string_scaled(KERNEL_TEST_PAGE_X + 88, KERNEL_TEST_PAGE_Y, total_pages_text,
                             KERNEL_TEST_PAGE_COLOR, KERNEL_TEST_PAGE_SCALE);
 }
 

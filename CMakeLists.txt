@@ -45,6 +45,7 @@ set(MYOS_C_FLAGS
 
 include_directories(
     ${MYOS_ROOT}/user
+    ${MYOS_ROOT}/drivers/acpi
     ${MYOS_ROOT}/drivers/disk
     ${MYOS_ROOT}/drivers/input
     ${MYOS_ROOT}/drivers/pci
