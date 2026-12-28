@@ -129,12 +129,12 @@ static int home_menu(uint32_t selected)
     return code >= MENU_EXIT && code < MENU_EXIT + MENU_ITEM_COUNT ? code - MENU_EXIT : -1;
 }
 
-/* The menu is on the disk; without it the tests and Restart still work. */
+/* The menu is on the boot disk; without it the tests and Restart still work. */
 static void home_without_menu(void)
 {
     kit_frame(KIT_VERSION, "Enter try again   D diagnostics   R restart");
     kit_text(48, 112, 900, "Cannot run " MENU_PROGRAM ".", KIT_BAD, KIT_BACKGROUND, 2);
-    kit_text(48, 160, 900, "Is the disk with the programs attached?", KIT_TEXT, KIT_BACKGROUND, 2);
+    kit_text(48, 160, 900, "The disk has no readable /bin folder.", KIT_TEXT, KIT_BACKGROUND, 2);
     kprintf("Home screen: cannot run " MENU_PROGRAM "\n");
 
     for (;;)

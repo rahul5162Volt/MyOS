@@ -41,6 +41,22 @@ block_device_t* test_scratch_disk(void)
     return 0;
 }
 
+static int test_blank_read(block_device_t* device, uint32_t lba, uint32_t count, void* buffer)
+{
+    (void)device;
+    (void)lba;
+    memset(buffer, 0, count * BLOCK_SECTOR_SIZE);
+
+    return 1;
+}
+
+block_device_t* test_blank_disk(void)
+{
+    static block_device_t disk = {.name = "blank", .sector_count = 2880, .read = test_blank_read};
+
+    return &disk;
+}
+
 static int test_fake_transfer(block_device_t* device, uint32_t lba, uint32_t count, void* buffer)
 {
     (void)lba;

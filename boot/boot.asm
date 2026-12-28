@@ -3,6 +3,7 @@
 bits 16
 
 %include "memory.inc"
+%include "layout.inc"
 
 %ifndef STAGE2_SECTORS
 %define STAGE2_SECTORS 4
@@ -100,6 +101,14 @@ error:
 db "Disk Error",0
 
 
+
+
+; Partition table: the volume with the programs.
+times 446-($-$$) db 0
+
+db 0x80, 0, 0, 0                        ; active (some BIOSes want one), CHS unused
+db 0x01, 0, 0, 0                        ; FAT12
+dd BOOT_VOLUME_START, BOOT_VOLUME_SECTORS
 
 times 510-($-$$) db 0
 

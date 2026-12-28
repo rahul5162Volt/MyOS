@@ -66,6 +66,15 @@ jobs:
       - name: Check the written volume
         run: tools/check-fat-disk.sh build/scratch-128M.img
 
+      # os.bin alone must carry the programs on a sound volume.
+      - name: Check the boot volume
+        run: |
+          dd if=build/os.bin of=build/boot-volume.img bs=512 skip=1024 status=none
+          fsck.fat -n build/boot-volume.img
+          for name in menu sh edit hello; do
+            mtype -i build/boot-volume.img "::bin/$name.elf" | cmp - "build/$name.elf"
+          done
+
       - name: Upload logs
         if: always()
         uses: actions/upload-artifact@v4

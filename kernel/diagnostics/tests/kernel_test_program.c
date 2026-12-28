@@ -59,6 +59,52 @@ int test_program_run(void)
     return ok && memory_get_free_pages() == pages && after.used_bytes == before.used_bytes;
 }
 
+/* The whole file, read to its end, starts like a program. */
+static int test_is_program(const char* path)
+{
+    vfs_files_t files = {0};
+    vfs_stat_t stat;
+    uint8_t block[512];
+    uint32_t size = 0;
+    int32_t count = 0;
+    int ok = vfs_stat(path, &stat) == 0;
+    int handle = vfs_open(&files, path);
+
+    while (ok && handle >= 0 && (count = vfs_read(&files, handle, block, sizeof(block))) > 0)
+    {
+        ok = size != 0 || memcmp(block, "\177ELF", 4) == 0;
+        size += (uint32_t)count;
+    }
+
+    vfs_close_all(&files);
+
+    return ok && handle >= 0 && count == 0 && size == stat.size;
+}
+
+/* os.bin must work on its own: its volume holds the programs. */
+int test_boot_programs(void)
+{
+    block_device_t* disk = block_get(0);
+
+    /* No disk driver for the boot disk (USB): nothing to check. */
+    if (disk == 0 || disk == test_scratch_disk())
+    {
+        return 1;
+    }
+
+    int ok = vfs_mount(disk) && test_is_program("/bin/menu.elf") &&
+             test_is_program("/bin/sh.elf") && test_is_program("/bin/edit.elf");
+    process_t* process = 0;
+    int code = 0;
+
+    ok = ok && program_start(TEST_PROGRAM, &process) == 0;
+    ok = (process == 0 || process_wait(process, &code)) && ok && code == TEST_EXIT_OK;
+
+    test_vfs_restore();
+
+    return ok;
+}
+
 /* The test program's file, in a heap block the caller frees. */
 static uint8_t* test_read_program(uint32_t* size)
 {

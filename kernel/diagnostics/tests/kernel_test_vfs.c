@@ -145,8 +145,7 @@ int test_vfs_errors(void)
     ok = ok && vfs_open(&files, "/HELLO.TXT") == VFS_ERROR_TOO_MANY_OPEN;
 
     /* A disk without a volume leaves the mounted one in place. */
-    ok = ok && (block_get(0) == test_scratch_disk() || !vfs_mount(block_get(0))) &&
-         vfs_stat("/HELLO.TXT", &stat) == 0;
+    ok = ok && !vfs_mount(test_blank_disk()) && vfs_stat("/HELLO.TXT", &stat) == 0;
 
     vfs_close_all(&files);
     test_vfs_restore();

@@ -94,6 +94,7 @@ typedef struct
     int shell_commands;
     int shell_programs;
     int menu_program;
+    int boot_programs;
 } kernel_test_results_t;
 
 #endif

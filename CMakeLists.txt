@@ -88,17 +88,24 @@ set(OS_IMAGE ${MYOS_BUILD}/os.bin)
 add_custom_command(
     OUTPUT ${OS_IMAGE}
 
-    COMMAND nasm
-            -I${MYOS_BUILD}/
-            -f bin
-            ${MYOS_ROOT}/boot/image.asm
-            -o ${OS_IMAGE}
+    COMMAND ${CMAKE_COMMAND}
+            -DBUILD_DIR=${MYOS_BUILD}
+            -DSOURCE_DIR=${MYOS_ROOT}
+            -DOUTPUT=${OS_IMAGE}
+            -P ${MYOS_ROOT}/cmake/build_image.cmake
 
     DEPENDS
         ${BOOT_BIN}
         ${STAGE2_BIN}
         ${KERNEL_BIN}
         ${MYOS_ROOT}/boot/image.asm
+        ${MYOS_ROOT}/boot/boot_volume.inc
+        ${MYOS_ROOT}/boot/layout.inc
+        ${MYOS_ROOT}/cmake/build_image.cmake
+        menu.elf
+        sh.elf
+        edit.elf
+        hello.elf
 
     COMMENT "Creating OS image..."
 )

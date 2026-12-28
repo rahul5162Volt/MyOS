@@ -58,3 +58,6 @@
 | Without `/bin/menu.elf` the kernel shows a short screen with diagnostics and restart | `os.bin` alone must still boot; step #25 puts the programs on the boot disk. |
 | The editor works on a file (`/notes.txt` unless named) and refuses one it can't hold whole | A program's memory ends with it, and saving a cut file would lose text. |
 | The editor's tests run inside the program (`edit --selftest`) | The editor is no longer part of the kernel image. |
+| The programs are on a FAT12 volume inside `os.bin`, listed in its partition table | One file boots the whole system; the shell and editor need no second disk, and saved files stay on it. |
+| NASM lays out that volume; the build passes it the program sizes | No new tools on Windows, and no fixed size per program. |
+| Boot ends at the home menu with Shell highlighted, not inside the shell; diagnostics run on every boot | Keeps the approved home screen, and CI reads the test report without extra input. |

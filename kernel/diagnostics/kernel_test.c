@@ -212,6 +212,8 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Boot disk read", kernel_test_results.disk_read);
 
+        kernel_test_ui_test("Boot disk programs", kernel_test_results.boot_programs);
+
         kernel_test_ui_test("Disk write and read back", kernel_test_results.disk_write);
 
         kernel_test_ui_test("Two threads share a disk", kernel_test_results.disk_threads);
@@ -381,6 +383,7 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("editor_selection", r->editor_selection, &passed, &failed);
     kernel_test_log("editor_files", r->editor_files, &passed, &failed);
     kernel_test_log("menu_program", r->menu_program, &passed, &failed);
+    kernel_test_log("boot_programs", r->boot_programs, &passed, &failed);
 
     kernel_test_log("sync_wait_queue", r->sync_wait_queue, &passed, &failed);
     kernel_test_log("sync_mutex_exclusion", r->sync_mutex_exclusion, &passed, &failed);
@@ -536,6 +539,7 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(shell_programs, test_shell_programs);
     KERNEL_TEST_RUN(editor_files, test_editor_files);
     KERNEL_TEST_RUN(menu_program, test_menu_program);
+    KERNEL_TEST_RUN(boot_programs, test_boot_programs);
 
 #undef KERNEL_TEST_RUN
 

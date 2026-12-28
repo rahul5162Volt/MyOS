@@ -17,6 +17,7 @@ add_custom_command(
     DEPENDS
         ${MYOS_ROOT}/boot/boot.asm
         ${MYOS_ROOT}/boot/memory.inc
+        ${MYOS_ROOT}/boot/layout.inc
 
     COMMENT "Building bootloader..."
 )
