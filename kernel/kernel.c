@@ -1,4 +1,5 @@
 #include "kernel.h"
+#include "boot_log.h"
 #include "kernel_panic.h"
 #include "kernel_status.h"
 #include "ahci.h"
@@ -33,50 +34,23 @@
 /* Top of the kernel stack: physical 0x90000 (see boot/memory.inc). */
 #define KERNEL_STACK_TOP ((uintptr_t)PHYS_TO_VIRT(0x90000))
 
-#define BOOT_MEMORY_MAP_ADDRESS       0x0000A000
-#define BOOT_MEMORY_MAP_COUNT_ADDRESS 0x0000AFF0
-
-extern unsigned char bss_start;
-extern unsigned char kernel_end;
-
-static void kernel_log_memory_map(void)
-{
-    const memory_region_t* regions = (const memory_region_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_ADDRESS);
-
-    uint16_t count = *(const uint16_t*)PHYS_TO_VIRT(BOOT_MEMORY_MAP_COUNT_ADDRESS);
-
-    kprintf("E820 memory map (%u entries):\n", count);
-
-    for (uint16_t i = 0; i < count; ++i)
-    {
-        kprintf("  %016llx - %016llx  type %u\n", regions[i].base,
-                regions[i].base + regions[i].length - 1, (unsigned)regions[i].type);
-    }
-}
-
 static kernel_status_t kernel_initialize(void)
 {
     serial_initialize();
 
-    kprintf("\nMyOS kernel starting\n");
-    kprintf("Kernel image %p - %p (physical 0x00010000 - %p), bss %p - %p\n", PHYS_TO_VIRT(0x10000),
-            (void*)&kernel_end, (void*)(uintptr_t)VIRT_TO_PHYS(&kernel_end), (void*)&bss_start,
-            (void*)&kernel_end);
+    boot_log_start("");
 
     arch_initialize(KERNEL_STACK_TOP);
     kprintf("GDT and TSS loaded\n");
 
-    kprintf("Firmware: %s\n", boot_info_firmware() == BOOT_FIRMWARE_UEFI ? "UEFI" : "BIOS");
-    kernel_log_memory_map();
+    boot_log_memory_map();
 
     if (!memory_initialize_from_bootloader())
     {
         kernel_panic("no usable memory for the page bitmaps");
     }
 
-    kprintf("Physical memory: RAM ends at %llx, %u of %u pages free (%u KiB)\n",
-            memory_get_usable_end(), (unsigned)memory_get_free_pages(),
-            (unsigned)memory_get_total_pages(), (unsigned)(memory_get_free_pages() * 4));
+    boot_log_physical_memory();
 
     const video_info_t* video_info = (const video_info_t*)VIDEO_INFO_ADDRESS;
 

@@ -3,7 +3,7 @@
 
 /*
  * What the rest of the kernel asks of the processor. kernel/arch/<name>/
- * implements it, one folder per kernel; only i386 exists so far.
+ * implements it, one folder per kernel; x86_64 doesn't have this part yet.
  *
  * The other shared headers implemented there: paging.h, fpu.h and idt.h.
  * That folder also provides cpu.h (interrupt flag, halt), vm_layout.h

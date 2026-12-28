@@ -12,8 +12,12 @@
 %define KERNEL_LOAD_ADDRESS       0x10000
 %define KERNEL_LOAD_SEGMENT       0x1000
 
+; The 64-bit kernel's second entry, for a loader already in long mode
+; (keep in sync with kernel/arch/x86_64/kernel_entry.asm).
+%define KERNEL_ENTRY64_OFFSET     8
+
 ; The kernel image and its .bss must end below this address
-; (keep in sync with KERNEL_MEMORY_LIMIT in kernel/arch/i386/linker.ld).
+; (keep in sync with KERNEL_MEMORY_LIMIT in the linker.ld in kernel/arch).
 %define KERNEL_MEMORY_LIMIT       0x80000
 %define KERNEL_MAX_SECTORS        ((KERNEL_MEMORY_LIMIT - KERNEL_LOAD_ADDRESS) / 512)
 

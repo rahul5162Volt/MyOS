@@ -1,12 +1,24 @@
 @echo off
 setlocal
 
+rem "build.bat 64" builds and starts the 64-bit kernel.
+set BUILD=build-cmake
+set ARCH=i686
+set QEMU=qemu-system-i386
+set SCRATCH=-drive format=raw,file=build-cmake\scratch.img
+if "%1"=="64" (
+    set BUILD=build-cmake64
+    set ARCH=x86_64
+    set QEMU=qemu-system-x86_64
+    set SCRATCH=
+)
+
 echo Building MyOS...
 echo.
 
-if exist build-cmake (
+if exist %BUILD% (
     echo Cleaning previous CMake build...
-    rmdir /s /q build-cmake
+    rmdir /s /q %BUILD%
     if errorlevel 1 goto failed
 )
 
@@ -16,9 +28,9 @@ echo.
 
 cmake ^
     -S . ^
-    -B build-cmake ^
+    -B %BUILD% ^
     -G Ninja ^
-    -DCMAKE_TOOLCHAIN_FILE=cmake/i686-elf-toolchain.cmake
+    -DCMAKE_TOOLCHAIN_FILE=cmake/%ARCH%-elf-toolchain.cmake
 
 if errorlevel 1 goto failed
 
@@ -26,7 +38,7 @@ echo.
 echo Building MyOS...
 echo.
 
-cmake --build build-cmake
+cmake --build %BUILD%
 if errorlevel 1 goto failed
 
 echo.
@@ -37,9 +49,9 @@ echo.
 echo Starting QEMU...
 echo.
 
-qemu-system-i386 ^
-    -drive format=raw,file=build-cmake\os.bin ^
-    -drive format=raw,file=build-cmake\scratch.img ^
+%QEMU% ^
+    -drive format=raw,file=%BUILD%\os.bin ^
+    %SCRATCH% ^
     -serial stdio ^
     -rtc base=localtime ^
     -d int,cpu_reset,guest_errors,in_asm ^

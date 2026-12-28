@@ -47,6 +47,7 @@ add_custom_command(
             -DSOURCE=${MYOS_ROOT}/boot/stage2.asm
             -DINCLUDE_DIR=${MYOS_ROOT}/boot
             -DSTAGE2_SECTORS=${STAGE2_SECTORS}
+            -DBOOT_DEFINES=${MYOS_BOOT_DEFINES}
             -P ${MYOS_ROOT}/cmake/build_stage2.cmake
 
     DEPENDS

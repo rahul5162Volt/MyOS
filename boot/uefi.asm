@@ -3,7 +3,8 @@
 ;
 ; The same job as stage 2, for 64-bit UEFI PCs: copy the boot volume
 ; and the kernel to their places, pass on the screen, memory map and
-; ACPI pointer, and enter the 32-bit kernel. Secure Boot must be off.
+; ACPI pointer, and enter the kernel: the 32-bit one in protected mode,
+; the 64-bit one (KERNEL64) still in long mode. Secure Boot must be off.
 ;
 ; NASM writes the PE headers itself, so the build needs no new tools.
 ; The loader and the kernel are files on the boot volume (see
@@ -110,8 +111,14 @@ optional_end:
 %define INFO_BYTES              0x2000
 %define INFO(address)           ((address) - INFO_BASE)
 
-; The block that leaves long mode: code, then the low memory above.
+; The block that leaves the firmware: code, then the low memory above.
+; For the 64-bit kernel, identity page tables of 4 GiB follow.
+%ifdef KERNEL64
+%define TRAMPOLINE_PAGES        9
+%define TABLES                  (3 * PAGE)    ; PML4, PDPT, 4 directories
+%else
 %define TRAMPOLINE_PAGES        3
+%endif
 %define MAP_CAPACITY            0x6000
 %define JOBS                    0x800
 
@@ -329,6 +336,30 @@ efi_main:                               ; rcx = image, rdx = system table
     mov dword [rdi + JOBS + 28], INFO_BASE
     mov dword [rdi + JOBS + 32], INFO_BYTES
 
+%ifdef KERNEL64
+; The firmware's page tables may lie where something is copied to.
+    mov rdi, [trampoline]
+    add rdi, TABLES
+    lea rax, [rdi + PAGE + 3]           ; present, writable
+    mov [rdi], rax                      ; PML4 -> PDPT
+    lea rax, [rdi + 2 * PAGE + 3]
+    mov ecx, 4
+.pdpt:
+    mov [rdi + PAGE], rax
+    add rax, PAGE
+    add rdi, 8
+    loop .pdpt
+    mov rdi, [trampoline]
+    add rdi, TABLES + 2 * PAGE
+    mov eax, 0x83                       ; a 2 MiB page
+    mov ecx, 2048
+.pages:
+    mov [rdi], rax
+    add rax, 0x200000
+    add rdi, 8
+    loop .pages
+%endif
+
 ; ---- leave the firmware -----------------------------------------
     mov r15d, 2                         ; the map may change once
 .get_map:
@@ -518,10 +549,48 @@ fail:
     pop rbx
     ret
 
-; ---- long mode to 32-bit protected mode -------------------------
+; ---- into the kernel --------------------------------------------
 ; Runs from its own block, rbx = that block, interrupts off.
 trampoline_start:
     lgdt [gdt_pointer]
+%ifdef KERNEL64
+    ; With five-level paging these tables don't fit: go through 32-bit.
+    mov rax, cr4
+    bt rax, 12
+    jc .leave_long_mode
+
+    mov eax, 0x20                       ; PAE only, no global pages
+    mov cr4, rax
+    lea rax, [rbx + TABLES]
+    mov cr3, rax
+
+    mov eax, 0x10
+    mov ds, ax
+    mov es, ax
+    mov fs, ax
+    mov gs, ax
+    mov ss, ax
+
+    cld
+    lea rbp, [rbx + JOBS]
+    mov edx, 3
+.copy64:
+    mov esi, [rbp]
+    mov edi, [rbp + 4]
+    mov ecx, [rbp + 8]
+    rep movsb
+    add rbp, 12
+    dec edx
+    jnz .copy64
+
+    mov esp, PROTECTED_MODE_STACK
+    lea rax, [abs KERNEL_LOAD_ADDRESS + KERNEL_ENTRY64_OFFSET]
+    push 0x18                           ; 64-bit code
+    push rax
+    o64 retf
+
+.leave_long_mode:
+%endif
     lea rax, [trampoline_32]
     push 0x08
     push rax
@@ -569,8 +638,9 @@ gdt:
     dq 0
     dq 0x00CF9A000000FFFF               ; 32-bit code
     dq 0x00CF92000000FFFF               ; data
+    dq 0x00AF9A000000FFFF               ; 64-bit code
 gdt_pointer:
-    dw 3 * 8 - 1
+    dw 4 * 8 - 1
     dq 0                                ; filled in at run time
 trampoline_end:
 bits 64

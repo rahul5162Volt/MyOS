@@ -6,9 +6,17 @@ project(MyOS NONE)
 # Tools
 # --------------------------------------------------
 
-set(CMAKE_C_COMPILER i686-elf-gcc)
+# Which processor the kernel is built for: a folder in kernel/arch.
+# cmake/x86_64-elf-toolchain.cmake sets it for the 64-bit kernel.
+if(NOT DEFINED MYOS_ARCH)
+    set(MYOS_ARCH i386)
+endif()
+include(${CMAKE_SOURCE_DIR}/cmake/arch-${MYOS_ARCH}.cmake)
+
+set(CMAKE_C_COMPILER ${MYOS_ARCH_TRIPLE}-gcc)
+set(MYOS_OBJCOPY ${MYOS_ARCH_TRIPLE}-objcopy)
 set(CMAKE_ASM_NASM_COMPILER nasm)
-set(CMAKE_ASM_NASM_OBJECT_FORMAT elf32)
+set(CMAKE_ASM_NASM_OBJECT_FORMAT ${MYOS_ARCH_NASM_FORMAT})
 
 enable_language(C)
 enable_language(ASM_NASM)
@@ -27,10 +35,6 @@ set(MYOS_BUILD ${CMAKE_BINARY_DIR})
 # Stage 2 size is fixed; the kernel sector count is
 # computed from kernel.bin at build time (see cmake/boot.cmake).
 set(STAGE2_SECTORS 4)
-
-# Which processor the kernel is built for: a folder in kernel/arch.
-set(MYOS_ARCH i386)
-include(${CMAKE_SOURCE_DIR}/cmake/arch-${MYOS_ARCH}.cmake)
 
 # --------------------------------------------------
 # C compiler flags shared by the kernel and apps
@@ -85,14 +89,21 @@ include(${MYOS_ROOT}/cmake/gui.cmake)
 include(${MYOS_ROOT}/cmake/os.cmake)
 include(${MYOS_ROOT}/cmake/kernel.cmake)
 include(${MYOS_ROOT}/cmake/boot.cmake)
-include(${MYOS_ROOT}/cmake/apps.cmake)
-include(${MYOS_ROOT}/cmake/user.cmake)
+if(NOT MYOS_EARLY_KERNEL)
+    include(${MYOS_ROOT}/cmake/apps.cmake)
+    include(${MYOS_ROOT}/cmake/user.cmake)
+endif()
 
 # --------------------------------------------------
 # OS image
 # --------------------------------------------------
 
 set(OS_IMAGE ${MYOS_BUILD}/os.bin)
+
+set(OS_PROGRAMS)
+if(NOT MYOS_EARLY_KERNEL)
+    set(OS_PROGRAMS menu.elf sh.elf edit.elf hello.elf display.elf)
+endif()
 
 add_custom_command(
     OUTPUT ${OS_IMAGE}
@@ -101,6 +112,7 @@ add_custom_command(
             -DBUILD_DIR=${MYOS_BUILD}
             -DSOURCE_DIR=${MYOS_ROOT}
             -DOUTPUT=${OS_IMAGE}
+            -DBOOT_DEFINES=${MYOS_BOOT_DEFINES}
             -P ${MYOS_ROOT}/cmake/build_image.cmake
 
     DEPENDS
@@ -113,38 +125,37 @@ add_custom_command(
         ${MYOS_ROOT}/boot/memory.inc
         ${MYOS_ROOT}/boot/uefi.asm
         ${MYOS_ROOT}/cmake/build_image.cmake
-        menu.elf
-        sh.elf
-        edit.elf
-        hello.elf
-        display.elf
+        ${OS_PROGRAMS}
 
     COMMENT "Creating OS image..."
 )
 
-# Second drive for the disk tests.
-set(SCRATCH_IMAGE ${MYOS_BUILD}/scratch.img)
+set(SCRATCH_IMAGE)
+if(NOT MYOS_EARLY_KERNEL)
+    # Second drive for the disk tests.
+    set(SCRATCH_IMAGE ${MYOS_BUILD}/scratch.img)
 
-add_custom_command(
-    OUTPUT ${SCRATCH_IMAGE}
+    add_custom_command(
+        OUTPUT ${SCRATCH_IMAGE}
 
-    COMMAND nasm
-            -I${MYOS_BUILD}/
-            -f bin
+        COMMAND nasm
+                -I${MYOS_BUILD}/
+                -f bin
+                ${MYOS_ROOT}/tools/scratch_disk.asm
+                -o ${SCRATCH_IMAGE}
+
+        DEPENDS
             ${MYOS_ROOT}/tools/scratch_disk.asm
-            -o ${SCRATCH_IMAGE}
+            hello.elf
+            display.elf
+            libtest.elf
+            sh.elf
+            menu.elf
+            edit.elf
 
-    DEPENDS
-        ${MYOS_ROOT}/tools/scratch_disk.asm
-        hello.elf
-        display.elf
-        libtest.elf
-        sh.elf
-        menu.elf
-        edit.elf
-
-    COMMENT "Creating scratch disk..."
-)
+        COMMENT "Creating scratch disk..."
+    )
+endif()
 
 add_custom_target(
     os_image

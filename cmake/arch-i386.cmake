@@ -4,8 +4,16 @@
 
 set(MYOS_ARCH_DIR ${CMAKE_SOURCE_DIR}/kernel/arch/i386)
 
+set(MYOS_ARCH_TRIPLE i686-elf)
+set(MYOS_ARCH_NASM_FORMAT elf32)
+
 set(MYOS_ARCH_C_FLAGS -m32)
 set(MYOS_ARCH_LINK_FLAGS -Wl,-m,elf_i386)
+
+# libgcc provides helpers GCC may call for operations the CPU lacks
+# (e.g. 64-bit division). It has no OS dependencies.
+set(MYOS_ARCH_LIBRARIES gcc)
+set(MYOS_BOOT_DEFINES)
 
 # First in the image: stage 2 jumps to it.
 set(MYOS_ARCH_ENTRY ${MYOS_ARCH_DIR}/kernel_entry.asm)

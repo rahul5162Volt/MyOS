@@ -12,9 +12,15 @@ foreach(VAR BUILD_DIR SOURCE_DIR OUTPUT)
     endif()
 endforeach()
 
-set(SIZES)
+set(SIZES ${BOOT_DEFINES})
 
-foreach(NAME menu sh edit hello display)
+# The 64-bit image has no programs yet.
+set(PROGRAMS menu sh edit hello display)
+if("-DKERNEL64" IN_LIST BOOT_DEFINES)
+    set(PROGRAMS)
+endif()
+
+foreach(NAME ${PROGRAMS})
     file(SIZE "${BUILD_DIR}/${NAME}.elf" SIZE)
     string(TOUPPER ${NAME} UPPER)
     list(APPEND SIZES -D ${UPPER}_BYTES=${SIZE})
@@ -26,6 +32,7 @@ list(APPEND SIZES -D KERNEL_BYTES=${SIZE})
 # The UEFI loader is a file on the volume, so it is built first.
 execute_process(
     COMMAND nasm
+        ${BOOT_DEFINES}
         -I${SOURCE_DIR}/boot/
         -f bin
         ${SOURCE_DIR}/boot/uefi.asm

@@ -36,6 +36,10 @@ start:
     mov sp, REAL_MODE_STACK
     sti                             ; BIOS USB drivers need interrupts
 
+%ifdef KERNEL64
+    call require_long_mode
+%endif
+
     ; Disks first: a failure can still be reported in text mode.
     call disk_load_kernel
     call disk_load_volume
@@ -77,6 +81,25 @@ start:
 
     jmp dword 0x08:protected_mode
 
+
+%ifdef KERNEL64
+; The 64-bit kernel needs long mode: say so while text mode is on.
+require_long_mode:
+    mov eax, 0x80000000
+    cpuid
+    cmp eax, 0x80000001
+    jb .missing
+    mov eax, 0x80000001
+    cpuid
+    bt edx, 29
+    jnc .missing
+    ret
+.missing:
+    mov si, long_mode_message
+    jmp boot_fail
+
+long_mode_message: db "MyOS: this processor cannot run the 64-bit kernel", 13, 10, 0
+%endif
 
 ; ================================================================
 ; Protected mode
