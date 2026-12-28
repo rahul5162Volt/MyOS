@@ -53,7 +53,7 @@ Goal: Programs live as files on the disk and the kernel loads them. README Miles
 
 Done when: The kernel loads a program from a FAT disk and runs it in its own address space.
 
-## v0.5 Shell and first apps
+## v0.5 Shell and first apps (done)
 
 Goal: MyOS boots to a shell, and the old menu and editor run as real programs. README Milestones 19, 20, 21 and 24.
 
