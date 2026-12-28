@@ -4,6 +4,7 @@
 
 #include "console/console.h"
 #include "cpu/cpu.h"
+#include "cpu/fpu.h"
 #include "cpu/gdt.h"
 #include "heap.h"
 #include "interrupts/exception_vectors.h"
@@ -66,6 +67,8 @@ USER_PROGRAM(sys_bad_file_write);
 USER_PROGRAM(poke);
 USER_PROGRAM(blind_write);
 USER_PROGRAM(jump);
+USER_PROGRAM(fpu_keep);
+USER_PROGRAM(fpu_fault);
 
 #define LOAD(name) \
     user_load(user_program_##name, (uint32_t)(user_program_##name##_end - user_program_##name))
@@ -160,6 +163,65 @@ int test_user_mode_faults(void)
 }
 
 /* Two programs, one of them with two threads, all spinning in ring 3. */
+/* Two copies of fpu_keep at once. */
+static int user_run_float_pair(void)
+{
+    process_t* processes[2] = {LOAD(fpu_keep), LOAD(fpu_keep)};
+    uint32_t sse = (uint32_t)fpu_has_sse();
+    int started = 1;
+
+    /* Off, so both start in the same time slice. */
+    uint32_t flags = cpu_irq_save();
+
+    for (uint32_t i = 0; i < 2; ++i)
+    {
+        uint32_t letter = 'A' + i;
+
+        started =
+            processes[i] != 0 &&
+            process_write_memory(processes[i], USER_DATA + __builtin_offsetof(user_data_t, letter),
+                                 &letter, sizeof(letter)) &&
+            process_write_memory(processes[i], USER_DATA + __builtin_offsetof(user_data_t, address),
+                                 &sse, sizeof(sse)) &&
+            process_start_user_thread(processes[i], "float", USER_CODE, USER_STACK + STACK_SIZE) !=
+                0 &&
+            started;
+    }
+
+    cpu_irq_restore(flags);
+
+    int ok = started;
+
+    for (int i = 0; i < 2; ++i)
+    {
+        if (processes[i] == 0)
+        {
+            continue;
+        }
+
+        while (processes[i]->live_threads != 0)
+        {
+            timer_sleep_ms(10);
+        }
+
+        ok = user_data(processes[i])->result[0] == 1 && ok;
+        process_wait(processes[i], 0);
+    }
+
+    return ok;
+}
+
+/* The second round starts after the first has left values behind. */
+int test_user_float_registers(void)
+{
+    return user_run_float_pair() && user_run_float_pair();
+}
+
+int test_user_float_fault(void)
+{
+    return user_expect_fault(LOAD(fpu_fault), EXCEPTION_X87);
+}
+
 int test_user_mode_preemption(void)
 {
     process_t* first = LOAD(spin);

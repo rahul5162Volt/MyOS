@@ -8,6 +8,7 @@
 #include "vfs.h"
 #include "kprintf.h"
 #include "serial.h"
+#include "cpu/fpu.h"
 #include "cpu/gdt.h"
 #include "interrupts/idt.h"
 #include "interrupts/irq.h"
@@ -126,6 +127,7 @@ static kernel_status_t kernel_initialize(void)
     mouse_set_bounds(video_info->width, video_info->height);
     timer_initialize();
 
+    fpu_initialize();
     scheduler_initialize();
 
     __asm__ volatile("sti");

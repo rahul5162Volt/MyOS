@@ -8,6 +8,7 @@ set(KERNEL_SOURCES
 ${MYOS_ROOT}/kernel/kernel.c
 ${MYOS_ROOT}/kernel/kernel_panic.c
 
+${MYOS_ROOT}/kernel/cpu/fpu.c
 ${MYOS_ROOT}/kernel/cpu/gdt.c
 ${MYOS_ROOT}/kernel/cpu/gdt_flush.asm
 ${MYOS_ROOT}/kernel/cpu/usermode.asm
@@ -121,6 +122,8 @@ target_compile_options(
         $<$<COMPILE_LANGUAGE:C>:-fno-stack-protector>
         $<$<COMPILE_LANGUAGE:C>:-fno-pie>
         $<$<COMPILE_LANGUAGE:C>:-fno-asynchronous-unwind-tables>
+        # Floating-point registers belong to programs (cpu/fpu.h).
+        $<$<COMPILE_LANGUAGE:C>:-mgeneral-regs-only>
         $<$<COMPILE_LANGUAGE:C>:${MYOS_C_FLAGS}>
 )
 

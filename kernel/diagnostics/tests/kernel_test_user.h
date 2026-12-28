@@ -42,6 +42,12 @@ int test_isolation_kernel_memory(void);
 /* A program can't reach another process's memory. */
 int test_isolation_other_process(void);
 
+/* Programs running at once keep their own floating-point registers. */
+int test_user_float_registers(void);
+
+/* A floating-point error a program unmasked ends only that program. */
+int test_user_float_fault(void);
+
 /* Ending one program leaves the others running. */
 int test_isolation_neighbor(void);
 

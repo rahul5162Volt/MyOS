@@ -116,6 +116,9 @@ static void schedule(void)
     paging_switch_directory(next->process != 0 ? next->process->page_directory
                                                : paging_get_directory_physical());
 
+    fpu_save(&previous->fpu);
+    fpu_restore(&next->fpu);
+
     context_switch(&previous->esp, next->esp);
 }
 
@@ -203,6 +206,7 @@ thread_t* thread_create_in(struct process* process, const char* name, thread_ent
 
     thread_set_name(thread, name);
     thread->entry = entry;
+    fpu_reset_state(&thread->fpu);
     thread->argument = argument;
 
     /*

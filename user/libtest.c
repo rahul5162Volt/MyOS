@@ -100,6 +100,29 @@ static int check_heap(void)
     return 0;
 }
 
+/* volatile, so that the arithmetic happens when the program runs. */
+static int check_decimals(void)
+{
+    volatile double third = 1.0 / 3.0;
+    volatile float half = 2.5f;
+    volatile double zero = 0.0;
+    char text[64];
+
+    snprintf(text, sizeof(text), "%.3f %f %.0f", third, -third, half * 3.0f);
+    CHECK(40, strcmp(text, "0.333 -0.333333 8") == 0);
+
+    snprintf(text, sizeof(text), "%7.2f|%-7.1f|%07.2f", half, half, -half);
+    CHECK(41, strcmp(text, "   2.50|2.5    |-002.50") == 0);
+
+    snprintf(text, sizeof(text), "%.2f %.9f %.0f", 9.999, 0.000000001, 1e19);
+    CHECK(42, strcmp(text, "10.00 0.000000001 10000000000000000000") == 0);
+
+    snprintf(text, sizeof(text), "%f %.1f %f %d", 1.0 / zero, -1.0 / zero, 1e20, 7);
+    CHECK(43, strcmp(text, "inf -inf ovf 7") == 0);
+
+    return 0;
+}
+
 int main(void)
 {
     int failed = check_strings();
@@ -107,6 +130,11 @@ int main(void)
     if (failed == 0)
     {
         failed = check_heap();
+    }
+
+    if (failed == 0)
+    {
+        failed = check_decimals();
     }
 
     /* The diagnostics look for this exact line. */

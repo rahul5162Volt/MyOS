@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 
+#include "cpu/fpu.h"
+
 /*
  * Kernel threads with a preemptive round-robin scheduler.
  *
@@ -41,8 +43,9 @@ typedef struct thread
     char name[THREAD_NAME_LENGTH];
     thread_state_t state;
 
-    uint32_t esp; /* saved stack pointer while switched out */
-    void* stack;  /* kmalloc'd stack (0 for "main") */
+    uint32_t esp;    /* saved stack pointer while switched out */
+    fpu_state_t fpu; /* and saved floating-point registers */
+    void* stack;     /* kmalloc'd stack (0 for "main") */
 
     uint64_t wake_tick;    /* THREAD_SLEEPING: when to wake */
     struct thread* joiner; /* thread waiting for this one to exit */

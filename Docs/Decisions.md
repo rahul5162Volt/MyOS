@@ -67,3 +67,6 @@
 | The APIC is used when the CPU and the ACPI MADT offer it, else the PIC and PIT stay | Old PCs and odd firmware still boot; CI boots both ways. |
 | The local APIC timer is measured against PIT channel 2, polled | Its frequency differs between PCs, and polling needs no interrupts. |
 | APIC interrupts keep the PIC's vector numbers, and its timer arrives as IRQ0 | Handlers and counters don't care which controller delivered. |
+| Floating-point registers are saved and restored on every thread switch | Simple and leaks nothing between programs; lazy switching saves little and has had CPU leaks. |
+| The kernel is built with `-mgeneral-regs-only` | It can't touch a program's registers by accident, so system calls and interrupts need not save them. |
+| `%f` is in the programs' `printf` only, rounding halves up, below 2^64 | The kernel has no floating point; enough to show results without a math library. |
