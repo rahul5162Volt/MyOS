@@ -688,7 +688,7 @@ The kernel now has:
 - A console that programs share without mixing lines, on screen and serial
 - A system clock (uptime) and `timer_sleep_ms`
 - A real-time clock, and ATA disks read and written in PIO mode through a block device layer
-- A read-only FAT12, FAT16 and FAT32 filesystem with long file names, on a whole disk or a partition
+- A FAT12, FAT16 and FAT32 filesystem (read, create, write, delete) with long file names, on a whole disk or a partition
 - A virtual filesystem with file system calls, and an ELF loader that runs programs from disk
 - A small C library for programs: strings, `printf`, `malloc` on a growable heap, and the system calls
 - A command shell, opened from the home screen, with built-in commands and programs started by name
@@ -721,7 +721,7 @@ Build the OS with:
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
 ```text
-TESTS DONE: 69 passed, 0 failed
+TESTS DONE: 86 passed, 0 failed
 ```
 
 ## Automated tests

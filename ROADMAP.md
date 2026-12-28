@@ -41,7 +41,7 @@ Goal: Threads and processes wait for each other and for the keyboard without bus
 
 Done when: A user program reads typed keys through a blocking `read` system call, and no kernel code busy-waits.
 
-## v0.4 Disk, files and loading programs
+## v0.4 Disk, files and loading programs (done)
 
 Goal: Programs live as files on the disk and the kernel loads them. README Milestones 20, 22 and 23.
 
