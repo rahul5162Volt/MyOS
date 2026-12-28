@@ -80,6 +80,10 @@ typedef struct
     int vfs_open_read;
     int vfs_directories;
     int vfs_errors;
+    int fat_write;
+    int fat_full;
+    int vfs_write;
+    int syscall_file_write;
     int program_run;
     int program_memory;
     int program_refused;

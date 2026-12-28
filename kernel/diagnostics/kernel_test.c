@@ -20,6 +20,7 @@
 #include "tests/kernel_test_disk.h"
 #include "tests/kernel_test_editor.h"
 #include "tests/kernel_test_fat.h"
+#include "tests/kernel_test_fat_write.h"
 #include "tests/kernel_test_vfs.h"
 #include "console/console.h"
 #include "ui/kernel_test_ui.h"
@@ -229,6 +230,14 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Bad file call pointers", kernel_test_results.syscall_file_pointers);
 
+        kernel_test_ui_test("FAT create, write, delete", kernel_test_results.fat_write);
+
+        kernel_test_ui_test("FAT full volume", kernel_test_results.fat_full);
+
+        kernel_test_ui_test("VFS write and busy files", kernel_test_results.vfs_write);
+
+        kernel_test_ui_test("Program writes files", kernel_test_results.syscall_file_write);
+
         kernel_test_ui_test("Program loaded and run", kernel_test_results.program_run);
 
         kernel_test_ui_test("Program memory rights", kernel_test_results.program_memory);
@@ -395,6 +404,11 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("syscall_files", r->syscall_files, &passed, &failed);
     kernel_test_log("syscall_file_pointers", r->syscall_file_pointers, &passed, &failed);
 
+    kernel_test_log("fat_write", r->fat_write, &passed, &failed);
+    kernel_test_log("fat_full", r->fat_full, &passed, &failed);
+    kernel_test_log("vfs_write", r->vfs_write, &passed, &failed);
+    kernel_test_log("syscall_file_write", r->syscall_file_write, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
     return failed;
@@ -489,6 +503,10 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(vfs_open_read, test_vfs_open_read);
     KERNEL_TEST_RUN(vfs_directories, test_vfs_directories);
     KERNEL_TEST_RUN(vfs_errors, test_vfs_errors);
+    KERNEL_TEST_RUN(fat_write, test_fat_write);
+    KERNEL_TEST_RUN(fat_full, test_fat_full);
+    KERNEL_TEST_RUN(vfs_write, test_vfs_write);
+    KERNEL_TEST_RUN(syscall_file_write, test_syscall_file_write);
     KERNEL_TEST_RUN(program_run, test_program_run);
     KERNEL_TEST_RUN(program_memory, test_program_memory);
     KERNEL_TEST_RUN(program_refused, test_program_refused);

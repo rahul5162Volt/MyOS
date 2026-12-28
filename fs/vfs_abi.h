@@ -17,7 +17,10 @@
 #define VFS_ERROR_NOT_DIRECTORY (-6)
 #define VFS_ERROR_IO            (-7) /* disk error or damaged volume */
 #define VFS_ERROR_NO_MEMORY     (-8)
-#define VFS_ERROR_BAD_PATH      (-9) /* not absolute, or too long */
+#define VFS_ERROR_BAD_PATH      (-9)  /* not absolute, too long, or a name the disk can't hold */
+#define VFS_ERROR_NO_SPACE      (-10) /* the disk or its root directory is full */
+#define VFS_ERROR_BUSY          (-11) /* the file is open */
+#define VFS_ERROR_NOT_WRITABLE  (-12) /* a read-only file or handle */
 
 #define VFS_TYPE_FILE      0
 #define VFS_TYPE_DIRECTORY 1

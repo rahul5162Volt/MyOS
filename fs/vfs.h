@@ -4,16 +4,17 @@
 /*
  * The virtual filesystem: one tree of files that the rest of the
  * system opens by path, whatever filesystem is behind it. There is one
- * mounted volume, at "/", and it is read only for now.
+ * mounted volume, at "/".
  *
  * Every process has its own table of handles (vfs_files_t). Threads
- * may share one. Errors are the negative VFS_ERROR_* values.
+ * may share one. Only a handle from vfs_create writes, and a file that
+ * is open can't be created again or deleted. Errors are the negative
+ * VFS_ERROR_* values.
  */
 
 #include <stdint.h>
 
 #include "block.h"
-#include "sync/sync.h"
 #include "vfs_abi.h"
 
 /* A file or directory, as its filesystem identifies it. */
@@ -22,6 +23,8 @@ typedef struct
     uint32_t start; /* meaning is the filesystem's */
     uint32_t size;
     int directory;
+    uint32_t entry_sector; /* where the filesystem records the file; */
+    uint32_t entry_offset; /* the same for two nodes of one file */
 } vfs_node_t;
 
 /* What a filesystem provides. */
@@ -41,6 +44,15 @@ typedef struct
 
     /* 1 with the next entry, 0 at the end, -1 on an error. */
     int (*dir_next)(void* cursor, vfs_dir_entry_t* entry);
+
+    /* Makes an empty file, or empties one. 0 or a VFS_ERROR_*. */
+    int (*create)(const char* path, vfs_node_t* node);
+
+    /* Adds to the end of a file. Bytes written, or a VFS_ERROR_*. */
+    int32_t (*append)(vfs_node_t* node, const void* buffer, uint32_t size);
+
+    /* Deletes a file. 0 or a VFS_ERROR_*. */
+    int (*remove)(const char* path);
 } vfs_filesystem_t;
 
 typedef struct vfs_file vfs_file_t;
@@ -48,7 +60,6 @@ typedef struct vfs_file vfs_file_t;
 /* All zero is an empty table. */
 typedef struct
 {
-    mutex_t lock;
     vfs_file_t* open[VFS_MAX_OPEN];
 } vfs_files_t;
 
@@ -68,6 +79,18 @@ int vfs_stat(const char* path, vfs_stat_t* stat);
 
 /* A handle (0 or more) on a file or directory. */
 int vfs_open(vfs_files_t* files, const char* path);
+
+/* A handle for writing a new file, or an existing one from empty. */
+int vfs_create(vfs_files_t* files, const char* path);
+
+/*
+ * Adds to the end of a file from vfs_create. Returns the bytes written,
+ * fewer than `size` if the disk fills up.
+ */
+int32_t vfs_write(vfs_files_t* files, int handle, const void* buffer, uint32_t size);
+
+/* Removes a file; directories can't be removed. */
+int vfs_delete(const char* path);
 
 /* Reads on from the handle's position. Returns the bytes read, 0 at the end. */
 int32_t vfs_read(vfs_files_t* files, int handle, void* buffer, uint32_t size);
