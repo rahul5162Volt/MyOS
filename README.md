@@ -710,6 +710,7 @@ The kernel now has:
 - A home menu and a text editor that run as programs from disk, drawing through system calls
 - A desktop (`display`) with windows moved by the mouse, running the shell and the editor
 - Boot by legacy BIOS or UEFI (Secure Boot off) from the same image, and SATA disks on AHCI controllers
+- `mkdir` and `mv` in the shell, a disk cache, and USB keyboard and mouse on xHCI controllers
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
