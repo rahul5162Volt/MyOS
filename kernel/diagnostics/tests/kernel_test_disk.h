@@ -23,6 +23,12 @@ int test_disk_write(void);
 /* Two threads use the disk at once without mixing their data. */
 int test_disk_threads(void);
 
+/*
+ * Sectors read twice come from memory; writes still reach the disk at
+ * once, and nothing stale is kept.
+ */
+int test_disk_cache(void);
+
 /* An AHCI command carries the right registers and memory regions. */
 int test_disk_ahci_command(void);
 

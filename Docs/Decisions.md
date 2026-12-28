@@ -88,4 +88,7 @@
 | Closing a window ends its programs at their next system call | A thread waiting in `run` for a child must still collect it; one that never calls the kernel keeps running unseen. |
 | Keys go to the front window; Ctrl+Q leaves the desktop, and Esc only when no program is in front | The editor already uses Esc. |
 | Renaming removes the old name before writing the new one, after reserving its place | Power lost in between loses a name but never leaves two files sharing clusters. |
+| The disk cache sits in the block layer and is write-through: every write still reaches the disk and is flushed before it returns | Filesystems and drivers don't change, and power off right after a save loses nothing. |
+| Only registered disks are cached, not the RAM copy of the boot volume; transfers over 32 KiB pass through | Registered devices live for good, so no sector outlives its disk; a long read would push out everything else. |
+| One cache lock, held across the disk transfer | A read can't put old data back after a write; the drivers take turns anyway. |
 | `mv` can move files between folders, but a folder can only be renamed where it is | Moving a folder needs its `..` changed and loops ruled out; nothing needs it yet. |

@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "block.h"
+#include "block_cache.h"
 #include "boot_disk.h"
 #include "boot_info.h"
 #include "video_info.h"
@@ -42,7 +43,8 @@ int test_boot_memory(void)
     memset(written, 0x5A, sizeof(written));
 
     int ok = block_read(disk, last, 1, saved) && block_write(disk, last, 1, written) &&
-             block_read(disk, last, 1, read) && memcmp(written, read, sizeof(read)) == 0;
+             (block_cache_forget(disk), block_read(disk, last, 1, read)) &&
+             memcmp(written, read, sizeof(read)) == 0;
 
     return block_write(disk, last, 1, saved) && ok;
 }

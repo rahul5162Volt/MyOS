@@ -3,6 +3,7 @@
 #include "kernel_status.h"
 #include "ahci.h"
 #include "ata.h"
+#include "block_cache.h"
 #include "boot_disk.h"
 #include "pci.h"
 #include "ps2.h"
@@ -141,6 +142,7 @@ static kernel_status_t kernel_initialize(void)
 
     pci_initialize();
 
+    block_cache_initialize();
     ata_initialize();
     ahci_initialize();
     boot_disk_initialize();

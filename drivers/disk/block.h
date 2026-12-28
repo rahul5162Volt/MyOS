@@ -21,9 +21,13 @@ struct block_device
     int (*read)(block_device_t* device, uint32_t lba, uint32_t count, void* buffer);
     int (*write)(block_device_t* device, uint32_t lba, uint32_t count, const void* buffer);
     void* driver_data;
+    int cached; /* kept by block_cache.h; set for registered devices */
 };
 
-/* The device must stay valid for good. Returns 0 if the table is full. */
+/*
+ * The device must stay valid for good, and is cached from here on. Returns
+ * 0 if the table is full.
+ */
 int block_register(block_device_t* device);
 
 uint32_t block_device_count(void);

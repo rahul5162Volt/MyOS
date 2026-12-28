@@ -7,6 +7,7 @@ set(DRIVER_SOURCES
     ${MYOS_ROOT}/drivers/disk/ahci.c
     ${MYOS_ROOT}/drivers/disk/ata.c
     ${MYOS_ROOT}/drivers/disk/block.c
+    ${MYOS_ROOT}/drivers/disk/block_cache.c
     ${MYOS_ROOT}/drivers/disk/boot_disk.c
     ${MYOS_ROOT}/drivers/input/input.c
     ${MYOS_ROOT}/drivers/input/keyboard.c

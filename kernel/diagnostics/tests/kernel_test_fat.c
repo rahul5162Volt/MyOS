@@ -255,7 +255,7 @@ static void test_ram_format(uint8_t* image)
 int test_fat_damaged(void)
 {
     uint8_t* image = kmalloc(TEST_RAM_SECTORS * BLOCK_SECTOR_SIZE);
-    block_device_t disk = {"ram", TEST_RAM_SECTORS, test_ram_read, 0, image};
+    block_device_t disk = {"ram", TEST_RAM_SECTORS, test_ram_read, 0, image, 0};
     fat_volume_t volume;
     fat_entry_t entry;
     uint8_t bytes[8];

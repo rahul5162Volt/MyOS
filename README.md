@@ -481,6 +481,7 @@ UI and application functionality remains available as the OS test environment, b
 - [x] Sector write
 - [x] Disk identification
 - [x] Block device layer
+- [x] Disk cache
 
 ## Milestone 23 — Filesystem
 

@@ -86,8 +86,9 @@ void boot_disk_initialize(void)
 
     if (sectors == BOOT_DISK_VOLUME_SECTORS)
     {
-        memory_disk = (block_device_t){"ram0", sectors, memory_read, memory_write, 0};
+        memory_disk = (block_device_t){"ram0", sectors, memory_read, memory_write, 0, 0};
         block_register(&memory_disk);
+        memory_disk.cached = 0; /* it is in memory already */
     }
 
     for (uint32_t i = 0; found == 0 && i < disks; ++i)
