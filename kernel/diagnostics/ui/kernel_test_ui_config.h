@@ -36,6 +36,10 @@
 #define KERNEL_TEST_E820_Y             120
 #define KERNEL_TEST_E820_REGION_Y      156
 #define KERNEL_TEST_E820_REGION_HEIGHT 32
+#define KERNEL_TEST_E820_ROWS          16
+
+/* The first of the two E820 pages. */
+#define KERNEL_TEST_E820_PAGE 6
 
 /* PCI devices: two columns below that page's tests. */
 #define KERNEL_TEST_PCI_Y            176

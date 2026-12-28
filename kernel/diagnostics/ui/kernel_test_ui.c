@@ -2,6 +2,7 @@
 
 #include "kernel_test_ui_config.h"
 #include "kernel_test_ui_format.h"
+#include "../tests/kernel_test_memory.h"
 
 #include "framebuffer.h"
 #include "font.h"
@@ -65,9 +66,28 @@ void kernel_test_ui_render_page(uint16_t page)
 
     kernel_test_ui_test_y = KERNEL_TEST_TEST_START_Y;
 
-    kernel_test_ui_set_page(page, KERNEL_TEST_PAGE_COUNT);
+    uint16_t regions = kernel_test_get_memory_map_count();
+
+    kernel_test_ui_set_page(kernel_test_ui_page_number(page, regions),
+                            kernel_test_ui_page_number(KERNEL_TEST_PAGE_COUNT, regions));
 
     kernel_test_ui_page();
+}
+
+int kernel_test_ui_page_hidden(uint16_t page, uint16_t region_count)
+{
+    return page == KERNEL_TEST_E820_PAGE + 1 && region_count <= KERNEL_TEST_E820_ROWS;
+}
+
+uint16_t kernel_test_ui_page_number(uint16_t page, uint16_t region_count)
+{
+    if (page > KERNEL_TEST_E820_PAGE + 1 &&
+        kernel_test_ui_page_hidden(KERNEL_TEST_E820_PAGE + 1, region_count))
+    {
+        return page - 1;
+    }
+
+    return page;
 }
 
 void kernel_test_ui_title(const char* text)

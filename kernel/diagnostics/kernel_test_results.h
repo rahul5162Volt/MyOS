@@ -104,6 +104,7 @@ typedef struct
     int timer_rate;
     int float_registers;
     int float_fault;
+    int diagnostics_pages;
 } kernel_test_results_t;
 
 #endif
