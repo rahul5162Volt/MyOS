@@ -44,6 +44,7 @@ set(MYOS_C_FLAGS
 # --------------------------------------------------
 
 include_directories(
+    ${MYOS_ROOT}/user
     ${MYOS_ROOT}/drivers/disk
     ${MYOS_ROOT}/drivers/input
     ${MYOS_ROOT}/drivers/rtc
@@ -119,6 +120,8 @@ add_custom_command(
         hello.elf
         libtest.elf
         sh.elf
+        menu.elf
+        edit.elf
 
     COMMENT "Creating scratch disk..."
 )

@@ -6,7 +6,10 @@
 #include "keyboard.h"
 
 #include "calculator/calculator.h"
-#include "editor/editor_app.h"
+#include "console/screen.h"
+#include "menu.h"
+#include "process/program.h"
+#include "string.h"
 #include "diagnostics/kernel_test.h"
 #include "process/process.h"
 #include "cpu/reboot.h"
@@ -16,36 +19,15 @@
 #include "font.h"
 #include "framebuffer.h"
 #include "kprintf.h"
-#include "memory.h"
-#include "video_info.h"
 
 #define HOME_SPLASH_MINIMUM_MS 1500
 
 #define HOME_BAR_X     262
 #define HOME_BAR_WIDTH 500
 
-#define HOME_MENU_X     48
-#define HOME_MENU_Y     112
-#define HOME_MENU_WIDTH 300
-#define HOME_ROW_HEIGHT 56
-
-#define HOME_PANEL_X     420
-#define HOME_PANEL_Y     112
-#define HOME_PANEL_WIDTH 556
-
-typedef enum
-{
-    HOME_SHELL,
-    HOME_EDITOR,
-    HOME_CALCULATOR,
-    HOME_PROCESSES,
-    HOME_DIAGNOSTICS,
-    HOME_RESTART,
-    HOME_ITEM_COUNT
-} home_item_t;
-
-static const char* const home_items[HOME_ITEM_COUNT] = {"Shell",     "Editor",      "Calculator",
-                                                        "Processes", "Diagnostics", "Restart"};
+/* Set 1 scancodes. */
+#define HOME_KEY_D 0x20
+#define HOME_KEY_R 0x13
 
 static uint32_t home_tests_total;
 static uint32_t home_tests_failed;
@@ -87,158 +69,125 @@ static void home_splash(void)
     }
 }
 
-static void home_draw_item(uint32_t index, int selected)
+static void home_open(uint32_t row)
 {
-    uint16_t y = (uint16_t)(HOME_MENU_Y + index * HOME_ROW_HEIGHT);
-    uint32_t background = selected ? KIT_ACCENT : KIT_BACKGROUND;
-
-    framebuffer_fill_rect(HOME_MENU_X, y, HOME_MENU_WIDTH, 44, background);
-    font_draw_string_scaled(HOME_MENU_X + 20, (uint16_t)(y + 6), home_items[index], KIT_TEXT, 2);
-}
-
-static void home_panel_line(uint32_t row, const char* label, const char* value, uint32_t color)
-{
-    uint16_t y = (uint16_t)(HOME_PANEL_Y + row * 48);
-
-    kit_text(HOME_PANEL_X + 24, y, 200, label, KIT_DIM, KIT_BAR, 2);
-    kit_text(HOME_PANEL_X + 236, y, HOME_PANEL_WIDTH - 248, value, color, KIT_BAR, 2);
-}
-
-/* The part of the panel that changes while the screen is up. */
-static void home_draw_status(void)
-{
-    uint32_t total = memory_get_total_pages();
-    uint32_t used = total - memory_get_free_pages();
-    uint16_t width = (uint16_t)((uint64_t)(HOME_PANEL_WIDTH - 48) * used / (total ? total : 1));
-    kit_line_t line;
-
-    /* Always show a sliver, so the bar never looks broken. */
-    if (width < 4)
+    switch (row)
     {
-        width = 4;
-    }
-
-    framebuffer_fill_rect(HOME_PANEL_X + 24, HOME_PANEL_Y + 92, HOME_PANEL_WIDTH - 48, 16,
-                          KIT_BACKGROUND);
-    framebuffer_fill_rect(HOME_PANEL_X + 24, HOME_PANEL_Y + 92, width, 16, KIT_ACCENT);
-
-    kit_line_clear(&line);
-    kit_line_number(&line, used / 256);
-    kit_line_text(&line, " / ");
-    kit_line_number(&line, total / 256);
-    kit_line_text(&line, " MB");
-    home_panel_line(1, "Memory", line.text, KIT_TEXT);
-
-    kit_line_clear(&line);
-    kit_line_number(&line, process_count());
-    home_panel_line(3, "Processes", line.text, KIT_TEXT);
-
-    kit_line_clear(&line);
-    kit_line_number(&line, scheduler_thread_count());
-    home_panel_line(4, "Threads", line.text, KIT_TEXT);
-}
-
-static void home_draw(uint32_t selected)
-{
-    const video_info_t* video = (const video_info_t*)VIDEO_INFO_ADDRESS;
-    kit_line_t line;
-
-    kit_frame(KIT_VERSION, "Up/Down select   Enter open");
-
-    for (uint32_t i = 0; i < HOME_ITEM_COUNT; ++i)
-    {
-        home_draw_item(i, i == selected);
-    }
-
-    framebuffer_fill_rect(HOME_PANEL_X, HOME_PANEL_Y - 16, HOME_PANEL_WIDTH, 352, KIT_BAR);
-    kit_text(HOME_PANEL_X + 24, HOME_PANEL_Y, 200, "System", KIT_TEXT, KIT_BAR, 2);
-
-    home_draw_status();
-
-    kit_line_clear(&line);
-    kit_line_number(&line, video->width);
-    kit_line_text(&line, " x ");
-    kit_line_number(&line, video->height);
-    home_panel_line(5, "Screen", line.text, KIT_TEXT);
-
-    kit_line_clear(&line);
-    kit_line_number(&line, home_tests_total - home_tests_failed);
-    kit_line_text(&line, " / ");
-    kit_line_number(&line, home_tests_total);
-    kit_line_text(&line, " passed");
-    home_panel_line(6, "Self-tests", line.text, home_tests_failed ? KIT_BAD : KIT_GOOD);
-}
-
-static void home_open(home_item_t item)
-{
-    switch (item)
-    {
-        case HOME_SHELL:
+        case MENU_SHELL_ROW:
             terminal_run();
             break;
-        case HOME_EDITOR:
-            editor_run();
-            break;
-        case HOME_CALCULATOR:
+        case MENU_CALCULATOR_ROW:
             calculator_run();
             break;
-        case HOME_PROCESSES:
+        case MENU_PROCESSES_ROW:
             processes_run();
             break;
-        case HOME_DIAGNOSTICS:
+        case MENU_DIAGNOSTICS_ROW:
             kernel_test_show();
-            break;
-        case HOME_RESTART:
-            cpu_reboot();
             break;
         default:
             break;
     }
 }
 
+/*
+ * Runs the menu program until it ends. Returns the row whose screen it
+ * asks for, or -1 if it could not run or ended some other way.
+ */
+static int home_menu(uint32_t selected)
+{
+    char arguments[64];
+    uint32_t size = 0;
+    process_t* menu = 0;
+    int code = 0;
+
+    const uint32_t values[] = {selected, home_tests_total - home_tests_failed, home_tests_total};
+
+    size += (uint32_t)strlcpy(arguments, "menu", sizeof(arguments)) + 1;
+
+    for (uint32_t i = 0; i < 3; ++i)
+    {
+        kit_line_t line;
+
+        kit_line_clear(&line);
+        kit_line_number(&line, values[i]);
+        size += (uint32_t)strlcpy(&arguments[size], line.text, sizeof(arguments) - size) + 1;
+    }
+
+    keyboard_flush();
+
+    if (program_start_args(MENU_PROGRAM, arguments, 4, size, &menu) != 0)
+    {
+        return -1;
+    }
+
+    uint32_t pid = menu->pid;
+
+    process_wait(menu, &code);
+    screen_release(pid);
+
+    return code >= MENU_EXIT && code < MENU_EXIT + MENU_ITEM_COUNT ? code - MENU_EXIT : -1;
+}
+
+/* The menu is on the disk; without it the tests and Restart still work. */
+static void home_without_menu(void)
+{
+    kit_frame(KIT_VERSION, "Enter try again   D diagnostics   R restart");
+    kit_text(48, 112, 900, "Cannot run " MENU_PROGRAM ".", KIT_BAD, KIT_BACKGROUND, 2);
+    kit_text(48, 160, 900, "Is the disk with the programs attached?", KIT_TEXT, KIT_BACKGROUND, 2);
+    kprintf("Home screen: cannot run " MENU_PROGRAM "\n");
+
+    for (;;)
+    {
+        unsigned char key = kit_wait_key();
+
+        if (keyboard_is_enter(key))
+        {
+            return;
+        }
+
+        if (key == HOME_KEY_D)
+        {
+            kernel_test_show();
+            return;
+        }
+
+        if (key == HOME_KEY_R)
+        {
+            cpu_reboot();
+        }
+
+        if (key == 0)
+        {
+            kit_draw_clock();
+        }
+    }
+}
+
 void home_run(void)
 {
-    uint32_t selected = 0;
+    uint32_t selected = MENU_SHELL_ROW;
 
     home_splash();
 
     if (home_tests_failed != 0)
     {
-        selected = HOME_DIAGNOSTICS;
+        selected = MENU_DIAGNOSTICS_ROW;
         kernel_test_show();
     }
 
-    home_draw(selected);
-    kprintf("Home screen ready\n");
-
     for (;;)
     {
-        unsigned char key = kit_wait_key();
-        uint32_t previous = selected;
+        int row = home_menu(selected);
 
-        if (keyboard_is_arrow_up(key))
+        if (row < 0)
         {
-            selected = (selected + HOME_ITEM_COUNT - 1) % HOME_ITEM_COUNT;
+            home_without_menu();
         }
-        else if (keyboard_is_arrow_down(key))
+        else
         {
-            selected = (selected + 1) % HOME_ITEM_COUNT;
-        }
-        else if (keyboard_is_enter(key))
-        {
-            home_open((home_item_t)selected);
-            home_draw(selected);
-        }
-        else if (key == 0)
-        {
-            kit_draw_clock();
-            home_draw_status();
-        }
-
-        if (selected != previous)
-        {
-            home_draw_item(previous, 0);
-            home_draw_item(selected, 1);
+            selected = (uint32_t)row;
+            home_open(selected);
         }
     }
 }

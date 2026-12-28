@@ -59,4 +59,5 @@ done
 mcopy -i "$volume" "$work/BIG.BIN" ::
 mmd -i "$volume" ::bin
 mcopy -i "$volume" "$(dirname "$IMAGE")/hello.elf" "$(dirname "$IMAGE")/libtest.elf" \
-    "$(dirname "$IMAGE")/sh.elf" ::bin/
+    "$(dirname "$IMAGE")/sh.elf" \
+    "$(dirname "$IMAGE")/menu.elf" "$(dirname "$IMAGE")/edit.elf" ::bin/

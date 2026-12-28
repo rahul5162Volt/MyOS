@@ -10,6 +10,7 @@
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_shell.h"
+#include "tests/kernel_test_menu.h"
 #include "tests/kernel_test_sync.h"
 #include "tests/kernel_test_console.h"
 #include "tests/kernel_test_input.h"
@@ -165,6 +166,10 @@ static void kernel_test_render_page(uint16_t page)
         kernel_test_ui_test("Editor lines and undo", kernel_test_results.editor_lines);
 
         kernel_test_ui_test("Editor selection and paste", kernel_test_results.editor_selection);
+
+        kernel_test_ui_test("Editor saves files", kernel_test_results.editor_files);
+
+        kernel_test_ui_test("Menu program", kernel_test_results.menu_program);
 
         kernel_test_ui_test("Wait queue wake order", kernel_test_results.sync_wait_queue);
 
@@ -374,6 +379,8 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("calculator_eval", r->calculator_eval, &passed, &failed);
     kernel_test_log("editor_lines", r->editor_lines, &passed, &failed);
     kernel_test_log("editor_selection", r->editor_selection, &passed, &failed);
+    kernel_test_log("editor_files", r->editor_files, &passed, &failed);
+    kernel_test_log("menu_program", r->menu_program, &passed, &failed);
 
     kernel_test_log("sync_wait_queue", r->sync_wait_queue, &passed, &failed);
     kernel_test_log("sync_mutex_exclusion", r->sync_mutex_exclusion, &passed, &failed);
@@ -527,6 +534,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
 
     KERNEL_TEST_RUN(shell_commands, test_shell_commands);
     KERNEL_TEST_RUN(shell_programs, test_shell_programs);
+    KERNEL_TEST_RUN(editor_files, test_editor_files);
+    KERNEL_TEST_RUN(menu_program, test_menu_program);
 
 #undef KERNEL_TEST_RUN
 

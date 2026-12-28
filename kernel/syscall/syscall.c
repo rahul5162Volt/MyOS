@@ -3,7 +3,10 @@
 #include <stdint.h>
 
 #include "console/console.h"
+#include "console/screen.h"
 #include "cpu/reboot.h"
+#include "font.h"
+#include "framebuffer.h"
 #include "interrupts/exception_vectors.h"
 #include "keyboard.h"
 #include "kprintf.h"
@@ -14,6 +17,7 @@
 #include "sched/thread.h"
 #include "time/timer.h"
 #include "vfs.h"
+#include "video_info.h"
 
 /*
  * Interrupts stay off for the whole call, so every call has to be
@@ -57,6 +61,12 @@ static int32_t syscall_write(uint32_t address, uint32_t length)
     return (int32_t)length;
 }
 
+static uint32_t syscall_pack_key(key_event_t event)
+{
+    return (uint32_t)event.code | ((uint32_t)event.flags << 8) |
+           ((uint32_t)(uint8_t)event.ascii << 16);
+}
+
 /* Sleeps until there is a key event. */
 static uint32_t syscall_read_key(void)
 {
@@ -64,8 +74,59 @@ static uint32_t syscall_read_key(void)
 
     keyboard_read_event(&event);
 
-    return (uint32_t)event.code | ((uint32_t)event.flags << 8) |
-           ((uint32_t)(uint8_t)event.ascii << 16);
+    return syscall_pack_key(event);
+}
+
+static uint32_t syscall_wait_key(uint32_t milliseconds)
+{
+    /* Rounded up, so a short wait is not no wait. */
+    uint64_t ticks = ((uint64_t)milliseconds * TIMER_HZ + 999) / 1000;
+    key_event_t event;
+
+    if (!keyboard_read_event_until(&event, timer_ticks() + ticks))
+    {
+        return 0;
+    }
+
+    return syscall_pack_key(event);
+}
+
+static void syscall_draw_rect(uint32_t position, uint32_t size, uint32_t color)
+{
+    if (screen_claim(process_current()->pid))
+    {
+        framebuffer_fill_rect((uint16_t)position, (uint16_t)(position >> 16), (uint16_t)size,
+                              (uint16_t)(size >> 16), color);
+    }
+}
+
+static void syscall_draw_text(uint32_t position, uint32_t address, uint32_t style)
+{
+    char text[SYSCALL_DRAW_TEXT_MAX];
+    uint32_t length = 0;
+
+    while (length < sizeof(text) - 1)
+    {
+        if (!process_read_memory(process_current(), address + length, &text[length], 1))
+        {
+            syscall_bad_pointer(address + length);
+        }
+
+        if (text[length] == '\0')
+        {
+            break;
+        }
+
+        ++length;
+    }
+
+    text[length] = '\0';
+
+    if (screen_claim(process_current()->pid))
+    {
+        font_draw_string_scaled((uint16_t)position, (uint16_t)(position >> 16), text,
+                                style & 0x00FFFFFF, style >> 24 == 2 ? 2 : 1);
+    }
 }
 
 static uint32_t syscall_time(void)
@@ -104,6 +165,14 @@ static void syscall_copy_out(uint32_t address, const void* data, uint32_t size)
     {
         syscall_bad_pointer(address);
     }
+}
+
+static void syscall_system_info(uint32_t address)
+{
+    const video_info_t* video = (const video_info_t*)VIDEO_INFO_ADDRESS;
+    system_info_t info = {video->width, video->height, scheduler_thread_count()};
+
+    syscall_copy_out(address, &info, sizeof(info));
 }
 
 static int32_t syscall_file_write(int handle, uint32_t address, uint32_t size)
@@ -291,7 +360,10 @@ static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t co
         return error;
     }
 
+    uint32_t pid = child->pid;
+
     process_wait(child, &code);
+    screen_release(pid);
     syscall_copy_out(code_address, &code, sizeof(code));
 
     return 0;
@@ -418,6 +490,22 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_REBOOT:
             cpu_reboot();
+
+        case SYSCALL_DRAW_RECT:
+            syscall_draw_rect(frame->ebx, frame->ecx, frame->edx);
+            break;
+
+        case SYSCALL_DRAW_TEXT:
+            syscall_draw_text(frame->ebx, frame->ecx, frame->edx);
+            break;
+
+        case SYSCALL_WAIT_KEY:
+            result = syscall_wait_key(frame->ebx);
+            break;
+
+        case SYSCALL_SYSTEM_INFO:
+            syscall_system_info(frame->ebx);
+            break;
 
         default:
             result = (uint32_t)SYSCALL_ERROR_UNKNOWN_CALL;

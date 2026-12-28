@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "console/console.h"
+#include "console/screen.h"
 #include "font.h"
 #include "framebuffer.h"
 #include "keyboard.h"
@@ -34,12 +35,29 @@ static void terminal_draw_line(uint32_t index)
     font_draw_string(TERMINAL_X, y, terminal_shown[index], KIT_TEXT);
 }
 
+static void terminal_draw_frame(void)
+{
+    kit_frame("Shell", "help: list commands   exit: back to the menu");
+    memset(terminal_shown, 0, sizeof(terminal_shown));
+}
+
 static void terminal_refresh(void)
 {
     uint32_t line = 0;
     uint32_t column = 0;
 
     console_cursor(&line, &column);
+
+    if (screen_taken())
+    {
+        return;
+    }
+
+    if (screen_take_damage())
+    {
+        /* A program drew over the screen: all of it again. */
+        terminal_draw_frame();
+    }
 
     int moved = line != terminal_cursor_line || column != terminal_cursor_column;
 
@@ -75,9 +93,9 @@ void terminal_run(void)
     process_t* shell = 0;
     uint64_t second = 0;
 
-    kit_frame("Shell", "help: list commands   exit: back to the menu");
     console_clear();
-    memset(terminal_shown, 0, sizeof(terminal_shown));
+    screen_take_damage();
+    terminal_draw_frame();
     keyboard_flush();
 
     if (program_start(TERMINAL_SHELL, &shell) != 0)
@@ -103,7 +121,11 @@ void terminal_run(void)
         if (timer_uptime_ms() / 1000 != second)
         {
             second = timer_uptime_ms() / 1000;
-            kit_draw_clock();
+
+            if (!screen_taken())
+            {
+                kit_draw_clock();
+            }
         }
 
         timer_sleep_ms(TERMINAL_REFRESH_MS);

@@ -53,6 +53,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Creating, writing and deleting files (`create`, `write`, `delete`)
 - [x] C library for programs (strings, `printf`, `malloc`, system call wrappers)
 - [x] Command shell (`ls`, `cat`, `echo`, `ps`, `mem`, `clear`, `reboot`, programs by name)
+- [x] Editor and home menu as programs; the editor opens and saves files
 
 ---
 
@@ -657,7 +658,7 @@ MyOS/
 ├── fs/            FAT filesystem
 ├── gui/           drawing, text, fonts
 ├── os/            boot splash, home screen
-├── apps/          calculator, editor
+├── apps/          calculator (kernel), editor (program)
 ├── user/          programs loaded from disk
 ├── linker/
 ├── cmake/
@@ -692,6 +693,7 @@ The kernel now has:
 - A virtual filesystem with file system calls, and an ELF loader that runs programs from disk
 - A small C library for programs: strings, `printf`, `malloc` on a growable heap, and the system calls
 - A command shell, opened from the home screen, with built-in commands and programs started by name
+- A home menu and a text editor that run as programs from disk, drawing through system calls
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
