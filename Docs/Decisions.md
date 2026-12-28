@@ -87,3 +87,5 @@
 | A program in a window is an ordinary process whose output and keys go through the kernel: printing and draw calls are queued for the display server, which draws them | The shell, the editor and programs started from them work in windows without knowing how windows are drawn; no shared memory or second drawing library. |
 | Closing a window ends its programs at their next system call | A thread waiting in `run` for a child must still collect it; one that never calls the kernel keeps running unseen. |
 | Keys go to the front window; Ctrl+Q leaves the desktop, and Esc only when no program is in front | The editor already uses Esc. |
+| Renaming removes the old name before writing the new one, after reserving its place | Power lost in between loses a name but never leaves two files sharing clusters. |
+| `mv` can move files between folders, but a folder can only be renamed where it is | Moving a folder needs its `..` changed and loops ruled out; nothing needs it yet. |

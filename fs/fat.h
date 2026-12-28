@@ -3,8 +3,9 @@
 
 /*
  * FAT12, FAT16 and FAT32 with long file names, on a whole disk or on
- * the first FAT partition of one. Files can be created, appended to and
- * deleted; directories can only be read.
+ * the first FAT partition of one. Files can be created, appended to,
+ * renamed, moved and deleted. Directories can be made and renamed, but
+ * not moved or removed.
  *
  * Nothing but a hint for the next free cluster is cached between calls.
  * Threads may read a volume together, but a write needs the volume to
@@ -25,6 +26,7 @@
 #define FAT_ERROR_BAD_NAME    (-3)
 #define FAT_ERROR_NOT_ALLOWED (-4) /* a directory or a read-only file */
 #define FAT_ERROR_NO_SPACE    (-5) /* volume or root directory full */
+#define FAT_ERROR_EXISTS      (-6) /* the new name is taken */
 
 typedef struct
 {
@@ -109,5 +111,14 @@ int32_t fat_append(fat_volume_t* volume, fat_entry_t* file, const void* buffer, 
 
 /* Removes a file. Returns 0 or a FAT_ERROR_*. */
 int fat_delete(fat_volume_t* volume, const char* path);
+
+/* Makes an empty directory. Returns 0 or a FAT_ERROR_*. */
+int fat_mkdir(fat_volume_t* volume, const char* path);
+
+/*
+ * Gives a file or directory the path `to`, which nothing else may have.
+ * Only files can go to another directory. Returns 0 or a FAT_ERROR_*.
+ */
+int fat_rename(fat_volume_t* volume, const char* from, const char* to);
 
 #endif

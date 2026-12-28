@@ -253,6 +253,104 @@ int test_fat_full(void)
     return ok;
 }
 
+/* Whether the first cluster of a directory starts with "." and ".." pointing at `up`. */
+static int test_dot_entries(const fat_volume_t* volume, const char* path, uint32_t up)
+{
+    fat_entry_t directory;
+    uint8_t sector[BLOCK_SECTOR_SIZE];
+
+    if (!fat_find(volume, path, &directory) || !directory.directory ||
+        !block_read(volume->device,
+                    volume->data_lba + (directory.first_cluster - 2) * volume->sectors_per_cluster,
+                    1, sector))
+    {
+        return 0;
+    }
+
+    /* Each entry is 32 bytes, with the low half of its cluster at byte 26. */
+    return memcmp(sector, ".          ", 11) == 0 && memcmp(sector + 32, "..         ", 11) == 0 &&
+           sector[26] == (uint8_t)directory.first_cluster && sector[32 + 26] == (uint8_t)up &&
+           sector[32 + 27] == (uint8_t)(up >> 8);
+}
+
+/* Folders and renaming, on a volume in memory so that nothing is left behind. */
+int test_fat_folders(void)
+{
+    uint8_t* memory = (uint8_t*)kmalloc(RAM_SECTORS * BLOCK_SECTOR_SIZE);
+
+    if (memory == 0)
+    {
+        return 0;
+    }
+
+    block_device_t disk = {
+        .name = "ram",
+        .sector_count = RAM_SECTORS,
+        .read = ram_read,
+        .write = ram_write,
+        .driver_data = memory,
+    };
+    fat_volume_t volume;
+    fat_entry_t folder;
+    fat_entry_t file;
+
+    ram_format(memory);
+
+    int ok = fat_mount(&volume, &disk) && fat_mkdir(&volume, "/Folder") == 0 &&
+             fat_mkdir(&volume, "/Folder/A folder inside") == 0 &&
+             fat_find(&volume, "/folder", &folder) && test_dot_entries(&volume, "/Folder", 0) &&
+             test_dot_entries(&volume, "/Folder/A folder inside", folder.first_cluster) &&
+             fat_mkdir(&volume, "/FOLDER") == FAT_ERROR_EXISTS &&
+             fat_mkdir(&volume, "/none/x") == FAT_ERROR_NOT_FOUND &&
+             fat_mkdir(&volume, "/what?") == FAT_ERROR_BAD_NAME;
+
+    /* A short name to a long one, into a folder and out again. */
+    ok = ok && fat_create(&volume, "/a.txt", &file) == 0 && test_append(&volume, &file, 600) > 0 &&
+         fat_rename(&volume, "/a.txt", "/A much longer name.text") == 0 &&
+         !fat_find(&volume, "/a.txt", &file) &&
+         test_holds(&volume, "/A much longer name.text", 600) &&
+         fat_rename(&volume, "/A much longer name.text", "/Folder/b.txt") == 0 &&
+         !fat_find(&volume, "/A much longer name.text", &file) &&
+         test_holds(&volume, "/Folder/b.txt", 600) &&
+         fat_rename(&volume, "/Folder/b.txt", "/Folder/B.txt") == 0 &&
+         fat_find(&volume, "/Folder/b.txt", &file) && strcmp(file.name, "B.txt") == 0;
+
+    /* Nothing is replaced, and a folder stays where it is. */
+    ok = ok && fat_create(&volume, "/c", &file) == 0 &&
+         fat_rename(&volume, "/c", "/Folder/b.txt") == FAT_ERROR_EXISTS &&
+         fat_rename(&volume, "/c", "/Folder") == FAT_ERROR_EXISTS &&
+         fat_rename(&volume, "/none", "/d") == FAT_ERROR_NOT_FOUND &&
+         fat_rename(&volume, "/c", "/bad.") == FAT_ERROR_BAD_NAME &&
+         fat_rename(&volume, "/Folder", "/Folder/A folder inside/x") == FAT_ERROR_NOT_ALLOWED &&
+         fat_rename(&volume, "/Folder", "/Renamed folder") == 0 &&
+         test_holds(&volume, "/Renamed folder/B.txt", 600) &&
+         fat_find(&volume, "/Renamed folder/A folder inside", &folder) && folder.directory;
+
+    /* The same through the VFS, where open things keep their names. */
+    if (ok && vfs_mount(&disk))
+    {
+        vfs_files_t files = {0};
+        int handle = vfs_open(&files, "/c");
+
+        ok = handle >= 0 && vfs_rename("/c", "/d") == VFS_ERROR_BUSY &&
+             vfs_close(&files, handle) == 0 && vfs_rename("/c", "/d") == 0 &&
+             vfs_mkdir("/d") == VFS_ERROR_EXISTS && vfs_mkdir("new") == VFS_ERROR_BAD_PATH &&
+             vfs_rename("/d", "e") == VFS_ERROR_BAD_PATH &&
+             vfs_rename("/", "/e") == VFS_ERROR_NOT_FOUND && vfs_mkdir("/new") == 0;
+
+        vfs_close_all(&files);
+        test_vfs_restore();
+    }
+    else
+    {
+        ok = 0;
+    }
+
+    kfree(memory);
+
+    return ok;
+}
+
 int test_vfs_write(void)
 {
     if (!test_vfs_mount_scratch())

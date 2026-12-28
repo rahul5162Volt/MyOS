@@ -1,5 +1,5 @@
 /*
- * Changing a volume: creating, appending and deleting files. Writes are
+ * Changing a volume: creating, appending, renaming and deleting. Writes are
  * ordered so that power loss between them leaves at worst clusters that
  * are marked used and belong to nothing, never two files sharing one.
  */
@@ -656,10 +656,26 @@ static void fat_long_entry(uint8_t* raw, const char* name, uint32_t length, uint
     }
 }
 
+static int fat_clear_cluster(const fat_volume_t* volume, uint32_t cluster)
+{
+    fat_sector_t empty = {0};
+
+    for (uint32_t i = 0; i < volume->sectors_per_cluster; ++i)
+    {
+        empty.lba = fat_cluster_lba(volume, cluster) + i;
+
+        if (!fat_store_sector(volume, &empty))
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
 /* Gives a directory one more cluster, empty, after `last`. */
 static int fat_grow_directory(fat_volume_t* volume, uint32_t last, uint32_t* result)
 {
-    fat_sector_t empty = {0};
     fat_sector_t table = {0};
     int error = fat_allocate(volume, result);
 
@@ -669,14 +685,9 @@ static int fat_grow_directory(fat_volume_t* volume, uint32_t last, uint32_t* res
     }
 
     /* Emptied before it is linked, so the directory never lists old data. */
-    for (uint32_t i = 0; i < volume->sectors_per_cluster; ++i)
+    if (!fat_clear_cluster(volume, *result))
     {
-        empty.lba = fat_cluster_lba(volume, *result) + i;
-
-        if (!fat_store_sector(volume, &empty))
-        {
-            return FAT_ERROR_IO;
-        }
+        return FAT_ERROR_IO;
     }
 
     return fat_set_entry(volume, &table, last, *result) ? 0 : FAT_ERROR_IO;
@@ -740,73 +751,104 @@ static int fat_free_slots(fat_volume_t* volume, const fat_entry_t* parent, slot_
     return 0;
 }
 
-/* Writes the entries of a new, empty file: the long name first, the short entry last. */
-static int fat_add_entry(fat_volume_t* volume, const fat_entry_t* parent, const char* name,
-                         uint32_t length)
+/* A short entry for something made now, without its name. */
+static void fat_new_entry(uint8_t* raw, uint8_t attributes, uint32_t cluster)
 {
-    uint8_t short_name[BASE_LENGTH + EXTENSION_LENGTH];
-    uint8_t flags = 0;
-    uint32_t parts = 0;
-    slot_t slots[SLOTS_MAX];
-    fat_sector_t sector = {0};
     uint32_t date;
     uint32_t time;
 
-    if (!fat_exact_name(name, length, short_name, &flags))
+    fat_now(&date, &time);
+    memset(raw, 0, ENTRY_SIZE);
+    raw[ENTRY_ATTRIBUTES] = attributes;
+    fat_put16(raw + ENTRY_CREATED_TIME, time);
+    fat_put16(raw + ENTRY_CREATED_DATE, date);
+    fat_put16(raw + ENTRY_ACCESS_DATE, date);
+    fat_put16(raw + ENTRY_WRITE_TIME, time);
+    fat_put16(raw + ENTRY_WRITE_DATE, date);
+    fat_put16(raw + ENTRY_CLUSTER_LOW, cluster);
+    fat_put16(raw + ENTRY_CLUSTER_HIGH, cluster >> 16);
+}
+
+/* Where a new name goes, and the short name it gets there. */
+typedef struct
+{
+    slot_t slots[SLOTS_MAX];
+    uint32_t parts; /* long entries, before the short one */
+    uint8_t short_name[BASE_LENGTH + EXTENSION_LENGTH];
+    uint8_t flags;
+} place_t;
+
+/* Finds room for a name in a directory, before anything is written for it. */
+static int fat_reserve(fat_volume_t* volume, const fat_entry_t* parent, const char* name,
+                       uint32_t length, place_t* place)
+{
+    place->parts = 0;
+    place->flags = 0;
+
+    if (!fat_exact_name(name, length, place->short_name, &place->flags))
     {
-        int error = fat_alias(volume, parent, name, length, short_name);
+        int error = fat_alias(volume, parent, name, length, place->short_name);
 
         if (error != 0)
         {
             return error;
         }
 
-        parts = (length + LONG_CHARS - 1) / LONG_CHARS;
+        place->parts = (length + LONG_CHARS - 1) / LONG_CHARS;
     }
 
-    int error = fat_free_slots(volume, parent, slots, parts + 1);
+    return fat_free_slots(volume, parent, place->slots, place->parts + 1);
+}
 
-    if (error != 0)
-    {
-        return error;
-    }
-
-    fat_now(&date, &time);
+/* Writes a name's entries: the long ones first, then `entry` under the short name. */
+static int fat_write_entry(const fat_volume_t* volume, const char* name, uint32_t length,
+                           const place_t* place, const uint8_t* entry)
+{
+    fat_sector_t sector = {0};
+    uint32_t parts = place->parts;
 
     for (uint32_t i = 0; i <= parts; ++i)
     {
-        if (!fat_load_sector(volume, &sector, slots[i].lba))
+        const slot_t* slot = &place->slots[i];
+
+        if (!fat_load_sector(volume, &sector, slot->lba))
         {
             return FAT_ERROR_IO;
         }
 
-        uint8_t* raw = sector.data + slots[i].offset;
+        uint8_t* raw = sector.data + slot->offset;
 
         if (i < parts)
         {
-            fat_long_entry(raw, name, length, parts - i, parts, fat_short_checksum(short_name));
+            fat_long_entry(raw, name, length, parts - i, parts,
+                           fat_short_checksum(place->short_name));
         }
         else
         {
-            memset(raw, 0, ENTRY_SIZE);
-            memcpy(raw, short_name, sizeof(short_name));
-            raw[ENTRY_ATTRIBUTES] = ATTRIBUTE_ARCHIVE;
-            raw[ENTRY_CASE] = flags;
-            fat_put16(raw + ENTRY_CREATED_TIME, time);
-            fat_put16(raw + ENTRY_CREATED_DATE, date);
-            fat_put16(raw + ENTRY_ACCESS_DATE, date);
-            fat_put16(raw + ENTRY_WRITE_TIME, time);
-            fat_put16(raw + ENTRY_WRITE_DATE, date);
+            memcpy(raw, entry, ENTRY_SIZE);
+            memcpy(raw, place->short_name, sizeof(place->short_name));
+            raw[ENTRY_CASE] = place->flags;
         }
 
         /* Each sector once, when its last slot is filled. */
-        if ((i == parts || slots[i + 1].lba != slots[i].lba) && !fat_store_sector(volume, &sector))
+        if ((i == parts || place->slots[i + 1].lba != slot->lba) &&
+            !fat_store_sector(volume, &sector))
         {
             return FAT_ERROR_IO;
         }
     }
 
     return 0;
+}
+
+/* Reserves a place for a name and writes `entry` there. */
+static int fat_add_entry(fat_volume_t* volume, const fat_entry_t* parent, const char* name,
+                         uint32_t length, const uint8_t* entry)
+{
+    place_t place;
+    int error = fat_reserve(volume, parent, name, length, &place);
+
+    return error != 0 ? error : fat_write_entry(volume, name, length, &place, entry);
 }
 
 int fat_create(fat_volume_t* volume, const char* path, fat_entry_t* entry)
@@ -850,7 +892,10 @@ int fat_create(fat_volume_t* volume, const char* path, fat_entry_t* entry)
         return fat_update_entry(volume, entry) ? fat_free_chain(volume, first) : FAT_ERROR_IO;
     }
 
-    error = fat_add_entry(volume, &parent, name, length);
+    uint8_t raw[ENTRY_SIZE];
+
+    fat_new_entry(raw, ATTRIBUTE_ARCHIVE, 0);
+    error = fat_add_entry(volume, &parent, name, length, raw);
 
     if (error != 0)
     {
@@ -950,4 +995,163 @@ int fat_delete(fat_volume_t* volume, const char* path)
     }
 
     return fat_free_chain(volume, file.first_cluster);
+}
+
+/* Fills a new directory's cluster: empty but for "." and "..". */
+static int fat_start_directory(const fat_volume_t* volume, const fat_entry_t* parent,
+                               uint32_t cluster)
+{
+    fat_sector_t sector = {0};
+    /* ".." names the root as cluster 0, even where the root has one. */
+    uint32_t up = parent->entry_lba == 0 ? 0 : parent->first_cluster;
+
+    if (!fat_clear_cluster(volume, cluster))
+    {
+        return 0;
+    }
+
+    sector.lba = fat_cluster_lba(volume, cluster);
+    fat_new_entry(sector.data, ATTRIBUTE_DIRECTORY, cluster);
+    fat_new_entry(sector.data + ENTRY_SIZE, ATTRIBUTE_DIRECTORY, up);
+    memset(sector.data, ' ', BASE_LENGTH + EXTENSION_LENGTH);
+    memset(sector.data + ENTRY_SIZE, ' ', BASE_LENGTH + EXTENSION_LENGTH);
+    memcpy(sector.data, ".", 1);
+    memcpy(sector.data + ENTRY_SIZE, "..", 2);
+
+    return fat_store_sector(volume, &sector);
+}
+
+int fat_mkdir(fat_volume_t* volume, const char* path)
+{
+    fat_entry_t parent;
+    fat_entry_t existing;
+    const char* name;
+    int error = fat_parent(volume, path, &parent, &name);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    uint32_t length = (uint32_t)strlen(name);
+
+    if (!fat_name_allowed(name, length))
+    {
+        return FAT_ERROR_BAD_NAME;
+    }
+
+    int found = fat_dir_lookup(volume, &parent, name, length, &existing);
+
+    if (found != 0)
+    {
+        return found == 1 ? FAT_ERROR_EXISTS : FAT_ERROR_IO;
+    }
+
+    uint8_t raw[ENTRY_SIZE];
+    uint32_t cluster;
+
+    error = fat_allocate(volume, &cluster);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    /* Complete before it is named, so no listing sees old data. */
+    fat_new_entry(raw, ATTRIBUTE_DIRECTORY, cluster);
+    error = fat_start_directory(volume, &parent, cluster)
+                ? fat_add_entry(volume, &parent, name, length, raw)
+                : FAT_ERROR_IO;
+
+    if (error != 0)
+    {
+        fat_free_chain(volume, cluster);
+    }
+
+    return error;
+}
+
+int fat_rename(fat_volume_t* volume, const char* from, const char* to)
+{
+    fat_entry_t parent;
+    fat_entry_t new_parent;
+    fat_entry_t file;
+    fat_entry_t existing;
+    const char* name;
+    const char* new_name;
+    int error = fat_parent(volume, from, &parent, &name);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    int found = fat_dir_lookup(volume, &parent, name, (uint32_t)strlen(name), &file);
+
+    if (found != 1)
+    {
+        return found == 0 ? FAT_ERROR_NOT_FOUND : FAT_ERROR_IO;
+    }
+
+    error = fat_parent(volume, to, &new_parent, &new_name);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    uint32_t length = (uint32_t)strlen(new_name);
+
+    if (!fat_name_allowed(new_name, length))
+    {
+        return FAT_ERROR_BAD_NAME;
+    }
+
+    /* Moving a directory would need its ".." changed and loops ruled out. */
+    if (file.read_only || (file.directory && new_parent.first_cluster != parent.first_cluster))
+    {
+        return FAT_ERROR_NOT_ALLOWED;
+    }
+
+    found = fat_dir_lookup(volume, &new_parent, new_name, length, &existing);
+
+    if (found < 0)
+    {
+        return FAT_ERROR_IO;
+    }
+
+    /* Finding itself is a change of case. */
+    if (found == 1 &&
+        (existing.entry_lba != file.entry_lba || existing.entry_offset != file.entry_offset))
+    {
+        return FAT_ERROR_EXISTS;
+    }
+
+    fat_sector_t sector = {0};
+    uint8_t raw[ENTRY_SIZE];
+    place_t place;
+
+    if (!fat_load_sector(volume, &sector, file.entry_lba))
+    {
+        return FAT_ERROR_IO;
+    }
+
+    memcpy(raw, sector.data + file.entry_offset, ENTRY_SIZE);
+    error = fat_reserve(volume, &new_parent, new_name, length, &place);
+
+    if (error != 0)
+    {
+        return error;
+    }
+
+    /*
+     * The old name goes first: power lost in between loses the file's
+     * name, but never leaves two names on one chain.
+     */
+    if (!fat_erase_entry(volume, &parent, &file))
+    {
+        return FAT_ERROR_IO;
+    }
+
+    return fat_write_entry(volume, new_name, length, &place, raw);
 }

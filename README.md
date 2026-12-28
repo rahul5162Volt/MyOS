@@ -51,6 +51,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] FAT12/16/32 filesystem, read only
 - [x] Virtual filesystem and file system calls (`open`, `read`, `close`, `stat`, directory listing)
 - [x] Creating, writing and deleting files (`create`, `write`, `delete`)
+- [x] Folders and renaming (`mkdir`, `mv`)
 - [x] C library for programs (strings, `printf`, `malloc`, system call wrappers)
 - [x] Command shell (`ls`, `cat`, `echo`, `ps`, `mem`, `clear`, `reboot`, programs by name)
 - [x] Editor and home menu as programs; the editor opens and saves files
@@ -514,7 +515,7 @@ Initial commands:
 - [ ] `ls`
 - [ ] `cd`
 - [ ] `cat`
-- [ ] `mkdir`
+- [x] `mkdir`
 - [ ] `touch`
 - [ ] `rm`
 - [ ] `pwd`
@@ -696,7 +697,7 @@ The kernel now has:
 - A console that programs share without mixing lines, on screen and serial
 - A system clock (uptime) and `timer_sleep_ms`
 - A real-time clock, and ATA disks read and written in PIO mode through a block device layer
-- A FAT12, FAT16 and FAT32 filesystem (read, create, write, delete) with long file names, on a whole disk or a partition
+- A FAT12, FAT16 and FAT32 filesystem (read, create, write, rename, delete, new folders) with long file names, on a whole disk or a partition
 - A virtual filesystem with file system calls, and an ELF loader that runs programs from disk
 - A small C library for programs: strings, `printf`, `malloc` on a growable heap, and the system calls
 - A command shell, opened from the home screen, with built-in commands and programs started by name

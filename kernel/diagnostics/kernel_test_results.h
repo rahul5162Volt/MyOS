@@ -86,6 +86,8 @@ typedef struct
     int fat_write;
     int fat_full;
     int vfs_write;
+    int fat_folders;
+    int shell_folders;
     int syscall_file_write;
     int program_run;
     int program_memory;

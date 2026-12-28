@@ -261,7 +261,8 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("FAT full volume", kernel_test_results.fat_full);
 
-        kernel_test_ui_test("VFS write and busy files", kernel_test_results.vfs_write);
+        kernel_test_ui_test("VFS write, folders, rename",
+                            kernel_test_results.vfs_write && kernel_test_results.fat_folders);
 
         kernel_test_ui_test("Program writes files", kernel_test_results.syscall_file_write);
 
@@ -275,7 +276,8 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Shell built-in commands", kernel_test_results.shell_commands);
 
-        kernel_test_ui_test("Shell starts programs", kernel_test_results.shell_programs);
+        kernel_test_ui_test("Shell programs, mkdir, mv", kernel_test_results.shell_programs &&
+                                                             kernel_test_results.shell_folders);
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
@@ -544,10 +546,12 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("fat_write", r->fat_write, &passed, &failed);
     kernel_test_log("fat_full", r->fat_full, &passed, &failed);
     kernel_test_log("vfs_write", r->vfs_write, &passed, &failed);
+    kernel_test_log("fat_folders", r->fat_folders, &passed, &failed);
     kernel_test_log("syscall_file_write", r->syscall_file_write, &passed, &failed);
 
     kernel_test_log("shell_commands", r->shell_commands, &passed, &failed);
     kernel_test_log("shell_programs", r->shell_programs, &passed, &failed);
+    kernel_test_log("shell_folders", r->shell_folders, &passed, &failed);
 
     kernel_test_log("pci_scan", r->pci_scan, &passed, &failed);
     kernel_test_log("pci_host_bridge", r->pci_host_bridge, &passed, &failed);
@@ -665,6 +669,7 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(fat_write, test_fat_write);
     KERNEL_TEST_RUN(fat_full, test_fat_full);
     KERNEL_TEST_RUN(vfs_write, test_vfs_write);
+    KERNEL_TEST_RUN(fat_folders, test_fat_folders);
     KERNEL_TEST_RUN(syscall_file_write, test_syscall_file_write);
     KERNEL_TEST_RUN(program_run, test_program_run);
     KERNEL_TEST_RUN(program_memory, test_program_memory);
@@ -675,6 +680,7 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
 
     KERNEL_TEST_RUN(shell_commands, test_shell_commands);
     KERNEL_TEST_RUN(shell_programs, test_shell_programs);
+    KERNEL_TEST_RUN(shell_folders, test_shell_folders);
     KERNEL_TEST_RUN(editor_files, test_editor_files);
     KERNEL_TEST_RUN(menu_program, test_menu_program);
     KERNEL_TEST_RUN(boot_programs, test_boot_programs);

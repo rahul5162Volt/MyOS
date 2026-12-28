@@ -122,6 +122,14 @@ static const char* sh_error_text(int error)
             return "bad path";
         case VFS_ERROR_IO:
             return "disk error";
+        case VFS_ERROR_EXISTS:
+            return "already exists";
+        case VFS_ERROR_NOT_WRITABLE:
+            return "not allowed";
+        case VFS_ERROR_NO_SPACE:
+            return "disk full";
+        case VFS_ERROR_BUSY:
+            return "file is open";
         case VFS_ERROR_NO_MEMORY:
         case PROGRAM_ERROR_NO_MEMORY:
             return "out of memory";
@@ -145,6 +153,8 @@ static void sh_help(void)
     puts("help             this list");
     puts("ls [path]        list a directory");
     puts("cat file...      show files");
+    puts("mkdir folder...  make folders");
+    puts("mv from to       rename, or move a file into a folder");
     puts("echo [words]     print the words");
     puts("ps               list processes");
     puts("mem              memory in use");
@@ -251,6 +261,74 @@ static void sh_cat(const char* name)
     }
 }
 
+static void sh_make_folder(const char* name)
+{
+    char path[VFS_PATH_MAX + 1];
+
+    sh_path(path, name);
+
+    /* "mkdir docs/" means "docs". */
+    for (size_t length = strlen(path); length > 1 && path[length - 1] == '/'; --length)
+    {
+        path[length - 1] = '\0';
+    }
+
+    int error = sys_mkdir(path);
+
+    if (error != 0)
+    {
+        printf("mkdir: %s: %s\n", name, sh_error_text(error));
+    }
+}
+
+/* Whether two paths name one thing: the disk ignores case. */
+static int sh_same_path(const char* a, const char* b)
+{
+    for (; *a != '\0' || *b != '\0'; ++a, ++b)
+    {
+        char x = *a >= 'A' && *a <= 'Z' ? (char)(*a - 'A' + 'a') : *a;
+        char y = *b >= 'A' && *b <= 'Z' ? (char)(*b - 'A' + 'a') : *b;
+
+        if (x != y)
+        {
+            return 0;
+        }
+    }
+
+    return 1;
+}
+
+/* A folder as the target means "into it, under the same name". */
+static void sh_move(const char* name, const char* target)
+{
+    char from[VFS_PATH_MAX + 1];
+    char to[VFS_PATH_MAX + 1];
+    vfs_stat_t stat;
+
+    sh_path(from, name);
+    sh_path(to, target);
+
+    if (!sh_same_path(from, to) && sys_stat(to, &stat) == 0 && stat.type == VFS_TYPE_DIRECTORY)
+    {
+        const char* base = from;
+        size_t length = strlen(to);
+
+        for (const char* at = from; *at != '\0'; ++at)
+        {
+            base = *at == '/' ? at + 1 : base;
+        }
+
+        snprintf(to + length, sizeof(to) - length, "%s%s", to[length - 1] == '/' ? "" : "/", base);
+    }
+
+    int error = sys_rename(from, to);
+
+    if (error != 0)
+    {
+        printf("mv: %s: %s\n", name, sh_error_text(error));
+    }
+}
+
 static void sh_processes(void)
 {
     process_info_t info;
@@ -330,6 +408,29 @@ static void sh_command(int count, char** words)
         for (int i = 1; i < count; ++i)
         {
             sh_cat(words[i]);
+        }
+    }
+    else if (strcmp(command, "mkdir") == 0)
+    {
+        if (count == 1)
+        {
+            puts("usage: mkdir folder...");
+        }
+
+        for (int i = 1; i < count; ++i)
+        {
+            sh_make_folder(words[i]);
+        }
+    }
+    else if (strcmp(command, "mv") == 0)
+    {
+        if (count == 3)
+        {
+            sh_move(words[1], words[2]);
+        }
+        else
+        {
+            puts("usage: mv from to");
         }
     }
     else if (strcmp(command, "ps") == 0)

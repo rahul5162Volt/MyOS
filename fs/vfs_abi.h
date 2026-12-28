@@ -21,6 +21,7 @@
 #define VFS_ERROR_NO_SPACE      (-10) /* the disk or its root directory is full */
 #define VFS_ERROR_BUSY          (-11) /* the file is open */
 #define VFS_ERROR_NOT_WRITABLE  (-12) /* a read-only file or handle */
+#define VFS_ERROR_EXISTS        (-13) /* something has that name */
 
 #define VFS_TYPE_FILE      0
 #define VFS_TYPE_DIRECTORY 1

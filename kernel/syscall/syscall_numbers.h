@@ -126,6 +126,10 @@
 
 #define SYSCALL_WINDOW_ENDED (-105)
 
+#define SYSCALL_MKDIR 32 /* (path): 0 */
+/* (from, to): renames, or moves a file; a file that is open is refused. 0 */
+#define SYSCALL_RENAME 33
+
 /* The buttons of mouse_info_t. */
 #define SYSCALL_MOUSE_LEFT   0x01
 #define SYSCALL_MOUSE_RIGHT  0x02

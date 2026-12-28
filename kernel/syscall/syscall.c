@@ -324,6 +324,25 @@ static int syscall_delete(uint32_t path_address)
     return error != 0 ? error : vfs_delete(path);
 }
 
+static int syscall_mkdir(uint32_t path_address)
+{
+    char path[VFS_PATH_MAX];
+    int error = syscall_path(path_address, path);
+
+    return error != 0 ? error : vfs_mkdir(path);
+}
+
+static int syscall_rename(uint32_t from_address, uint32_t to_address)
+{
+    char from[VFS_PATH_MAX];
+    char to[VFS_PATH_MAX];
+    int error = syscall_path(from_address, from);
+
+    error = error != 0 ? error : syscall_path(to_address, to);
+
+    return error != 0 ? error : vfs_rename(from, to);
+}
+
 static int syscall_open(uint32_t path_address)
 {
     char path[VFS_PATH_MAX];
@@ -648,6 +667,14 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_DELETE:
             result = (uint32_t)syscall_delete(frame->ebx);
+            break;
+
+        case SYSCALL_MKDIR:
+            result = (uint32_t)syscall_mkdir(frame->ebx);
+            break;
+
+        case SYSCALL_RENAME:
+            result = (uint32_t)syscall_rename(frame->ebx, frame->ecx);
             break;
 
         case SYSCALL_SBRK:

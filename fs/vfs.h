@@ -8,7 +8,7 @@
  *
  * Every process has its own table of handles (vfs_files_t). Threads
  * may share one. Only a handle from vfs_create writes, and a file that
- * is open can't be created again or deleted. Errors are the negative
+ * is open can't be created again, deleted or renamed. Errors are the negative
  * VFS_ERROR_* values.
  */
 
@@ -53,6 +53,12 @@ typedef struct
 
     /* Deletes a file. 0 or a VFS_ERROR_*. */
     int (*remove)(const char* path);
+
+    /* Makes an empty directory. 0 or a VFS_ERROR_*. */
+    int (*mkdir)(const char* path);
+
+    /* Changes the path of a file or directory. 0 or a VFS_ERROR_*. */
+    int (*rename)(const char* from, const char* to);
 } vfs_filesystem_t;
 
 typedef struct vfs_file vfs_file_t;
@@ -91,6 +97,16 @@ int32_t vfs_write(vfs_files_t* files, int handle, const void* buffer, uint32_t s
 
 /* Removes a file; directories can't be removed. */
 int vfs_delete(const char* path);
+
+/* Makes an empty directory in an existing one. */
+int vfs_mkdir(const char* path);
+
+/*
+ * Renames, or moves a file. `to` is the whole new path and may not
+ * exist, except as `from` in other letter case. A directory stays in
+ * its parent.
+ */
+int vfs_rename(const char* from, const char* to);
 
 /* Reads on from the handle's position. Returns the bytes read, 0 at the end. */
 int32_t vfs_read(vfs_files_t* files, int handle, void* buffer, uint32_t size);
