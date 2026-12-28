@@ -159,4 +159,6 @@ Done when: seven overnight runs in a row pass on both kernels, CI has no unexpla
 
 ## After v1.0
 
-Multi-core, networking (README 26), user accounts (27), OS services (28), native development (29), and an installer and recovery environment. Multi-core comes first after v1.0: the kernel protects its data by turning interrupts off, which only works with one core, so it changes almost every part.
+**First big goal: the Independent Platform Runtime** (#103). Write an app once and run it anywhere, instead of writing it for one system's own calls. An app is built once into a portable format, and a small runtime on each system (MyOS, Windows, Linux) runs it and turns its requests for files, windows and input into that system's own calls. The same app also runs on both the 32-bit and the 64-bit MyOS. It waits for v1.0 because it builds on the MyOS system calls, which should be stable first. Not designed yet: the format and technology are open.
+
+Then: multi-core, networking (README 26), user accounts (27), OS services (28), native development (29), and an installer and recovery environment. Of these, multi-core comes first: the kernel protects its data by turning interrupts off, which only works with one core, so it changes almost every part.
