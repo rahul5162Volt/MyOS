@@ -702,11 +702,12 @@ The kernel now has:
 - A command shell, opened from the home screen, with built-in commands and programs started by name
 - A home menu and a text editor that run as programs from disk, drawing through system calls
 - A desktop (`display`) with windows moved by the mouse, running the shell and the editor
+- Boot by legacy BIOS or UEFI (Secure Boot off) from the same image, and SATA disks on AHCI controllers
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: v0.8, newer PCs (UEFI and AHCI) (see [ROADMAP.md](ROADMAP.md)).**
+**v0.8, newer PCs (UEFI and AHCI), is complete. The next milestone is not planned yet (see "Later" in [ROADMAP.md](ROADMAP.md)).**
 
 ---
 
