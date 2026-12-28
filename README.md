@@ -708,7 +708,7 @@ The kernel now has:
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**v0.8, newer PCs (UEFI and AHCI), is complete. The next milestone is not planned yet (see "Later" in [ROADMAP.md](ROADMAP.md)).**
+**v0.8, newer PCs (UEFI and AHCI), is complete. Next is v0.9: folders and file renaming, a disk cache, and USB keyboard and mouse (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 

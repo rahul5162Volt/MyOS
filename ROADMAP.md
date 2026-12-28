@@ -94,6 +94,16 @@ Goal: MyOS starts and finds its disk on PCs without legacy BIOS. README Mileston
 
 Done when: MyOS boots in QEMU with UEFI firmware and reads and writes files on an AHCI disk, and BIOS boot still works.
 
+## v0.9 Folders, disk cache and USB input
+
+Goal: folders and renaming work, repeated disk reads are faster, and MyOS is usable on PCs without PS/2. README Milestones 2, 22 and 23.
+
+1. **Folders and file renaming.** Create folders, rename files, and use paths, from system calls and the shell.
+2. **Disk cache.** Keep recently read sectors in memory, behind the existing block device layer.
+3. **USB keyboard and mouse.** USB host controller driver and HID keyboard and mouse input.
+
+Done when: a folder can be created and a file renamed from the shell, a file read a second time comes from memory, and a USB keyboard and mouse work in QEMU with PS/2 input unused.
+
 ## Later
 
-Networking (README 26), security and users (27), OS services (28), native development (29), 64-bit (31), and multi-core. These get their own milestones once v0.8 is done. USB is also needed on PCs without PS/2 support.
+Networking (README 26), security and users (27), OS services (28), native development (29), 64-bit (31), and multi-core. These get their own milestones once v0.9 is done.
