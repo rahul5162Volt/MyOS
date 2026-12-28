@@ -624,11 +624,11 @@ Long-term goal:
 
 After the 32-bit architecture is mature:
 
-- [ ] 64-bit bootloader
-- [ ] PAE
-- [ ] Long mode
+- [x] 64-bit bootloader
+- [x] PAE
+- [x] Long mode
 - [ ] 64-bit GDT
-- [ ] 64-bit paging
+- [x] 64-bit paging
 - [ ] 64-bit kernel
 - [ ] 64-bit syscall ABI
 - [ ] 64-bit applications
@@ -730,6 +730,8 @@ The project uses a cross-compilation toolchain:
 - CMake for build configuration
 - Ninja for builds
 - QEMU for testing
+
+`.\build.bat 64` builds the 64-bit kernel instead (needs `x86_64-elf-gcc`). So far it starts, sets up paging, checks itself and stops.
 
 Build the OS with:
 

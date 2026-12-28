@@ -9,3 +9,4 @@ build/
 Thumbs.db
 Desktop.ini
 build-cmake/
+build-cmake64/

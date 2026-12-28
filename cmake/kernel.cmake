@@ -6,6 +6,7 @@ set(KERNEL_SOURCES
 
 # Kernel--------------------------------------------
 ${MYOS_ROOT}/kernel/kernel.c
+${MYOS_ROOT}/kernel/boot_log.c
 ${MYOS_ROOT}/kernel/kernel_panic.c
 
 ${MYOS_ROOT}/kernel/cpu/io.c
@@ -98,6 +99,29 @@ ${DRIVER_SOURCES}
 ${MYOS_ARCH_SOURCES}
 )
 
+# The early 64-bit kernel: startup, paging, memory and the serial log.
+if(MYOS_EARLY_KERNEL)
+    set(KERNEL_SOURCES
+        ${MYOS_ROOT}/kernel/boot_log.c
+        ${MYOS_ROOT}/kernel/cpu/io.c
+        ${MYOS_ROOT}/kernel/lib/format.c
+        ${MYOS_ROOT}/kernel/lib/string.c
+        ${MYOS_ROOT}/kernel/log/kprintf.c
+        ${MYOS_ROOT}/kernel/memory/memory.c
+        ${MYOS_ROOT}/kernel/memory/memory_bitmap.c
+        ${MYOS_ROOT}/kernel/memory/memory_boot.c
+        ${MYOS_ROOT}/kernel/memory/memory_pmm.c
+        ${MYOS_ROOT}/kernel/memory/memory_region.c
+        ${MYOS_ROOT}/drivers/serial/serial.c
+        ${MYOS_ARCH_SOURCES}
+    )
+    set(GUI_SOURCES)
+    set(OS_SOURCES)
+    set(APP_OBJECTS)
+else()
+    set(APP_OBJECTS $<TARGET_OBJECTS:app_objects>)
+endif()
+
 # --------------------------------------------------
 # Kernel objects
 # --------------------------------------------------
@@ -140,7 +164,7 @@ add_library(kernel_entry OBJECT
 add_executable(kernel.elf
     $<TARGET_OBJECTS:kernel_entry>
     $<TARGET_OBJECTS:kernel_objects>
-    $<TARGET_OBJECTS:app_objects>
+    ${APP_OBJECTS}
 )
 
 set_target_properties(kernel.elf PROPERTIES
@@ -159,9 +183,7 @@ target_link_options(kernel.elf PRIVATE
     -Wl,--no-warn-rwx-segments
 )
 
-# libgcc provides helpers GCC may call for operations the CPU lacks
-# (e.g. 64-bit division). It has no OS dependencies.
-target_link_libraries(kernel.elf PRIVATE gcc)
+target_link_libraries(kernel.elf PRIVATE ${MYOS_ARCH_LIBRARIES})
 
 set(KERNEL_ELF ${MYOS_BUILD}/kernel.elf)
 
@@ -178,7 +200,7 @@ set(KERNEL_BIN ${MYOS_BUILD}/kernel.bin)
 add_custom_command(
     OUTPUT ${KERNEL_BIN}
 
-    COMMAND i686-elf-objcopy
+    COMMAND ${MYOS_OBJCOPY}
             -O binary
             ${KERNEL_ELF}
             ${KERNEL_BIN}

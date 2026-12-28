@@ -22,6 +22,7 @@ execute_process(
     COMMAND nasm
         -D KERNEL_SECTORS=${KERNEL_SECTORS}
         -D STAGE2_SECTORS=${STAGE2_SECTORS}
+        ${BOOT_DEFINES}
         -I${INCLUDE_DIR}/
         -f bin
         ${SOURCE}

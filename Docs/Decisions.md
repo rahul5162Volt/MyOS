@@ -18,6 +18,9 @@
 | `write` takes at most 128 bytes and runs with interrupts off | Lines from two programs don't mix, and no clock tick is lost. |
 | `exit` keeps the low 8 bits of the code | A program can't pose as one ended by a CPU exception. |
 | Boot goes to a keyboard-only home screen; test pages are under Diagnostics and open by themselves on a failure | A usable first screen; mouse and windows wait for v0.7. |
+| The 64-bit kernel is linked at -2 GiB and maps RAM separately at `0xFFFF800000000000` with 2 MiB pages | The usual layout for `-mcmodel=kernel`; RAM above 4 GiB can be added without moving anything. |
+| The 64-bit kernel has two entries: 32-bit for stage 2, 64-bit for the UEFI loader, which loads its own page tables before copying | UEFI stays in long mode; the firmware's tables may lie where the kernel goes. Five-level firmware takes the 32-bit entry. |
+| Until #99 the 64-bit image is a separate build with a small `kernel_main` and no programs | It can be tested now; #102 puts both kernels in one image. |
 | Calculator uses whole numbers (64-bit) with remainders | FPU registers are not saved on a thread switch yet. |
 | Text is JetBrains Mono (OFL), pre-rasterized with 4-bit anti-aliasing by `tools/gen_font.py`; same character grid as before | Easier to read; no font engine in the kernel and no layout changes. |
 | A bad pointer in a system call ends the process, like a page fault | It is what would have happened had the program touched it itself, and a broken program cannot ignore it. |

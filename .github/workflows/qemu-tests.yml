@@ -34,6 +34,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/cross"
           printf '#!/bin/sh\nexec gcc -m32 -fno-pic -no-pie -Wl,--build-id=none "$@"\n' > "$RUNNER_TEMP/cross/i686-elf-gcc"
           printf '#!/bin/sh\nexec objcopy "$@"\n' > "$RUNNER_TEMP/cross/i686-elf-objcopy"
+          printf '#!/bin/sh\nexec gcc -m64 -fno-pic -no-pie -Wl,--build-id=none "$@"\n' > "$RUNNER_TEMP/cross/x86_64-elf-gcc"
+          printf '#!/bin/sh\nexec objcopy "$@"\n' > "$RUNNER_TEMP/cross/x86_64-elf-objcopy"
           chmod +x "$RUNNER_TEMP/cross/"*
           echo "$RUNNER_TEMP/cross" >> "$GITHUB_PATH"
 
@@ -41,6 +43,28 @@ jobs:
         run: |
           cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/i686-elf-toolchain.cmake
           cmake --build build
+
+      - name: Build the 64-bit kernel
+        run: |
+          cmake -S . -B build64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-elf-toolchain.cmake
+          cmake --build build64
+
+      # From BIOS, a USB stick and UEFI; and a 32-bit processor must say why not.
+      - name: Boot tests, 64-bit kernel
+        run: |
+          for memory in 128M 16M 3G; do
+            KERNEL=64 tools/qemu-test.sh build64/os.bin "$memory"
+          done
+          mkdir -p build64/usb build64/uefi build64/uefi-usb
+          KERNEL=64 BOOT=usb LOG_DIR=build64/usb tools/qemu-test.sh build64/os.bin 128M
+          for memory in 128M 3G; do
+            KERNEL=64 FIRMWARE=uefi LOG_DIR=build64/uefi tools/qemu-test.sh build64/os.bin "$memory"
+          done
+          KERNEL=64 FIRMWARE=uefi BOOT=usb LOG_DIR=build64/uefi-usb \
+            tools/qemu-test.sh build64/os.bin 256M
+          dd if=build64/os.bin of=build64/boot-volume.img bs=512 skip=1024 status=none
+          fsck.fat -n build64/boot-volume.img
+          tools/check-no-long-mode.sh build64/os.bin
 
       - name: Boot test, 128 MB RAM
         run: tools/qemu-test.sh build/os.bin 128M
@@ -142,4 +166,7 @@ jobs:
             build/uefi*/*.log
             build/sata*/*.log
             build/os.bin
+            build64/*.log
+            build64/*/*.log
+            build64/os.bin
           if-no-files-found: ignore
