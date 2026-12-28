@@ -6,11 +6,8 @@
 ; kernel and the UEFI loader.
 ; ================================================================
 
-; The 64-bit image has no programs yet, and an empty /bin.
-%ifndef KERNEL64
 %ifndef MENU_BYTES
 %error "program sizes must be defined by the build"
-%endif
 %endif
 
 %define CLUSTER_SECTORS 2
@@ -36,11 +33,7 @@
 %define HELLO_CLUSTER (EDIT_CLUSTER + clusters_of(EDIT_BYTES))
 %define DISPLAY_CLUSTER (HELLO_CLUSTER + clusters_of(HELLO_BYTES))
 
-%ifdef KERNEL64
-%define EFI_CLUSTER   (BIN_CLUSTER + 1)
-%else
 %define EFI_CLUSTER   (DISPLAY_CLUSTER + clusters_of(DISPLAY_BYTES))
-%endif
 %define EFIBOOT_CLUSTER (EFI_CLUSTER + 1)
 %define MYOS_CLUSTER  (EFI_CLUSTER + 2)
 %define LOADER_CLUSTER (EFI_CLUSTER + 3)
@@ -76,13 +69,11 @@
     fat_value EOC
     chain KERNEL_CLUSTER, KERNEL_BYTES
     fat_value EOC                        ; /bin
-%ifndef KERNEL64
     chain MENU_CLUSTER, MENU_BYTES
     chain SH_CLUSTER, SH_BYTES
     chain EDIT_CLUSTER, EDIT_BYTES
     chain HELLO_CLUSTER, HELLO_BYTES
     chain DISPLAY_CLUSTER, DISPLAY_BYTES
-%endif
     fat_value EOC                        ; /efi
     fat_value EOC                        ; /efi/boot
     fat_value EOC                        ; /efi/myos
@@ -143,13 +134,11 @@ boot_data:
 bin_directory:
     short_entry ".          ", ATTR_DIRECTORY, BIN_CLUSTER, 0
     short_entry "..         ", ATTR_DIRECTORY, 0, 0
-%ifndef KERNEL64
     short_entry "MENU    ELF", ATTR_FILE, MENU_CLUSTER, MENU_BYTES, LOWER_NAME
     short_entry "SH      ELF", ATTR_FILE, SH_CLUSTER, SH_BYTES, LOWER_NAME
     short_entry "EDIT    ELF", ATTR_FILE, EDIT_CLUSTER, EDIT_BYTES, LOWER_NAME
     short_entry "HELLO   ELF", ATTR_FILE, HELLO_CLUSTER, HELLO_BYTES, LOWER_NAME
     short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, DISPLAY_BYTES, LOWER_NAME
-%endif
     times CLUSTER_BYTES - ($ - bin_directory) db 0
 
 ; program "file", first_cluster
@@ -158,13 +147,11 @@ bin_directory:
     incbin %1
 %endmacro
 
-%ifndef KERNEL64
     program "menu.elf", MENU_CLUSTER
     program "sh.elf", SH_CLUSTER
     program "edit.elf", EDIT_CLUSTER
     program "hello.elf", HELLO_CLUSTER
     program "display.elf", DISPLAY_CLUSTER
-%endif
 
 %macro directory 3                       ; cluster, parent, entry
     times (%1 - 2) * CLUSTER_BYTES - ($ - boot_data) db 0

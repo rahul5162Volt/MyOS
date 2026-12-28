@@ -14,13 +14,7 @@ endforeach()
 
 set(SIZES ${BOOT_DEFINES})
 
-# The 64-bit image has no programs yet.
-set(PROGRAMS menu sh edit hello display)
-if("-DKERNEL64" IN_LIST BOOT_DEFINES)
-    set(PROGRAMS)
-endif()
-
-foreach(NAME ${PROGRAMS})
+foreach(NAME menu sh edit hello display)
     file(SIZE "${BUILD_DIR}/${NAME}.elf" SIZE)
     string(TOUPPER ${NAME} UPPER)
     list(APPEND SIZES -D ${UPPER}_BYTES=${SIZE})

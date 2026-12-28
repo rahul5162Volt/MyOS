@@ -28,8 +28,7 @@
 # SLOW_DISK=1 (Linux only) makes the host take 600 ms over each of the
 # first 40 disk flushes, as a busy PC can. See tools/slow-flush.c.
 #
-# KERNEL=64 is for the 64-bit image, which needs qemu-system-x86_64. It
-# runs no programs yet, so the tests that need one are reported NOT RUN.
+# KERNEL=64 is for the 64-bit image, which needs qemu-system-x86_64.
 #
 # QEMU_ARGS="..." adds QEMU options. The kernel must report that it uses
 # INTERRUPTS=<APIC|PIC> (default APIC); -machine acpi=off gives PIC.

@@ -101,3 +101,9 @@ myos_add_program(display
 )
 target_include_directories(display.elf PRIVATE ${USER_UI_INCLUDE_DIRS})
 myos_add_program(libtest ${MYOS_ROOT}/user/libtest.c)
+
+# What the 64-bit build asks of the 32-bit one (cmake/user32.cmake).
+add_custom_target(user_programs)
+foreach(NAME ${MYOS_PROGRAMS} libtest)
+    add_dependencies(user_programs ${NAME}.elf)
+endforeach()

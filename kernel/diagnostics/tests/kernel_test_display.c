@@ -52,8 +52,6 @@ int test_paging_shared_page(void)
     return ok && memory_get_free_pages() == before;
 }
 
-#ifndef MYOS_NO_USER_PROGRAMS
-
 static int test_run_display(const char* arguments, uint32_t size, int exit_code)
 {
     if (!test_vfs_mount_scratch())
@@ -108,5 +106,3 @@ int test_display_memory_refused(void)
 
     return test_run_display(arguments, sizeof(arguments), PROCESS_EXIT_FAULT(EXCEPTION_PAGE_FAULT));
 }
-
-#endif

@@ -197,11 +197,6 @@ int program_start_args(const char* path, const char* arguments, uint32_t count, 
     uint32_t entry = 0;
     uint32_t stack = 0;
 
-#ifdef MYOS_NO_USER_PROGRAMS
-    /* The 64-bit kernel can't enter user mode yet (#100). */
-    return VFS_ERROR_NOT_FOUND;
-#endif
-
     if (count > PROGRAM_ARGUMENTS_MAX || size > PROGRAM_ARGUMENT_BYTES_MAX)
     {
         return PROGRAM_ERROR_ARGUMENTS;

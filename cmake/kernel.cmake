@@ -99,13 +99,6 @@ ${DRIVER_SOURCES}
 ${MYOS_ARCH_SOURCES}
 )
 
-# Without programs: no system calls, and no tests that run one.
-if(NOT MYOS_USER_PROGRAMS)
-    add_compile_definitions(MYOS_NO_USER_PROGRAMS)
-    list(FILTER KERNEL_SOURCES EXCLUDE REGEX
-         "syscall/syscall\\.c|user_programs|kernel_test_(user|program|session|shell|menu|editor)\\.c")
-endif()
-
 set(APP_OBJECTS $<TARGET_OBJECTS:app_objects>)
 
 # --------------------------------------------------

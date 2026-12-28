@@ -19,13 +19,20 @@
 #include "syscall/syscall_numbers.h"
 #include "time/timer.h"
 #include "vfs.h"
-#include "vm_layout.h"
 
 /* Keep USER_DATA in sync with user_programs.asm. */
+#include "vm_layout.h"
+
 #define USER_CODE  0x00400000u
 #define USER_DATA  0x00500000u
 #define USER_STACK 0x00600000u
 #define STACK_SIZE (2 * MEMORY_PAGE_SIZE)
+
+/*
+ * Where the 32-bit kernel starts. A program has nothing there on either
+ * kernel, and 32 bits can name it.
+ */
+#define ABOVE_PROGRAMS 0xC0000000u
 
 typedef struct
 {
@@ -739,9 +746,9 @@ int test_syscall_file_pointers(void)
     }
 
     /* Kernel memory, nothing at all, and the program's read-only code. */
-    int passed = user_bad_file_call(LOAD(sys_bad_path), KERNEL_VIRTUAL_BASE) &&
+    int passed = user_bad_file_call(LOAD(sys_bad_path), ABOVE_PROGRAMS) &&
                  user_bad_file_call(LOAD(sys_bad_path), 0) &&
-                 user_bad_file_call(LOAD(sys_bad_read), KERNEL_VIRTUAL_BASE) &&
+                 user_bad_file_call(LOAD(sys_bad_read), ABOVE_PROGRAMS) &&
                  user_bad_file_call(LOAD(sys_bad_read), USER_CODE) &&
                  user_bad_file_call(LOAD(sys_bad_stat), USER_CODE);
 
@@ -750,7 +757,7 @@ int test_syscall_file_pointers(void)
 
     passed = passed && writer != 0 &&
              process_write_memory(writer, FILE_PATH, "/docs/notes/bad.txt", 20) &&
-             user_aim(writer, KERNEL_VIRTUAL_BASE, 0) &&
+             user_aim(writer, ABOVE_PROGRAMS, 0) &&
              user_expect_fault(writer, EXCEPTION_PAGE_FAULT) &&
              vfs_delete("/docs/notes/bad.txt") == 0;
 

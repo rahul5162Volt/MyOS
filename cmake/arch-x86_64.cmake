@@ -18,10 +18,6 @@ set(MYOS_BOOT_DEFINES -DKERNEL64)
 set(MYOS_ARCH_ENTRY ${MYOS_ARCH_DIR}/kernel_entry.asm)
 set(MYOS_ARCH_LINKER_SCRIPT ${MYOS_ARCH_DIR}/linker.ld)
 
-# No programs until it can enter user mode (#100): none are built, the
-# int 0x80 gate is missing and the tests that run one are left out.
-set(MYOS_USER_PROGRAMS OFF)
-
 set(MYOS_ARCH_SOURCES
     ${MYOS_ARCH_DIR}/arch_test.asm
     ${MYOS_ARCH_DIR}/context.c
@@ -34,5 +30,5 @@ set(MYOS_ARCH_SOURCES
     ${MYOS_ARCH_DIR}/isr.asm
     ${MYOS_ARCH_DIR}/paging.c
     ${MYOS_ARCH_DIR}/switch.asm
-    ${MYOS_ARCH_DIR}/usermode.c
+    ${MYOS_ARCH_DIR}/usermode.asm
 )

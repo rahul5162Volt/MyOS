@@ -633,18 +633,6 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
         progress(++done, total);             \
     } while (0)
 
-/* A test that runs a program: a kernel without programs leaves it out. */
-#ifdef MYOS_NO_USER_PROGRAMS
-#define KERNEL_TEST_RUN_PROGRAM(result, test)             \
-    do                                                    \
-    {                                                     \
-        kernel_test_results.result = KERNEL_TEST_NOT_RUN; \
-        progress(++done, total);                          \
-    } while (0)
-#else
-#define KERNEL_TEST_RUN_PROGRAM(result, test) KERNEL_TEST_RUN(result, test)
-#endif
-
     KERNEL_TEST_RUN(page_allocation, test_page_allocation);
     KERNEL_TEST_RUN(reserved_memory, test_reserved_memory);
     KERNEL_TEST_RUN(multiple_page_allocation, test_multiple_page_allocation);
@@ -684,24 +672,24 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(console_lines_apart, test_console_lines_apart);
     KERNEL_TEST_RUN(console_log_apart, test_console_log_apart);
     KERNEL_TEST_RUN(console_threads, test_console_threads);
-    KERNEL_TEST_RUN_PROGRAM(user_entry, test_user_mode_entry);
-    KERNEL_TEST_RUN_PROGRAM(user_faults, test_user_mode_faults);
-    KERNEL_TEST_RUN_PROGRAM(user_preemption, test_user_mode_preemption);
-    KERNEL_TEST_RUN_PROGRAM(user_memory_freed, test_user_mode_memory_freed);
-    KERNEL_TEST_RUN_PROGRAM(syscall_basics, test_syscall_basics);
-    KERNEL_TEST_RUN_PROGRAM(syscall_write, test_syscall_write);
-    KERNEL_TEST_RUN_PROGRAM(syscall_exit, test_syscall_exit);
-    KERNEL_TEST_RUN_PROGRAM(syscall_bad_gate, test_syscall_bad_gate);
-    KERNEL_TEST_RUN_PROGRAM(syscall_two_programs, test_syscall_two_programs);
-    KERNEL_TEST_RUN_PROGRAM(isolation_bad_pointers, test_isolation_bad_pointers);
-    KERNEL_TEST_RUN_PROGRAM(isolation_kernel_memory, test_isolation_kernel_memory);
-    KERNEL_TEST_RUN_PROGRAM(isolation_other_process, test_isolation_other_process);
-    KERNEL_TEST_RUN_PROGRAM(isolation_neighbor, test_isolation_neighbor);
+    KERNEL_TEST_RUN(user_entry, test_user_mode_entry);
+    KERNEL_TEST_RUN(user_faults, test_user_mode_faults);
+    KERNEL_TEST_RUN(user_preemption, test_user_mode_preemption);
+    KERNEL_TEST_RUN(user_memory_freed, test_user_mode_memory_freed);
+    KERNEL_TEST_RUN(syscall_basics, test_syscall_basics);
+    KERNEL_TEST_RUN(syscall_write, test_syscall_write);
+    KERNEL_TEST_RUN(syscall_exit, test_syscall_exit);
+    KERNEL_TEST_RUN(syscall_bad_gate, test_syscall_bad_gate);
+    KERNEL_TEST_RUN(syscall_two_programs, test_syscall_two_programs);
+    KERNEL_TEST_RUN(isolation_bad_pointers, test_isolation_bad_pointers);
+    KERNEL_TEST_RUN(isolation_kernel_memory, test_isolation_kernel_memory);
+    KERNEL_TEST_RUN(isolation_other_process, test_isolation_other_process);
+    KERNEL_TEST_RUN(isolation_neighbor, test_isolation_neighbor);
     KERNEL_TEST_RUN(font_printable_ascii, test_font_printable_ascii);
     KERNEL_TEST_RUN(font_blending, test_font_blending);
     KERNEL_TEST_RUN(calculator_eval, test_calculator_eval);
-    KERNEL_TEST_RUN_PROGRAM(editor_lines, test_editor_lines);
-    KERNEL_TEST_RUN_PROGRAM(editor_selection, test_editor_selection);
+    KERNEL_TEST_RUN(editor_lines, test_editor_lines);
+    KERNEL_TEST_RUN(editor_selection, test_editor_selection);
     KERNEL_TEST_RUN(sync_wait_queue, test_sync_wait_queue);
     KERNEL_TEST_RUN(sync_mutex_exclusion, test_sync_mutex_exclusion);
     KERNEL_TEST_RUN(sync_mutex_blocking, test_sync_mutex_blocking);
@@ -710,12 +698,12 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(input_key_events, test_input_key_events);
     KERNEL_TEST_RUN(input_blocking_read, test_input_blocking_read);
     KERNEL_TEST_RUN(input_killed_reader, test_input_killed_reader);
-    KERNEL_TEST_RUN_PROGRAM(input_read_key_call, test_syscall_read_key);
+    KERNEL_TEST_RUN(input_read_key_call, test_syscall_read_key);
     KERNEL_TEST_RUN(input_mouse_packets, test_input_mouse_packets);
     KERNEL_TEST_RUN(input_mouse_events, test_input_mouse_events);
     KERNEL_TEST_RUN(clock_decode, test_clock_decode);
     KERNEL_TEST_RUN(clock_ticks, test_clock_ticks);
-    KERNEL_TEST_RUN_PROGRAM(clock_time_call, test_syscall_time);
+    KERNEL_TEST_RUN(clock_time_call, test_syscall_time);
     KERNEL_TEST_RUN(disk_block_bounds, test_disk_block_bounds);
     KERNEL_TEST_RUN(disk_cache, test_disk_cache);
     KERNEL_TEST_RUN(disk_retry, test_disk_retry);
@@ -735,27 +723,27 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(fat_full, test_fat_full);
     KERNEL_TEST_RUN(vfs_write, test_vfs_write);
     KERNEL_TEST_RUN(fat_folders, test_fat_folders);
-    KERNEL_TEST_RUN_PROGRAM(syscall_file_write, test_syscall_file_write);
-    KERNEL_TEST_RUN_PROGRAM(program_run, test_program_run);
-    KERNEL_TEST_RUN_PROGRAM(program_memory, test_program_memory);
-    KERNEL_TEST_RUN_PROGRAM(program_refused, test_program_refused);
-    KERNEL_TEST_RUN_PROGRAM(program_library, test_program_library);
-    KERNEL_TEST_RUN_PROGRAM(syscall_files, test_syscall_files);
-    KERNEL_TEST_RUN_PROGRAM(syscall_file_pointers, test_syscall_file_pointers);
+    KERNEL_TEST_RUN(syscall_file_write, test_syscall_file_write);
+    KERNEL_TEST_RUN(program_run, test_program_run);
+    KERNEL_TEST_RUN(program_memory, test_program_memory);
+    KERNEL_TEST_RUN(program_refused, test_program_refused);
+    KERNEL_TEST_RUN(program_library, test_program_library);
+    KERNEL_TEST_RUN(syscall_files, test_syscall_files);
+    KERNEL_TEST_RUN(syscall_file_pointers, test_syscall_file_pointers);
 
-    KERNEL_TEST_RUN_PROGRAM(shell_commands, test_shell_commands);
-    KERNEL_TEST_RUN_PROGRAM(shell_programs, test_shell_programs);
-    KERNEL_TEST_RUN_PROGRAM(shell_folders, test_shell_folders);
-    KERNEL_TEST_RUN_PROGRAM(editor_files, test_editor_files);
-    KERNEL_TEST_RUN_PROGRAM(menu_program, test_menu_program);
-    KERNEL_TEST_RUN_PROGRAM(boot_programs, test_boot_programs);
+    KERNEL_TEST_RUN(shell_commands, test_shell_commands);
+    KERNEL_TEST_RUN(shell_programs, test_shell_programs);
+    KERNEL_TEST_RUN(shell_folders, test_shell_folders);
+    KERNEL_TEST_RUN(editor_files, test_editor_files);
+    KERNEL_TEST_RUN(menu_program, test_menu_program);
+    KERNEL_TEST_RUN(boot_programs, test_boot_programs);
     KERNEL_TEST_RUN(screen_one_holder, test_screen_one_holder);
     KERNEL_TEST_RUN(paging_shared_page, test_paging_shared_page);
-    KERNEL_TEST_RUN_PROGRAM(display_program, test_display_program);
-    KERNEL_TEST_RUN_PROGRAM(display_memory_refused, test_display_memory_refused);
-    KERNEL_TEST_RUN_PROGRAM(display_windows, test_display_windows);
-    KERNEL_TEST_RUN_PROGRAM(display_mouse_refused, test_display_mouse_refused);
-    KERNEL_TEST_RUN_PROGRAM(display_apps, test_display_apps);
+    KERNEL_TEST_RUN(display_program, test_display_program);
+    KERNEL_TEST_RUN(display_memory_refused, test_display_memory_refused);
+    KERNEL_TEST_RUN(display_windows, test_display_windows);
+    KERNEL_TEST_RUN(display_mouse_refused, test_display_mouse_refused);
+    KERNEL_TEST_RUN(display_apps, test_display_apps);
     KERNEL_TEST_RUN(usb_keyboard, test_usb_keyboard);
     KERNEL_TEST_RUN(usb_key_repeat, test_usb_key_repeat);
     KERNEL_TEST_RUN(usb_mouse, test_usb_mouse);
@@ -766,8 +754,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(acpi_madt, test_acpi_madt);
     KERNEL_TEST_RUN(interrupt_routing, test_interrupt_routing);
     KERNEL_TEST_RUN(timer_rate, test_timer_rate);
-    KERNEL_TEST_RUN_PROGRAM(float_registers, test_user_float_registers);
-    KERNEL_TEST_RUN_PROGRAM(float_fault, test_user_float_fault);
+    KERNEL_TEST_RUN(float_registers, test_user_float_registers);
+    KERNEL_TEST_RUN(float_fault, test_user_float_fault);
     KERNEL_TEST_RUN(diagnostics_pages, test_diagnostics_pages);
     KERNEL_TEST_RUN(boot_memory, test_boot_memory);
     KERNEL_TEST_RUN(boot_disk_choice, test_boot_disk_choice);

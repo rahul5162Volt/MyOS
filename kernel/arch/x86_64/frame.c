@@ -24,9 +24,13 @@ uintptr_t arch_fault_address(void)
     return value;
 }
 
+/*
+ * The callers are 32-bit programs, so only the low halves count: the
+ * processor does not promise anything about the rest.
+ */
 uintptr_t arch_syscall_number(const exception_frame_t* frame)
 {
-    return frame->rax;
+    return (uint32_t)frame->rax;
 }
 
 uintptr_t arch_syscall_argument(const exception_frame_t* frame, unsigned index)
@@ -34,11 +38,11 @@ uintptr_t arch_syscall_argument(const exception_frame_t* frame, unsigned index)
     switch (index)
     {
         case 0:
-            return frame->rbx;
+            return (uint32_t)frame->rbx;
         case 1:
-            return frame->rcx;
+            return (uint32_t)frame->rcx;
         case 2:
-            return frame->rdx;
+            return (uint32_t)frame->rdx;
         default:
             return 0;
     }
