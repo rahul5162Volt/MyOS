@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. Next: the shell (#23), which needs a system call that starts a program with arguments; see `ROADMAP.md`.
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. The shell (#23, `user/sh.c`) is done. Next: #24, editor and menu as user programs, then #25, boot flow; see `ROADMAP.md`.
 
 ## Bugs and gaps
 
@@ -15,6 +15,9 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - A thread killed while holding a mutex releases it; the data behind it may be half updated.
 - System calls run with interrupts off. A blocking call sleeps; a slow one would need to enable them.
 - One key queue for everything: any program can read keys. Fine while programs run one at a time.
+- The shell has no working directory, command history, Ctrl+C or background jobs; a stuck program needs a restart.
+- The shell is on the scratch disk (`/bin/sh.elf`): `os.bin` alone, as in a release, has no shell. Step #25 has to solve this.
+- `run` loads the program with interrupts off.
 - The shell has no working directory, command history, Ctrl+C or background jobs; a stuck program needs a restart.
 - The shell is on the scratch disk (`/bin/sh.elf`): `os.bin` alone, as in a release, has no shell. Step #25 has to solve this.
 - `run` loads the program with interrupts off.
