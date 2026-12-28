@@ -7,7 +7,7 @@
 #include "lib/string.h"
 #include "vfs.h"
 
-#define TEST_ROOT_ITEMS 6
+#define TEST_ROOT_ITEMS 7
 
 int test_vfs_mount_scratch(void)
 {

@@ -590,12 +590,12 @@ int test_syscall_files(void)
         const vfs_stat_t* stat = (const vfs_stat_t*)(page + FILE_STAT);
         const uint32_t* result = data->result;
 
-        /* "Hello from FAT\n" is 15 bytes; the root has 6 entries. */
+        /* "Hello from FAT\n" is 15 bytes; the root has 7 entries. */
         passed = result[0] == 0 && result[1] == 6 && result[2] == 9 && result[3] == 0 &&
                  result[4] == 0 && result[5] == (uint32_t)VFS_ERROR_BAD_HANDLE && result[6] == 0 &&
                  memcmp(page + FILE_DATA, "Hello from FAT\n", 15) == 0 && stat->size == 15 &&
                  stat->type == VFS_TYPE_FILE && result[7] == 0 && result[8] == 0 &&
-                 result[9] == 6 && result[10] == 1 &&
+                 result[9] == 7 && result[10] == 1 &&
                  ((const vfs_dir_entry_t*)(page + DIR_ENTRY))->name[0] != '\0';
     }
 

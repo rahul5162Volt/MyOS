@@ -39,3 +39,7 @@
 | Open files live in a per-process table behind a mutex | Threads can share handles without one closing a file another is reading; everything goes with the process. |
 | File calls run with interrupts off and `read` returns at most 2 KiB | A thread can't be killed halfway through a disk transfer, and each call stays short. |
 | A system call's results go only to memory the program may write | The loader's copy ignores read-only pages; a program must not use a call to write its own code. |
+| Programs are static ELF32 executables linked at 4 MiB, with code and data on separate pages | No relocation or dynamic linker needed, and code stays read-only. |
+| The loader reads the whole file into the kernel heap first (1 MiB limit) | Simple, needs no seeking, and a bad file is checked against its real size. |
+| A program's stack is 64 KiB at the top of its space, with unmapped pages above and below | An overflow faults instead of overwriting data. |
+| Test programs take fixed 16 KiB slots on the NASM-built test volume | NASM can't size the FAT chain from the file, and the Windows build needs no new tools. |

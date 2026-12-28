@@ -35,6 +35,13 @@
 %define BIG_PIECE       10
 %define MANY_FILES      40
 
+; Programs from user/, padded to a fixed size so that their cluster
+; chains don't depend on how big the compiler makes them.
+%define BIN_CLUSTER     360
+%define HELLO_CLUSTER   361
+%define PROGRAM_CLUSTERS 16
+%define PROGRAM_BYTES   (PROGRAM_CLUSTERS * CLUSTER_BYTES)
+
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
 %macro short_entry 4-5 0
     db %1
@@ -123,6 +130,14 @@
         %endif
         %assign %%c %%c + 2
     %endrep
+    times (BIN_CLUSTER * 3 / 2) - ($ - %%start) db 0
+    fat_pair EOC, HELLO_CLUSTER + 1      ; bin, hello.elf
+    %assign %%c HELLO_CLUSTER + 1
+    %rep (PROGRAM_CLUSTERS - 2) / 2
+        fat_pair %%c + 1, %%c + 2
+        %assign %%c %%c + 2
+    %endrep
+    fat_pair EOC, 0
     times FAT_SECTORS * SECTOR - ($ - %%start) db 0
 %endmacro
 
@@ -172,6 +187,7 @@ root_start:
     short_entry "DOCS       ", ATTR_DIRECTORY, 4, 0, LOWER_NAME
     short_entry "MANY       ", ATTR_DIRECTORY, 7, 0, LOWER_NAME
     short_entry "BIG     BIN", ATTR_FILE, BIG_FIRST, BIG_BYTES
+    short_entry "BIN        ", ATTR_DIRECTORY, BIN_CLUSTER, 0, LOWER_NAME
     times ROOT_ENTRIES * 32 - ($ - root_start) db 0
 
 ; ---- clusters, from number 2 ------------------------------------
@@ -234,5 +250,15 @@ deep_end:
     dd word
     %assign word word + 1
 %endrep
+
+    cluster BIN_CLUSTER
+    short_entry ".          ", ATTR_DIRECTORY, BIN_CLUSTER, 0
+    short_entry "..         ", ATTR_DIRECTORY, 0, 0
+    short_entry "HELLO   ELF", ATTR_FILE, HELLO_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+
+    cluster HELLO_CLUSTER
+hello_program:
+    incbin "hello.elf"
+    times PROGRAM_BYTES - ($ - hello_program) db 0
 
     times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0
