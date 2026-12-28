@@ -88,10 +88,11 @@ static volatile uint32_t* apic_map(uint32_t physical, uint32_t size)
 
 static int apic_cpu_has_one(void)
 {
-    uint32_t a;
-    uint32_t b;
-    uint32_t c;
-    uint32_t d;
+    /* __get_cpuid wants unsigned int; uint32_t is unsigned long on i686-elf. */
+    unsigned int a;
+    unsigned int b;
+    unsigned int c;
+    unsigned int d;
 
     return __get_cpuid(1, &a, &b, &c, &d) && (d & CPUID_FEATURE_APIC) != 0;
 }
