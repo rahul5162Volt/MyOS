@@ -36,7 +36,8 @@ typedef struct process
     int exit_code;         /* 0 unless process_exit() set it */
     thread_t* waiter;      /* thread in process_wait */
 
-    vfs_files_t files; /* what its file calls have open */
+    vfs_files_t files;  /* what its file calls have open */
+    uint32_t heap_size; /* bytes mapped from SYSCALL_HEAP_BASE; whole pages */
 
     struct process* next; /* list of all processes */
 } process_t;
@@ -52,6 +53,13 @@ process_t* process_create(const char* name);
  * before a failure stay with the process and are freed with it.
  */
 int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint32_t flags);
+
+/*
+ * Grows the program's heap by at least `bytes`, in whole pages. Returns
+ * the address where it ended before, or 0 if that would pass
+ * SYSCALL_HEAP_MAX or memory ran out.
+ */
+uint32_t process_grow_heap(process_t* process, uint32_t bytes);
 
 /* Starts a thread in the process. 0 if out of memory. */
 thread_t* process_start_thread(process_t* process, const char* name, thread_entry_t entry,

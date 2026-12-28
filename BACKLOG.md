@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. Next: v0.5 (shell); see `ROADMAP.md`.
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. Next: the shell (#23), which needs a system call that starts a program with arguments; see `ROADMAP.md`.
 
 ## Bugs and gaps
 
@@ -25,6 +25,7 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - Directories can't be created or removed, and files can't be renamed. No seek or append to an existing file: `create` empties it.
 - A long file write runs with interrupts off (2 KiB per call). A kernel thread killed in the middle of a write can leave a lost cluster.
 - One lock for the whole filesystem, so file calls take turns.
+- The heap only grows; freed memory returns to the system when the process ends. Programs have no `scanf` or line input yet.
 - Programs get no arguments, and there is no system call to start one (needed by the shell, v0.5).
 
 ## Ideas

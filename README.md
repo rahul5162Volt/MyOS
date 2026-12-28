@@ -51,6 +51,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] FAT12/16/32 filesystem, read only
 - [x] Virtual filesystem and file system calls (`open`, `read`, `close`, `stat`, directory listing)
 - [x] Creating, writing and deleting files (`create`, `write`, `delete`)
+- [x] C library for programs (strings, `printf`, `malloc`, system call wrappers)
 
 ---
 
@@ -575,7 +576,7 @@ Initial commands:
 
 ## Milestone 29 — Native Development
 
-- [ ] Standard C library
+- [x] Standard C library (small: strings, `printf`, `malloc`, system calls)
 - [ ] C runtime
 - [ ] System headers
 - [ ] Static libraries
@@ -669,7 +670,7 @@ MyOS/
 
 # Current Status
 
-MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (86 tests, all passing).
+MyOS boots in QEMU through the bootloader into the 32-bit C kernel and runs the kernel diagnostics (87 tests, all passing).
 
 The kernel now has:
 
@@ -688,11 +689,12 @@ The kernel now has:
 - A real-time clock, and ATA disks read and written in PIO mode through a block device layer
 - A FAT12, FAT16 and FAT32 filesystem (read, create, write, delete) with long file names, on a whole disk or a partition
 - A virtual filesystem with file system calls, and an ELF loader that runs programs from disk
+- A small C library for programs: strings, `printf`, `malloc` on a growable heap, and the system calls
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**Current development target: v0.5, shell and first apps (see [ROADMAP.md](ROADMAP.md)).**
+**Current development target: v0.5, a shell and the first apps (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 

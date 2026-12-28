@@ -48,3 +48,5 @@
 | One lock for the whole VFS | A write changes the table and directories every other call reads; there is only one volume. |
 | FAT writes are ordered so a power cut leaves at worst unused clusters marked used | A repair tool can reclaim them; two files never share a cluster. |
 | The FAT32 free-space hint is marked unknown, not maintained | Other systems recount it; a wrong number would be worse. |
+| Programs link a C library of our own that reuses the kernel's string and formatting code | One copy to test; no outside dependency. |
+| One heap call, `sbrk`, that only grows, up to 16 MiB | All `malloc` needs; the limit keeps one program from taking all memory. |

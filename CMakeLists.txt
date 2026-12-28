@@ -117,6 +117,7 @@ add_custom_command(
     DEPENDS
         ${MYOS_ROOT}/tools/scratch_disk.asm
         hello.elf
+        libtest.elf
 
     COMMENT "Creating scratch disk..."
 )
