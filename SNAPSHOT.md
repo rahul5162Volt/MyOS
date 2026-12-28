@@ -8,7 +8,7 @@ After boot: splash with self-tests -> home menu (Shell highlighted). The test pa
 
 | Path | What is there |
 | --- | --- |
-| `kernel/cpu/` | GDT, TSS, port I/O, entry into ring 3, restart |
+| `kernel/cpu/` | GDT, TSS, floating-point registers (`fpu.h`; only programs use them), port I/O, entry into ring 3, restart |
 | `kernel/interrupts/` | IDT, interrupt stubs, exception handler. `irq.h` uses the local APIC and IO-APIC (`apic.h`) when the PC has them, else PIC and PIT. ISA IRQ n is vector 32+n either way; the APIC timer arrives as IRQ0 |
 | `kernel/memory/` | Page-frame allocator, paging and address spaces, heap; layout in `vm_layout.h` |
 | `kernel/sched/` | Preemptive round-robin threads |

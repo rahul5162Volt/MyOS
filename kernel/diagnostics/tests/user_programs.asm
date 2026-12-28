@@ -79,6 +79,94 @@ FILE_DATA equ 256
 FILE_STAT equ 320
 DIR_ENTRY equ 512
 
+; Each copy fills the floating-point registers from its letter, then
+; checks them again and again while other copies do the same. RESULT 0
+; is 1 if they started empty and nothing changed them. ADDRESS says
+; whether the CPU has SSE.
+FPU_ENV    equ TEXT             ; 28 bytes
+FPU_WORD   equ TEXT + 32        ; control word to load
+FPU_SEEN   equ TEXT + 36
+FPU_MXCSR  equ TEXT + 40
+
+PROGRAM fpu_keep
+    fnstenv [USER_DATA + FPU_ENV]
+    cmp word [USER_DATA + FPU_ENV], 0x037F      ; control word after FNINIT
+    jne .done
+    cmp word [USER_DATA + FPU_ENV + 8], 0xFFFF  ; every register empty
+    jne .done
+
+    mov eax, [USER_DATA + LETTER]
+    and eax, 3
+    mov ebx, eax
+    shl ebx, 10                 ; the x87 rounding mode
+    or ebx, 0x037F
+    mov [USER_DATA + FPU_WORD], ebx
+    fldcw [USER_DATA + FPU_WORD]
+    fild dword [USER_DATA + LETTER]
+
+    cmp dword [USER_DATA + ADDRESS], 0
+    je .filled
+    movd xmm0, [USER_DATA + LETTER]
+    movd xmm7, [USER_DATA + LETTER]
+    shl eax, 13                 ; and the SSE one
+    or eax, 0x1F80
+    mov [USER_DATA + FPU_MXCSR], eax
+    ldmxcsr [USER_DATA + FPU_MXCSR]
+
+.filled:
+    mov ebp, 50
+.again:
+    SYSCALL SYS_YIELD
+    mov ecx, 100000             ; long enough to be preempted
+.spin:
+    dec ecx
+    jnz .spin
+
+    fist dword [USER_DATA + FPU_SEEN]
+    mov eax, [USER_DATA + LETTER]
+    cmp eax, [USER_DATA + FPU_SEEN]
+    jne .done
+    fnstcw [USER_DATA + FPU_SEEN]
+    mov ax, [USER_DATA + FPU_WORD]
+    cmp ax, [USER_DATA + FPU_SEEN]
+    jne .done
+
+    cmp dword [USER_DATA + ADDRESS], 0
+    je .next
+    movd eax, xmm0
+    cmp eax, [USER_DATA + LETTER]
+    jne .done
+    movd eax, xmm7
+    cmp eax, [USER_DATA + LETTER]
+    jne .done
+    stmxcsr [USER_DATA + FPU_SEEN]
+    mov eax, [USER_DATA + FPU_SEEN]
+    and eax, ~0x3F              ; without the exception flags
+    cmp eax, [USER_DATA + FPU_MXCSR]
+    jne .done
+
+.next:
+    dec ebp
+    jnz .again
+
+    mov eax, 1
+    STORE 0
+.done:
+    SYSCALL SYS_EXIT, 0
+END_PROGRAM fpu_keep
+
+; Unmasks "divide by zero" and divides by zero.
+PROGRAM fpu_fault
+    mov dword [USER_DATA + TEXT], 0x037B
+    fldcw [USER_DATA + TEXT]
+    fld1
+    fldz
+    fdivp st1, st0
+    fwait
+    mov dword [USER_DATA + AFTER], 1
+    ud2
+END_PROGRAM fpu_fault
+
 ; Reads a file in two parts, stats it, lists the root and leaves a file
 ; open behind.
 PROGRAM sys_files

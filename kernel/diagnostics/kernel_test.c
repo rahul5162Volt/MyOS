@@ -26,6 +26,7 @@
 #include "tests/kernel_test_fat_write.h"
 #include "tests/kernel_test_vfs.h"
 #include "console/console.h"
+#include "cpu/fpu.h"
 #include "ui/kernel_test_ui.h"
 #include "ui/kernel_test_ui_config.h"
 
@@ -346,6 +347,19 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
+    else if (page == 11)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section(fpu_has_sse() ? "Floating Point: x87 and SSE"
+                                             : "Floating Point: x87");
+
+        kernel_test_ui_test("Programs keep registers", kernel_test_results.float_registers);
+
+        kernel_test_ui_test("Float error ends program", kernel_test_results.float_fault);
+
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
 }
 
 static void kernel_test_log(const char* name, int passed, uint32_t* passed_count,
@@ -485,6 +499,9 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("interrupt_routing", r->interrupt_routing, &passed, &failed);
     kernel_test_log("timer_rate", r->timer_rate, &passed, &failed);
 
+    kernel_test_log("float_registers", r->float_registers, &passed, &failed);
+    kernel_test_log("float_fault", r->float_fault, &passed, &failed);
+
     kprintf("TESTS DONE: %u passed, %u failed\n", (unsigned)passed, (unsigned)failed);
 
     return failed;
@@ -602,6 +619,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(acpi_madt, test_acpi_madt);
     KERNEL_TEST_RUN(interrupt_routing, test_interrupt_routing);
     KERNEL_TEST_RUN(timer_rate, test_timer_rate);
+    KERNEL_TEST_RUN(float_registers, test_user_float_registers);
+    KERNEL_TEST_RUN(float_fault, test_user_float_fault);
 
 #undef KERNEL_TEST_RUN
 

@@ -115,6 +115,103 @@ static void format_unsigned(const format_output_t* output, uint64_t value, unsig
     }
 }
 
+#ifdef FORMAT_FLOAT
+
+#define FORMAT_DECIMALS_DEFAULT 6
+#define FORMAT_DECIMALS_MAX     9
+#define FORMAT_INTEGER_LIMIT    18446744073709551616.0 /* 2^64 */
+
+/* Writes the digits of `value`, at least `minimum` of them, backwards. */
+static int format_digits_reversed(char* buffer, uint64_t value, int minimum)
+{
+    int length = 0;
+
+    while (value != 0 || length < minimum)
+    {
+        buffer[length++] = (char)('0' + value % 10);
+        value /= 10;
+    }
+
+    return length;
+}
+
+static void format_double(const format_output_t* output, double value, int decimals, int width,
+                          char pad, int left_align)
+{
+    char text[32]; /* backwards: 9 decimals, the point, 20 digits */
+    int length = 0;
+    int negative = __builtin_signbit(value) != 0;
+
+    value = negative ? -value : value;
+
+    if (__builtin_isnan(value) || value >= FORMAT_INTEGER_LIMIT)
+    {
+        const char* word = __builtin_isnan(value) ? "nan" : __builtin_isinf(value) ? "fni" : "fvo";
+
+        for (int i = 0; i < 3; ++i)
+        {
+            text[length++] = word[i];
+        }
+
+        pad = ' ';
+    }
+    else
+    {
+        uint32_t scale = 1;
+
+        for (int i = 0; i < decimals; ++i)
+        {
+            scale *= 10;
+        }
+
+        uint64_t integer = (uint64_t)value;
+        uint32_t fraction = (uint32_t)((value - (double)integer) * scale + 0.5);
+
+        if (fraction >= scale)
+        {
+            fraction -= scale;
+            ++integer;
+        }
+
+        if (decimals > 0)
+        {
+            length = format_digits_reversed(text, fraction, decimals);
+            text[length++] = '.';
+        }
+
+        length += format_digits_reversed(text + length, integer, 1);
+    }
+
+    int total = length + negative;
+
+    if (negative && pad == '0')
+    {
+        format_put(output, '-');
+    }
+
+    if (!left_align)
+    {
+        format_pad(output, width - total, pad);
+    }
+
+    if (negative && pad != '0')
+    {
+        format_put(output, '-');
+    }
+
+    while (length > 0)
+    {
+        format_put(output, text[--length]);
+    }
+
+    if (left_align)
+    {
+        format_pad(output, width - total, ' ');
+    }
+}
+
+#endif
+
 void format_write(format_put_t put, void* context, const char* format, va_list arguments)
 {
     format_output_t output = {put, context};
@@ -151,6 +248,25 @@ void format_write(format_put_t put, void* context, const char* format, va_list a
             width = width * 10 + (*format - '0');
             ++format;
         }
+
+#ifdef FORMAT_FLOAT
+        int decimals = FORMAT_DECIMALS_DEFAULT;
+
+        if (*format == '.')
+        {
+            decimals = 0;
+
+            for (++format; *format >= '0' && *format <= '9'; ++format)
+            {
+                decimals = decimals * 10 + (*format - '0');
+
+                if (decimals > FORMAT_DECIMALS_MAX)
+                {
+                    decimals = FORMAT_DECIMALS_MAX;
+                }
+            }
+        }
+#endif
 
         if (format[0] == 'l' && format[1] == 'l')
         {
@@ -203,6 +319,12 @@ void format_write(format_put_t put, void* context, const char* format, va_list a
                 format_unsigned(&output, (uintptr_t)va_arg(arguments, void*), 16, 0, 0, 8, '0', 0);
                 break;
 
+#ifdef FORMAT_FLOAT
+            case 'f':
+                format_double(&output, va_arg(arguments, double), decimals, width, pad, left_align);
+                break;
+
+#endif
             case '%':
                 format_put(&output, '%');
                 break;

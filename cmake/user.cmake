@@ -23,6 +23,8 @@ add_library(myos_libc STATIC
     ${MYOS_ROOT}/kernel/lib/string.c
 )
 
+# Programs have floating point, so their printf does %f.
+target_compile_definitions(myos_libc PRIVATE FORMAT_FLOAT)
 target_include_directories(myos_libc PUBLIC ${MYOS_ROOT}/user/lib)
 target_compile_options(myos_libc PRIVATE "$<$<COMPILE_LANGUAGE:C>:${USER_C_OPTIONS}>")
 
