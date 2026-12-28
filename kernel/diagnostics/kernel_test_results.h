@@ -99,6 +99,9 @@ typedef struct
     int boot_programs;
     int pci_scan;
     int pci_host_bridge;
+    int acpi_madt;
+    int interrupt_routing;
+    int timer_rate;
 } kernel_test_results_t;
 
 #endif

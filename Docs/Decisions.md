@@ -64,3 +64,6 @@
 | A missing PS/2 mouse is not a failed test | A real PC without one must still boot clean; CI checks that QEMU's mouse starts. |
 | Boot ends at the home menu with Shell highlighted, not inside the shell; diagnostics run on every boot | Keeps the approved home screen, and CI reads the test report without extra input. |
 | PCI is read through configuration ports `0xCF8`/`0xCFC`, trying every bus, once at boot | Works on any PC this kernel boots on, needs no ACPI tables and no walking of bridges. |
+| The APIC is used when the CPU and the ACPI MADT offer it, else the PIC and PIT stay | Old PCs and odd firmware still boot; CI boots both ways. |
+| The local APIC timer is measured against PIT channel 2, polled | Its frequency differs between PCs, and polling needs no interrupts. |
+| APIC interrupts keep the PIC's vector numbers, and its timer arrives as IRQ0 | Handlers and counters don't care which controller delivered. |

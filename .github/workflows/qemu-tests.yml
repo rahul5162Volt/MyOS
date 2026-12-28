@@ -51,6 +51,13 @@ jobs:
       - name: Boot test, 3 GB RAM
         run: tools/qemu-test.sh build/os.bin 3G
 
+      # A PC with no APIC tables must still work on the old PIC and PIT.
+      - name: Boot test, no ACPI (PIC and PIT)
+        run: |
+          mkdir -p build/pic
+          QEMU_ARGS="-machine acpi=off" INTERRUPTS=PIC LOG_DIR=build/pic \
+            tools/qemu-test.sh build/os.bin 128M
+
       # The same files, but on volumes formatted and filled by Linux tools.
       - name: Boot tests, FAT12, FAT16 and FAT32 from mkfs.fat
         run: |
@@ -84,5 +91,6 @@ jobs:
             build/serial-*.log
             build/qemu-*.log
             build/fat*/*.log
+            build/pic/*.log
             build/os.bin
           if-no-files-found: ignore

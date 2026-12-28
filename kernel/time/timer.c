@@ -1,15 +1,34 @@
 #include "timer.h"
 
 #include "cpu/cpu.h"
+#include "interrupts/apic.h"
+#include "interrupts/irq.h"
 #include "interrupts/pit.h"
+#include "kprintf.h"
 #include "sched/thread.h"
 
 static volatile uint64_t timer_tick_count;
+static int timer_apic;
 
 void timer_initialize(void)
 {
     timer_tick_count = 0;
+
+    if (irq_uses_apic() && apic_timer_start(TIMER_HZ, IRQ_FIRST_VECTOR))
+    {
+        timer_apic = 1;
+        kprintf("Timer: local APIC\n");
+        return;
+    }
+
     pit_initialize(TIMER_HZ);
+    irq_enable(0);
+    kprintf("Timer: PIT\n");
+}
+
+int timer_uses_apic(void)
+{
+    return timer_apic;
 }
 
 void timer_irq_handler(void)

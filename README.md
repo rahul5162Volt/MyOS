@@ -396,9 +396,9 @@ These components are important for the OS, but they are **not counted as complet
 - [x] Port I/O abstraction
 - [ ] Device interface
 - [x] Device discovery
-- [ ] PIC
-- [ ] APIC
-- [ ] PIT
+- [x] PIC
+- [x] APIC
+- [x] PIT
 - [ ] RTC / CMOS
 - [x] PCI
 

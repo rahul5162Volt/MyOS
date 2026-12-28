@@ -11,7 +11,6 @@
 #include "cpu/gdt.h"
 #include "interrupts/idt.h"
 #include "interrupts/irq.h"
-#include "interrupts/pic.h"
 #include "time/timer.h"
 #include "sched/thread.h"
 #include "memory.h"
@@ -114,13 +113,17 @@ static kernel_status_t kernel_initialize(void)
     idt_initialize();
     idt_load();
 
-    pic_initialize();
     irq_initialize();
-    pic_unmask_irq(0);
+
+    /*
+     * Before the devices start talking: the IO-APIC drops an edge that
+     * arrives while its input is masked. Nothing is delivered until sti.
+     */
+    irq_enable(1);
+    irq_enable(12);
+
     ps2_initialize();
     mouse_set_bounds(video_info->width, video_info->height);
-    pic_unmask_irq(1);
-    pic_unmask_irq(12);
     timer_initialize();
 
     scheduler_initialize();

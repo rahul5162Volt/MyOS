@@ -3,6 +3,7 @@
 # --------------------------------------------------
 
 set(DRIVER_SOURCES
+    ${MYOS_ROOT}/drivers/acpi/acpi.c
     ${MYOS_ROOT}/drivers/disk/ata.c
     ${MYOS_ROOT}/drivers/disk/block.c
     ${MYOS_ROOT}/drivers/input/input.c
