@@ -77,6 +77,11 @@ typedef struct
     int fat_directories;
     int fat_large_file;
     int fat_damaged;
+    int vfs_open_read;
+    int vfs_directories;
+    int vfs_errors;
+    int syscall_files;
+    int syscall_file_pointers;
 } kernel_test_results_t;
 
 #endif

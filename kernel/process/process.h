@@ -4,10 +4,11 @@
 #include <stdint.h>
 
 #include "sched/thread.h"
+#include "vfs.h"
 
 /*
- * A process is a PID, a page directory of its own and a list of
- * threads. Processes share the kernel half of memory and nothing else.
+ * A process is a PID, a page directory of its own, a list of threads
+ * and a table of open files. Processes share the kernel half of memory and nothing else.
  * A thread of a process runs either kernel code (ring 0) or a program
  * in its own memory (ring 3). A CPU exception in ring 3 ends the whole
  * process, with exit code PROCESS_EXIT_FAULT(vector).
@@ -34,6 +35,8 @@ typedef struct process
     uint32_t live_threads; /* those that haven't ended */
     int exit_code;         /* 0 unless process_exit() set it */
     thread_t* waiter;      /* thread in process_wait */
+
+    vfs_files_t files; /* what its file calls have open */
 
     struct process* next; /* list of all processes */
 } process_t;
@@ -67,6 +70,15 @@ int process_write_memory(process_t* process, uint32_t address, const void* data,
  * every kernel address).
  */
 int process_read_memory(const process_t* process, uint32_t address, void* buffer, uint32_t size);
+
+/*
+ * Like process_write_memory(), but for a system call's results: it
+ * also returns 0 if any of the range is read-only for the program.
+ */
+int process_copy_to(process_t* process, uint32_t address, const void* data, uint32_t size);
+
+/* Whether the program may write all of [address, address + size). */
+int process_memory_writable(const process_t* process, uint32_t address, uint32_t size);
 
 /*
  * Starts a thread that runs in ring 3 from `entry` with its stack

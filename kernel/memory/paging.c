@@ -402,6 +402,21 @@ int paging_translate_user(uint32_t directory, uint32_t virtual_address, uint32_t
     return 1;
 }
 
+int paging_user_writable(uint32_t directory, uint32_t virtual_address)
+{
+    if (!paging_translate_user(directory, virtual_address, 0))
+    {
+        return 0;
+    }
+
+    uint32_t entry =
+        ((const uint32_t*)PHYS_TO_VIRT(directory))[paging_directory_index(virtual_address)];
+    uint32_t page = ((const uint32_t*)PHYS_TO_VIRT(
+        entry & PAGING_FRAME_MASK))[paging_table_index(virtual_address)];
+
+    return (entry & page & PAGE_WRITABLE) != 0;
+}
+
 static uint32_t paging_read_cr3(void)
 {
     uint32_t cr3;

@@ -80,6 +80,9 @@ int paging_map_user_page(uint32_t directory, uint32_t virtual_address, uint32_t 
 /* paging_translate() for a lower-half address of one address space. */
 int paging_translate_user(uint32_t directory, uint32_t virtual_address, uint32_t* physical_address);
 
+/* Whether the address is mapped there and the program may write it. */
+int paging_user_writable(uint32_t directory, uint32_t virtual_address);
+
 /*
  * Frees every user page, every user page table and the directory. The
  * directory must not be the one loaded in CR3.

@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`; nothing mounts a volume outside the tests yet). Next: VFS (#19), then ELF loader, FAT write; see `ROADMAP.md`.
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). Next: ELF loader, then FAT write; see `ROADMAP.md`.
 
 ## Bugs and gaps
 
@@ -15,8 +15,10 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - A thread killed while holding a mutex releases it; the data behind it may be half updated.
 - System calls run with interrupts off. A blocking call sleeps; a slow one would need to enable them.
 - One key queue for everything: any program can read keys. The shell (v0.5) needs a notion of which process has the keyboard.
-
-- Disk transfers busy-wait and hold one lock; with interrupts off (in a system call) a large one would delay the clock. Matters from the file system calls (#19) on.
+- Disk transfers busy-wait and hold one lock; with interrupts off (in a system call) a large one would delay the clock. File calls are limited to 2 KiB per read, but a long directory search or cluster chain still runs with interrupts off.
+- One volume, at `/`, picked at boot: the first disk with a FAT volume. No mount call, no working directory, no seek.
+- A file call reports a disk error during path lookup as "not found".
+- A process that exits keeps its open files until it is waited for.
 - Only the primary ATA channel; no AHCI, no LBA48 (disks are limited to 128 GiB).
 - FAT names outside ASCII show as `?` and can only be opened by their short name.
 - FAT reads go one cluster per disk command and every lookup rereads the disk; there is no cache.

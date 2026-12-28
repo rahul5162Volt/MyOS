@@ -21,6 +21,12 @@ int test_syscall_write(void);
 int test_syscall_exit(void);
 int test_syscall_bad_gate(void);
 
+/* A program opens, reads, stats and lists files. */
+int test_syscall_files(void);
+
+/* A bad pointer in a file call ends the program. */
+int test_syscall_file_pointers(void);
+
 /* Two programs print in turn (the v0.2 goal). */
 int test_syscall_two_programs(void);
 

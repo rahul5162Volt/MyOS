@@ -49,6 +49,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Wall clock (RTC) and `time` system call
 - [x] ATA disk driver (PIO) and block device layer
 - [x] FAT12/16/32 filesystem, read only
+- [x] Virtual filesystem and file system calls (`open`, `read`, `close`, `stat`, directory listing)
 
 ---
 
