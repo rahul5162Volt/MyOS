@@ -54,6 +54,13 @@ int keyboard_is_end(unsigned char scancode);
 
 /* Adds the keyboard to the input devices. */
 void keyboard_register(void);
+void keyboard_register_usb(void);
+
+/*
+ * One key pressed or released: its set 1 code and whether it has the
+ * extended prefix. Keyboards that don't send scancodes (USB) use this.
+ */
+void keyboard_handle_key(uint8_t code, int extended, int released);
 
 /* One byte from the keyboard, as the interrupt gets it (tests use it). */
 void keyboard_handle_scancode(uint8_t byte);

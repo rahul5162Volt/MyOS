@@ -107,6 +107,11 @@ typedef struct
     int display_windows;
     int display_mouse_refused;
     int display_apps;
+    int usb_keyboard;
+    int usb_key_repeat;
+    int usb_mouse;
+    int usb_descriptors;
+    int usb_controller;
     int pci_scan;
     int pci_host_bridge;
     int acpi_madt;

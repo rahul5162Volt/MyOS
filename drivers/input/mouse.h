@@ -36,6 +36,7 @@ int mouse_decode(mouse_decoder_t* decoder, uint8_t byte, mouse_event_t* event);
 
 /* Adds the mouse to the input devices. */
 void mouse_register(void);
+void mouse_register_usb(void);
 
 /* The area the position stays in; it moves to the middle, nothing held. */
 void mouse_set_bounds(uint16_t width, uint16_t height);
@@ -53,6 +54,12 @@ int mouse_read_event_until(mouse_event_t* event, uint64_t wake_tick);
 
 /* Throws away queued events. */
 void mouse_flush(void);
+
+/*
+ * A movement and the buttons held down, from any mouse; y grows
+ * downwards.
+ */
+void mouse_move(int dx, int dy, uint8_t buttons);
 
 /* One byte from the mouse, as the interrupt gets it (tests use it). */
 void mouse_handle_byte(uint8_t byte);

@@ -18,6 +18,10 @@
 #
 # BOOT=sata puts both disks on an AHCI controller (the q35 machine).
 #
+# USB_INPUT=1 adds an xHCI controller with a USB keyboard and mouse, then
+# types and moves through them; the kernel must see both. With
+# QEMU_ARGS="-machine q35,i8042=off" there is no PS/2 at all (with NO_PS2=1).
+#
 # FIRMWARE=uefi boots through UEFI (OVMF, 128M or more) instead of BIOS;
 # OVMF_CODE and OVMF_VARS name its two files.
 #
@@ -58,6 +62,14 @@ if [[ ${SCRATCH:-} != none ]]; then
     DRIVES+=(-drive "format=raw,file=$SCRATCH_DISK")
 fi
 
+MONITOR=none
+if [[ ${USB_INPUT:-} == 1 ]]; then
+    DRIVES+=(-device qemu-xhci,id=input -device usb-kbd,bus=input.0 -device usb-mouse,bus=input.0)
+    MONITOR="$LOG_DIR/monitor-$MEMORY"
+    rm -f "$MONITOR.in" "$MONITOR.out"
+    mkfifo "$MONITOR.in" "$MONITOR.out"
+fi
+
 QEMU=qemu-system-i386
 EXPECTED_FIRMWARE=BIOS
 if [[ ${FIRMWARE:-bios} == uefi ]]; then
@@ -77,8 +89,14 @@ fi
     -serial "file:$SERIAL_LOG" \
     -d cpu_reset,guest_errors \
     -D "$QEMU_LOG" \
+    -monitor "$([[ $MONITOR == none ]] && echo none || echo "pipe:$MONITOR")" \
     ${QEMU_ARGS:-} &
 QEMU_PID=$!
+
+if [[ $MONITOR != none ]]; then
+    cat "$MONITOR.out" >/dev/null &
+    exec 3<>"$MONITOR.in"
+fi
 
 trap 'kill "$QEMU_PID" 2>/dev/null || true' EXIT
 
@@ -100,6 +118,16 @@ for ((elapsed = 0; elapsed < TIMEOUT * 2; elapsed++)); do
     fi
     sleep 0.5
 done
+
+# Press keys and move the mouse until the kernel has seen both.
+if [[ $result == done && $MONITOR != none ]]; then
+    for ((i = 0; i < 20; i++)); do
+        printf 'sendkey shift\nmouse_move 3 3\nsendkey a\n' >&3
+        sleep 0.5
+        grep -q 'USB keyboard: first key' "$SERIAL_LOG" &&
+            grep -q 'USB mouse: first report' "$SERIAL_LOG" && break
+    done
+fi
 
 sleep 0.5   # let the last serial bytes land
 kill "$QEMU_PID" 2>/dev/null || true
@@ -129,8 +157,13 @@ case "$result" in
             echo "FAIL ($MEMORY): the firmware was not $EXPECTED_FIRMWARE"
         elif ! grep -q "Boot disk: $BOOT_DISK" "$SERIAL_LOG"; then
             echo "FAIL ($MEMORY): the boot disk was not $BOOT_DISK"
-        elif ! grep -q 'PS/2 mouse ready' "$SERIAL_LOG"; then
+        elif [[ ${NO_PS2:-} != 1 ]] && ! grep -q 'PS/2 mouse ready' "$SERIAL_LOG"; then
             echo "FAIL ($MEMORY): the PS/2 mouse did not start"
+        elif [[ ${NO_PS2:-} == 1 ]] && ! grep -q 'No PS/2 controller' "$SERIAL_LOG"; then
+            echo "FAIL ($MEMORY): there was a PS/2 controller"
+        elif [[ $MONITOR != none ]] && ! { grep -q 'USB keyboard: first key' "$SERIAL_LOG" &&
+            grep -q 'USB mouse: first report' "$SERIAL_LOG"; }; then
+            echo "FAIL ($MEMORY): no input from the USB keyboard and mouse"
         elif ! grep -q "Interrupts: $INTERRUPTS" "$SERIAL_LOG"; then
             echo "FAIL ($MEMORY): the kernel did not use the $INTERRUPTS"
         elif grep -qE 'TESTS DONE: [0-9]+ passed, 0 failed' "$SERIAL_LOG"; then

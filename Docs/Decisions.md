@@ -92,3 +92,7 @@
 | Only registered disks are cached, not the RAM copy of the boot volume; transfers over 32 KiB pass through | Registered devices live for good, so no sector outlives its disk; a long read would push out everything else. |
 | One cache lock, held across the disk transfer | A read can't put old data back after a write; the drivers take turns anyway. |
 | `mv` can move files between folders, but a folder can only be renamed where it is | Moving a folder needs its `..` changed and loops ruled out; nothing needs it yet. |
+| USB support is xHCI only, for boot-protocol keyboards and mice on the controller's own ports | Current PCs have xHCI; the boot protocol needs no report parser. Hubs can follow. |
+| xHCI is polled once a tick by a kernel thread | PCI interrupts aren't routed; 10 ms is fast enough for typing and pointing. |
+| USB keys become the PS/2 scancodes and go through the same keyboard code | Modifiers, Caps Lock and programs work the same with either keyboard. |
+| Registers above 4 GiB are reached through a 4 MiB page (PSE-36) | UEFI may put a 64-bit BAR there, and this needs no PAE. |

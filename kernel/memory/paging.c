@@ -1,5 +1,7 @@
 #include "paging.h"
 
+#include <cpuid.h>
+
 #include "cpu/cpu.h"
 #include "memory.h"
 #include "string.h"
@@ -9,6 +11,12 @@
 #define PAGING_USER_ENTRIES (USER_SPACE_END >> 22)
 #define PAGING_FRAME_MASK   0xFFFFF000u
 #define PAGING_FLAGS_MASK   0x00000FFFu
+
+#define PAGING_LARGE_PAGE   0x80u /* in a directory entry */
+#define PAGING_LARGE_SIZE   0x00400000u
+#define PAGING_CR4_PSE      0x00000010u
+#define PAGING_CPUID_PSE36  (1u << 17)
+#define PAGING_PHYSICAL_TOP (1ull << 40) /* as far as PSE-36 reaches */
 
 #define PAGING_CR0_PG 0x80000000u
 #define PAGING_CR0_WP 0x00010000u
@@ -58,6 +66,12 @@ static void paging_invalidate(uint32_t virtual_address)
 static uint32_t* paging_get_table(uint32_t virtual_address, int create, uint32_t flags)
 {
     uint32_t* entry = &paging_directory[paging_directory_index(virtual_address)];
+
+    /* A 4 MiB device page has no table behind it. */
+    if (*entry & PAGING_LARGE_PAGE)
+    {
+        return 0;
+    }
 
     if (*entry & PAGE_PRESENT)
     {
@@ -167,6 +181,49 @@ void* paging_map_device(uint32_t physical_address, uint32_t size, uint32_t flags
     paging_mmio_next += (uint32_t)span;
 
     return (void*)(uintptr_t)(virtual_base + offset);
+}
+
+void* paging_map_device_above_4g(uint64_t physical_address, uint32_t size, uint32_t flags)
+{
+    unsigned int a;
+    unsigned int b;
+    unsigned int c;
+    unsigned int d;
+    uint32_t offset = (uint32_t)physical_address & (PAGING_LARGE_SIZE - 1);
+
+    if (physical_address + size <= (1ull << 32))
+    {
+        return paging_map_device((uint32_t)physical_address, size, flags);
+    }
+
+    if (size == 0 || size > PAGING_LARGE_SIZE - offset ||
+        physical_address + size > PAGING_PHYSICAL_TOP || !__get_cpuid(1, &a, &b, &c, &d) ||
+        !(d & PAGING_CPUID_PSE36))
+    {
+        return 0;
+    }
+
+    uint32_t base = (paging_mmio_next + PAGING_LARGE_SIZE - 1) & ~(PAGING_LARGE_SIZE - 1);
+
+    if (base < paging_mmio_next || base > KERNEL_MMIO_END - PAGING_LARGE_SIZE)
+    {
+        return 0;
+    }
+
+    uint32_t cr4;
+
+    __asm__ volatile("mov %%cr4, %0" : "=r"(cr4));
+    __asm__ volatile("mov %0, %%cr4" ::"r"(cr4 | PAGING_CR4_PSE) : "memory");
+
+    /* Address bits 32-39 go in bits 13-20 of the entry. */
+    paging_directory[paging_directory_index(base)] =
+        ((uint32_t)physical_address & ~(PAGING_LARGE_SIZE - 1)) |
+        ((uint32_t)(physical_address >> 32) << 13) | PAGING_LARGE_PAGE | PAGE_PRESENT |
+        (flags & (PAGE_WRITABLE | PAGE_WRITE_THROUGH | PAGE_CACHE_DISABLE));
+    paging_invalidate(base);
+    paging_mmio_next = base + PAGING_LARGE_SIZE;
+
+    return (void*)(uintptr_t)(base + offset);
 }
 
 void paging_unmap_page(uint32_t virtual_address)

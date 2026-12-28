@@ -9,6 +9,7 @@
 #include "tests/kernel_test_interrupts.h"
 #include "tests/kernel_test_paging.h"
 #include "tests/kernel_test_pci.h"
+#include "tests/kernel_test_usb.h"
 #include "tests/kernel_test_scheduler.h"
 #include "tests/kernel_test_shell.h"
 #include "tests/kernel_test_menu.h"
@@ -346,6 +347,16 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Mouse events and bounds", kernel_test_results.input_mouse_events);
 
+        kernel_test_ui_test("USB key reports", kernel_test_results.usb_keyboard);
+
+        kernel_test_ui_test("USB key repeat", kernel_test_results.usb_key_repeat);
+
+        kernel_test_ui_test("USB mouse reports", kernel_test_results.usb_mouse);
+
+        kernel_test_ui_test("USB descriptors", kernel_test_results.usb_descriptors);
+
+        kernel_test_ui_test("USB controller", kernel_test_results.usb_controller);
+
         kernel_test_ui_input_devices();
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
@@ -555,6 +566,11 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("shell_programs", r->shell_programs, &passed, &failed);
     kernel_test_log("shell_folders", r->shell_folders, &passed, &failed);
 
+    kernel_test_log("usb_keyboard", r->usb_keyboard, &passed, &failed);
+    kernel_test_log("usb_key_repeat", r->usb_key_repeat, &passed, &failed);
+    kernel_test_log("usb_mouse", r->usb_mouse, &passed, &failed);
+    kernel_test_log("usb_descriptors", r->usb_descriptors, &passed, &failed);
+    kernel_test_log("usb_controller", r->usb_controller, &passed, &failed);
     kernel_test_log("pci_scan", r->pci_scan, &passed, &failed);
     kernel_test_log("pci_host_bridge", r->pci_host_bridge, &passed, &failed);
 
@@ -694,6 +710,11 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(display_windows, test_display_windows);
     KERNEL_TEST_RUN(display_mouse_refused, test_display_mouse_refused);
     KERNEL_TEST_RUN(display_apps, test_display_apps);
+    KERNEL_TEST_RUN(usb_keyboard, test_usb_keyboard);
+    KERNEL_TEST_RUN(usb_key_repeat, test_usb_key_repeat);
+    KERNEL_TEST_RUN(usb_mouse, test_usb_mouse);
+    KERNEL_TEST_RUN(usb_descriptors, test_usb_descriptors);
+    KERNEL_TEST_RUN(usb_controller, test_usb_controller);
     KERNEL_TEST_RUN(pci_scan, test_pci_scan);
     KERNEL_TEST_RUN(pci_host_bridge, test_pci_host_bridge);
     KERNEL_TEST_RUN(acpi_madt, test_acpi_madt);
