@@ -93,6 +93,34 @@ static void desktop_raise(desktop_t* desktop, int index)
     desktop->windows[desktop->count - 1] = window;
 }
 
+rect_t desktop_remove(desktop_t* desktop, int app)
+{
+    for (int i = 0; i < desktop->count; ++i)
+    {
+        if (desktop->windows[i].app != app)
+        {
+            continue;
+        }
+
+        rect_t frame = desktop->windows[i].frame;
+
+        desktop_raise(desktop, i);
+        --desktop->count;
+        desktop->dragging = 0;
+
+        /* The one now in front takes the focus color. */
+        return desktop->count != 0 ? rect_union(frame, desktop->windows[desktop->count - 1].frame)
+                                   : frame;
+    }
+
+    return (rect_t){0, 0, 0, 0};
+}
+
+int desktop_focused_app(const desktop_t* desktop)
+{
+    return desktop->count != 0 ? desktop->windows[desktop->count - 1].app : 0;
+}
+
 static rect_t desktop_press(desktop_t* desktop, int x, int y)
 {
     rect_t damage = {0, 0, 0, 0};
@@ -113,7 +141,12 @@ static rect_t desktop_press(desktop_t* desktop, int x, int y)
 
     rect_t frame = desktop->windows[desktop->count - 1].frame;
 
-    if (y < frame.y + WINDOW_TITLE_HEIGHT)
+    if (y < frame.y + WINDOW_TITLE_HEIGHT && desktop->windows[desktop->count - 1].app != 0 &&
+        x >= frame.x + frame.width - WINDOW_CLOSE_WIDTH)
+    {
+        desktop->close_app = desktop->windows[desktop->count - 1].app;
+    }
+    else if (y < frame.y + WINDOW_TITLE_HEIGHT)
     {
         desktop->dragging = 1;
         desktop->grab_x = x - frame.x;
@@ -150,6 +183,7 @@ rect_t desktop_mouse(desktop_t* desktop, int x, int y, uint32_t buttons)
     int was_held = (desktop->buttons & SYSCALL_MOUSE_LEFT) != 0;
 
     desktop->buttons = buttons;
+    desktop->close_app = 0;
 
     if (held && !was_held)
     {

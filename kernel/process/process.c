@@ -1,5 +1,6 @@
 #include "process.h"
 
+#include "console/app_window.h"
 #include "console/screen.h"
 #include "cpu/cpu.h"
 #include "cpu/usermode.h"
@@ -358,6 +359,7 @@ int process_wait(process_t* process, int* exit_code)
 
     vfs_close_all(&process->files);
     screen_release(process->pid);
+    app_window_owner_gone(process->pid);
     paging_destroy_address_space(process->page_directory);
 
     process_t** link = &process_list;

@@ -100,6 +100,32 @@
  */
 #define SYSCALL_WAIT_MOUSE 27
 
+/*
+ * Windows that programs run in, for a display server. A program in a
+ * window, and every program it starts, is unaware of the screen and the
+ * keyboard: what it prints and draws is queued for the window's owner as
+ * window_event_t, its keys are those the owner sends, and
+ * SYSCALL_SYSTEM_INFO gives the window's size as the screen's.
+ */
+/*
+ * (path, argv, size): runs the program in a new window of
+ * SCREEN_POINT(width, height), without waiting. Returns the window's id
+ * (above 0), a SYSCALL_RUN error, or SYSCALL_ERROR_BUSY if there are no
+ * more windows.
+ */
+#define SYSCALL_WINDOW_START 28
+/*
+ * (id, window_event_t*): 1 with the next output, 0 if there is none yet,
+ * or SYSCALL_WINDOW_ENDED once the program has ended and all of it has
+ * been read, which also frees the window.
+ */
+#define SYSCALL_WINDOW_READ 29
+#define SYSCALL_WINDOW_KEY  30 /* (id, key event): 1, or 0 if not taken */
+/* (id): its programs end at their next system call; 1, or 0 */
+#define SYSCALL_WINDOW_CLOSE 31
+
+#define SYSCALL_WINDOW_ENDED (-105)
+
 /* The buttons of mouse_info_t. */
 #define SYSCALL_MOUSE_LEFT   0x01
 #define SYSCALL_MOUSE_RIGHT  0x02
@@ -157,6 +183,21 @@ typedef struct
     int32_t y;
     uint32_t buttons; /* SYSCALL_MOUSE_* held down */
 } mouse_info_t;
+
+#define WINDOW_EVENT_PRINT 1 /* text, length bytes of it */
+#define WINDOW_EVENT_CLEAR 2 /* the printed text is to be emptied */
+#define WINDOW_EVENT_RECT  3 /* position, size, color: a filled rectangle */
+#define WINDOW_EVENT_TEXT  4 /* position, color | scale << 24, text ending in 0 */
+
+typedef struct
+{
+    uint16_t kind;
+    uint16_t length;
+    uint32_t position; /* SCREEN_POINT(x, y) from the window's corner */
+    uint32_t size;
+    uint32_t color;
+    char text[SYSCALL_DRAW_TEXT_MAX];
+} window_event_t;
 
 #define SYSCALL_ERROR_NO_MEMORY (-8) /* same value as VFS_ERROR_NO_MEMORY */
 #define SYSCALL_ERROR_NO_SCREEN (-103)

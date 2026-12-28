@@ -9,5 +9,6 @@ int test_display_program(void);
 int test_display_memory_refused(void);
 int test_display_windows(void);
 int test_display_mouse_refused(void);
+int test_display_apps(void);
 
 #endif

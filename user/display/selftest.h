@@ -7,4 +7,10 @@
  */
 int selftest_windows(void);
 
+/*
+ * Programs in windows: no screen needed. Returns 0, or the number of the
+ * first check that failed.
+ */
+int selftest_apps(void);
+
 #endif

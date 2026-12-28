@@ -158,6 +158,26 @@ static inline int32_t sys_wait_mouse(mouse_info_t* mouse, uint32_t milliseconds)
     return syscall3(SYSCALL_WAIT_MOUSE, (uint32_t)mouse, milliseconds, 0);
 }
 
+static inline int32_t sys_window_start(const char* path, char* const* argv, uint32_t size)
+{
+    return syscall3(SYSCALL_WINDOW_START, (uint32_t)path, (uint32_t)argv, size);
+}
+
+static inline int32_t sys_window_read(int id, window_event_t* event)
+{
+    return syscall3(SYSCALL_WINDOW_READ, (uint32_t)id, (uint32_t)event, 0);
+}
+
+static inline int32_t sys_window_key(int id, uint32_t key)
+{
+    return syscall3(SYSCALL_WINDOW_KEY, (uint32_t)id, key, 0);
+}
+
+static inline int32_t sys_window_close(int id)
+{
+    return syscall3(SYSCALL_WINDOW_CLOSE, (uint32_t)id, 0, 0);
+}
+
 static inline void sys_reboot(void)
 {
     syscall3(SYSCALL_REBOOT, 0, 0, 0);

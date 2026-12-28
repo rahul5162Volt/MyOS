@@ -13,6 +13,8 @@
 #define WINDOW_TITLE_HEIGHT 28
 /* How much of a window stays on the screen when dragged off a side. */
 #define WINDOW_GRIP 64
+/* The square at the right of a program's title bar that closes it. */
+#define WINDOW_CLOSE_WIDTH 28
 
 typedef struct
 {
@@ -27,6 +29,7 @@ typedef struct
     rect_t frame; /* the title bar included */
     const char* title;
     const char* lines[WINDOW_LINES]; /* 0 past the last one */
+    int app;                         /* 1 + the program inside, 0 for none */
 } window_t;
 
 typedef struct
@@ -38,6 +41,7 @@ typedef struct
     int grab_x; /* from the window's corner to the pointer */
     int grab_y;
     uint32_t buttons; /* as of the last event */
+    int close_app;    /* the app of a close box just pressed, else 0 */
 } desktop_t;
 
 int rect_empty(rect_t rect);
@@ -56,6 +60,12 @@ int desktop_add(desktop_t* desktop, window_t window);
 
 /* The topmost window at a point, or -1. */
 int desktop_window_at(const desktop_t* desktop, int x, int y);
+
+/* Takes the window of app `app` away. Returns where it was. */
+rect_t desktop_remove(desktop_t* desktop, int app);
+
+/* The app of the front window, or 0. */
+int desktop_focused_app(const desktop_t* desktop);
 
 /*
  * The mouse is at (x, y) with `buttons` held. A left press brings the

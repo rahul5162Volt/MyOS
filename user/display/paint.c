@@ -1,5 +1,7 @@
 #include "paint.h"
 
+#include "apps.h"
+
 #include "font_layout.h"
 #include "framebuffer.h"
 
@@ -38,7 +40,7 @@ void framebuffer_put_pixel(uint16_t x, uint16_t y, uint32_t color)
     framebuffer_blend_pixel(x, y, color, 255);
 }
 
-static void paint_fill(canvas_t* canvas, rect_t rect, uint32_t color)
+void paint_fill(canvas_t* canvas, rect_t rect, uint32_t color)
 {
     rect = rect_intersect(rect, canvas->clip);
 
@@ -53,13 +55,41 @@ static void paint_fill(canvas_t* canvas, rect_t rect, uint32_t color)
     }
 }
 
-static void paint_text(int x, int y, const char* text, uint32_t color)
+void paint_string(canvas_t* canvas, int x, int y, const char* text, uint32_t color, int scale)
 {
+    paint_target = canvas;
+
     /* A window partly off the left has negative x: it wraps and clips. */
-    font_draw_string((uint16_t)x, (uint16_t)y, text, color);
+    font_draw_string_scaled((uint16_t)x, (uint16_t)y, text, color, (uint8_t)scale);
 }
 
-static void paint_window(canvas_t* canvas, const window_t* window, int focused)
+static const struct
+{
+    const char* label;
+    int from_right;
+    int width;
+} paint_buttons[] = {{"Shell", 264, 80}, {"Editor", 176, 80}, {"Exit", 88, 80}};
+
+static rect_t paint_button(int width, int button)
+{
+    return (rect_t){width - paint_buttons[button].from_right, 3, paint_buttons[button].width, 26};
+}
+
+int paint_button_at(int width, int x, int y)
+{
+    for (int i = 0; i < 3; ++i)
+    {
+        if (rect_contains(paint_button(width, i), x, y))
+        {
+            return i + 1;
+        }
+    }
+
+    return 0;
+}
+
+static void paint_window(canvas_t* canvas, const window_t* window, const struct app* apps,
+                         int focused)
 {
     rect_t frame = window->frame;
 
@@ -69,18 +99,26 @@ static void paint_window(canvas_t* canvas, const window_t* window, int focused)
     }
 
     paint_fill(canvas, frame, focused ? COLOR_ACCENT : COLOR_BORDER);
+    paint_string(canvas, frame.x + TEXT_MARGIN, frame.y + TEXT_TOP, window->title,
+                 focused ? COLOR_TEXT : COLOR_MUTED, 1);
+
+    if (window->app != 0 && apps != 0)
+    {
+        paint_string(canvas, frame.x + frame.width - 19, frame.y + TEXT_TOP, "X", COLOR_TEXT, 1);
+        apps_paint(canvas, &apps[window->app - 1], frame.x + 1, frame.y + WINDOW_TITLE_HEIGHT);
+        return;
+    }
+
     paint_fill(canvas,
                (rect_t){frame.x + 1, frame.y + WINDOW_TITLE_HEIGHT, frame.width - 2,
                         frame.height - WINDOW_TITLE_HEIGHT - 1},
                COLOR_BAR);
-    paint_text(frame.x + TEXT_MARGIN, frame.y + TEXT_TOP, window->title,
-               focused ? COLOR_TEXT : COLOR_MUTED);
 
     for (int i = 0; i < WINDOW_LINES && window->lines[i] != 0; ++i)
     {
-        paint_text(frame.x + TEXT_MARGIN,
-                   frame.y + WINDOW_TITLE_HEIGHT + TEXT_MARGIN + i * LINE_HEIGHT, window->lines[i],
-                   COLOR_TEXT);
+        paint_string(canvas, frame.x + TEXT_MARGIN,
+                     frame.y + WINDOW_TITLE_HEIGHT + TEXT_MARGIN + i * LINE_HEIGHT,
+                     window->lines[i], COLOR_TEXT, 1);
     }
 }
 
@@ -124,19 +162,30 @@ static void paint_pointer(canvas_t* canvas, int x, int y)
     }
 }
 
-void paint_desktop(canvas_t* canvas, const desktop_t* desktop, int pointer_x, int pointer_y)
+void paint_desktop(canvas_t* canvas, const desktop_t* desktop, const struct app* apps,
+                   int pointer_x, int pointer_y)
 {
     paint_target = canvas;
 
     paint_fill(canvas, canvas->clip, COLOR_BACKGROUND);
     paint_fill(canvas, (rect_t){0, 0, canvas->width, BAR_HEIGHT}, COLOR_BAR);
     paint_fill(canvas, (rect_t){0, BAR_HEIGHT, canvas->width, 2}, COLOR_ACCENT);
-    paint_text(16, 8, "MyOS desktop", COLOR_TEXT);
-    paint_text(16, canvas->height - 32, "Drag a window by its title bar. Esc returns.", COLOR_TEXT);
+    paint_string(canvas, 16, 8, "MyOS desktop", COLOR_TEXT, 1);
+
+    for (int i = 0; i < 3; ++i)
+    {
+        rect_t button = paint_button(canvas->width, i);
+
+        paint_fill(canvas, button, COLOR_BORDER);
+        paint_string(canvas, button.x + 12, button.y + 5, paint_buttons[i].label, COLOR_TEXT, 1);
+    }
+
+    paint_string(canvas, 16, canvas->height - 32,
+                 "Drag a window by its title bar. Ctrl+Q leaves the desktop.", COLOR_TEXT, 1);
 
     for (int i = 0; i < desktop->count; ++i)
     {
-        paint_window(canvas, &desktop->windows[i], i == desktop->count - 1);
+        paint_window(canvas, &desktop->windows[i], apps, i == desktop->count - 1);
     }
 
     paint_pointer(canvas, pointer_x, pointer_y);

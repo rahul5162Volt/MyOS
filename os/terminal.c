@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 
+#include "console/app_window.h"
 #include "console/console.h"
 #include "console/screen.h"
 #include "font.h"
@@ -132,5 +133,6 @@ void terminal_run(void)
     }
 
     process_wait(shell, 0);
+    app_window_sweep();
     keyboard_flush();
 }

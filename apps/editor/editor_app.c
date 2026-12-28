@@ -20,10 +20,18 @@
 
 #define EDITOR_DEFAULT_PATH "/notes.txt"
 
-/* In 8x16 text cells: the 80x25 document, centred. */
-#define EDITOR_APP_ROW    8
-#define EDITOR_APP_COLUMN 24
-#define EDITOR_STATUS_Y   (EDITOR_APP_ROW * 16 + EDITOR_MAX_LINES * 16 + 24)
+/* Where the 80x25 document starts, in pixels: centred on the screen. */
+#define EDITOR_SCREEN_X 192
+#define EDITOR_SCREEN_Y 128
+/* In a window there is no bar above it, so it sits near the corner. */
+#define EDITOR_WINDOW_X 48
+#define EDITOR_WINDOW_Y 16
+
+#define EDITOR_STATUS_Y (origin_y + EDITOR_MAX_LINES * 16 + 24)
+
+static int windowed;
+static int origin_x = EDITOR_SCREEN_X;
+static int origin_y = EDITOR_SCREEN_Y;
 
 /* Set 1 scancode. */
 #define CODE_S 0x1F
@@ -85,8 +93,8 @@ static void draw(void)
 
             if (length != 0 && look != run_look)
             {
-                uint16_t x = (uint16_t)((EDITOR_APP_COLUMN + start) * 8);
-                uint16_t y = (uint16_t)((EDITOR_APP_ROW + row) * 16);
+                uint16_t x = (uint16_t)(origin_x + start * 8);
+                uint16_t y = (uint16_t)(origin_y + row * 16);
 
                 run[length] = '\0';
                 framebuffer_fill_rect(x, y, (uint16_t)(length * 8), 16, background[run_look]);
@@ -120,8 +128,30 @@ static void draw(void)
 
 static void status(const char* text, uint32_t color)
 {
-    kit_text(EDITOR_APP_COLUMN * 8, EDITOR_STATUS_Y, EDITOR_MAX_COLUMNS * 8, text, color,
+    kit_text((uint16_t)origin_x, (uint16_t)EDITOR_STATUS_Y, EDITOR_MAX_COLUMNS * 8, text, color,
              KIT_BACKGROUND, 1);
+}
+
+/* The title and the keys: the kit's screen, or one line under a window's. */
+static void frame(const char* keys)
+{
+    if (!windowed)
+    {
+        kit_frame("Editor", keys);
+        return;
+    }
+
+    framebuffer_clear(KIT_BACKGROUND);
+    kit_text((uint16_t)origin_x, (uint16_t)(EDITOR_STATUS_Y + 24), EDITOR_MAX_COLUMNS * 8, keys,
+             KIT_DIM, KIT_BACKGROUND, 1);
+}
+
+static void clock_tick(void)
+{
+    if (!windowed)
+    {
+        kit_draw_clock();
+    }
 }
 
 static int modified(void)
@@ -151,13 +181,14 @@ static int refuse(const char* path, int error)
 {
     char text[128];
 
-    kit_frame("Editor", "Esc back");
+    frame("Esc back");
     snprintf(text, sizeof(text), "%s: %s", path, editor_file_error(error));
-    kit_text(32, 112, 960, text, KIT_BAD, KIT_BACKGROUND, 1);
+    kit_text((uint16_t)origin_x, (uint16_t)origin_y, EDITOR_MAX_COLUMNS * 8, text, KIT_BAD,
+             KIT_BACKGROUND, 1);
 
     while (kit_wait_key() != KIT_KEY_ESCAPE)
     {
-        kit_draw_clock();
+        clock_tick();
     }
 
     return 1;
@@ -175,11 +206,11 @@ static int edit(const char* path)
 
     memcpy(saved, editor.document.lines, sizeof(saved));
 
-    kit_frame("Editor", "Ctrl+S save  Ctrl+Z undo  Ctrl+C/X/V  Esc back");
+    frame("Ctrl+S save  Ctrl+Z undo  Ctrl+C/X/V  Esc back");
 
     /* The border around the text. */
-    uint16_t x = EDITOR_APP_COLUMN * 8 - 9;
-    uint16_t y = EDITOR_APP_ROW * 16 - 9;
+    uint16_t x = (uint16_t)(origin_x - 9);
+    uint16_t y = (uint16_t)(origin_y - 9);
     uint16_t width = EDITOR_MAX_COLUMNS * 8 + 18;
     uint16_t height = EDITOR_MAX_LINES * 16 + 18;
 
@@ -199,7 +230,7 @@ static int edit(const char* path)
 
         if (packed == 0)
         {
-            kit_draw_clock();
+            clock_tick();
             continue;
         }
 
@@ -252,6 +283,17 @@ int main(int argc, char** argv)
     if (argc > 2 && strcmp(argv[1], "--selftest") == 0)
     {
         return editor_selftest(argv[2]);
+    }
+
+    system_info_t system;
+
+    sys_system_info(&system);
+
+    if (system.screen_width < KIT_SCREEN_WIDTH)
+    {
+        windowed = 1;
+        origin_x = EDITOR_WINDOW_X;
+        origin_y = EDITOR_WINDOW_Y;
     }
 
     char path[VFS_PATH_MAX];
