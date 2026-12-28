@@ -1,7 +1,7 @@
 #include "irq.h"
 
-#include "keyboard.h"
 #include "pic.h"
+#include "ps2.h"
 #include "time/timer.h"
 
 static volatile uint32_t irq_counts[16];
@@ -36,9 +36,9 @@ void irq_dispatch(uint32_t vector)
     {
         timer_irq_handler();
     }
-    else if (irq == 1)
+    else if (irq == 1 || irq == 12)
     {
-        keyboard_irq_handler();
+        ps2_irq_handler();
     }
 }
 

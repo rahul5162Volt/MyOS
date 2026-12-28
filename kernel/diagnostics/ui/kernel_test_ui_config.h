@@ -42,9 +42,17 @@
 #define KERNEL_TEST_PCI_ROWS         22
 #define KERNEL_TEST_PCI_COLUMN_WIDTH 480
 
+/* Input devices: the live mouse line and the box its pointer moves in. */
+#define KERNEL_TEST_MOUSE_Y          232
+#define KERNEL_TEST_MOUSE_BOX_Y      264
+#define KERNEL_TEST_MOUSE_BOX        0x00253248
+#define KERNEL_TEST_MOUSE_POINT      8
+#define KERNEL_TEST_MOUSE_PRESS      0x0000FF00
+#define KERNEL_TEST_MOUSE_POLL_TICKS 5
+
 #define KERNEL_TEST_STATUS_Y 704
 
-#define KERNEL_TEST_PAGE_COUNT 8
+#define KERNEL_TEST_PAGE_COUNT 9
 #define KERNEL_TEST_PAGE_X     820
 #define KERNEL_TEST_PAGE_Y     32
 #define KERNEL_TEST_PAGE_SCALE 1

@@ -6,6 +6,7 @@
 #include "framebuffer.h"
 #include "font.h"
 #include "format.h"
+#include "input.h"
 #include "pci.h"
 
 #include <stdarg.h>
@@ -198,4 +199,45 @@ void kernel_test_ui_pci_devices(void)
         kernel_test_ui_line(KERNEL_TEST_MARGIN_X, KERNEL_TEST_STATUS_Y - 24, "and %u more",
                             (unsigned)(pci_found_count() - shown));
     }
+}
+
+void kernel_test_ui_input_devices(void)
+{
+    const input_device_t* device;
+
+    for (uint32_t i = 0; (device = input_get_device(i)) != 0; ++i)
+    {
+        kernel_test_ui_line(KERNEL_TEST_MARGIN_X, kernel_test_ui_test_y, "%s", device->name);
+        kernel_test_ui_test_y += KERNEL_TEST_TEST_ROW_HEIGHT;
+    }
+}
+
+void kernel_test_ui_mouse(const mouse_event_t* mouse, uint16_t width, uint16_t height)
+{
+    uint16_t box_width = width / 2;
+    uint16_t box_height = height / 2;
+
+    /* The box must end above the status line. */
+    if (box_height > KERNEL_TEST_STATUS_Y - KERNEL_TEST_MOUSE_BOX_Y - 16)
+    {
+        box_height = KERNEL_TEST_STATUS_Y - KERNEL_TEST_MOUSE_BOX_Y - 16;
+    }
+
+    framebuffer_fill_rect(KERNEL_TEST_MARGIN_X, KERNEL_TEST_MOUSE_Y, box_width,
+                          KERNEL_TEST_TEST_ROW_HEIGHT, KERNEL_TEST_BACKGROUND);
+    kernel_test_ui_line(KERNEL_TEST_MARGIN_X, KERNEL_TEST_MOUSE_Y, "X %d  Y %d  %s %s %s",
+                        (int)mouse->x, (int)mouse->y,
+                        mouse->buttons & MOUSE_BUTTON_LEFT ? "Left" : "",
+                        mouse->buttons & MOUSE_BUTTON_MIDDLE ? "Middle" : "",
+                        mouse->buttons & MOUSE_BUTTON_RIGHT ? "Right" : "");
+
+    framebuffer_fill_rect(KERNEL_TEST_MARGIN_X, KERNEL_TEST_MOUSE_BOX_Y, box_width, box_height,
+                          KERNEL_TEST_MOUSE_BOX);
+
+    uint16_t x = (uint16_t)((uint32_t)mouse->x * (box_width - KERNEL_TEST_MOUSE_POINT) / width);
+    uint16_t y = (uint16_t)((uint32_t)mouse->y * (box_height - KERNEL_TEST_MOUSE_POINT) / height);
+
+    framebuffer_fill_rect(KERNEL_TEST_MARGIN_X + x, KERNEL_TEST_MOUSE_BOX_Y + y,
+                          KERNEL_TEST_MOUSE_POINT, KERNEL_TEST_MOUSE_POINT,
+                          mouse->buttons ? KERNEL_TEST_MOUSE_PRESS : KERNEL_TEST_LABEL_COLOR);
 }

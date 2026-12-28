@@ -60,5 +60,7 @@
 | The editor's tests run inside the program (`edit --selftest`) | The editor is no longer part of the kernel image. |
 | The programs are on a FAT12 volume inside `os.bin`, listed in its partition table | One file boots the whole system; the shell and editor need no second disk, and saved files stay on it. |
 | NASM lays out that volume; the build passes it the program sizes | No new tools on Windows, and no fixed size per program. |
+| Keyboard and mouse share one event queue type and a device list, but keep their own event types | One sleeping and wake-up path to test; a key and a movement have nothing else in common. |
+| A missing PS/2 mouse is not a failed test | A real PC without one must still boot clean; CI checks that QEMU's mouse starts. |
 | Boot ends at the home menu with Shell highlighted, not inside the shell; diagnostics run on every boot | Keeps the approved home screen, and CI reads the test report without extra input. |
 | PCI is read through configuration ports `0xCF8`/`0xCFC`, trying every bus, once at boot | Works on any PC this kernel boots on, needs no ACPI tables and no walking of bridges. |

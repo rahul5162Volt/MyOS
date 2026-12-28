@@ -4,6 +4,7 @@
 #include <stdint.h>
 
 #include "memory_map.h"
+#include "mouse.h"
 
 void kernel_test_ui_init(void);
 
@@ -19,6 +20,12 @@ void kernel_test_ui_memory_region(uint16_t index, uint16_t row, const memory_reg
 
 /* The devices the boot-time scan found. */
 void kernel_test_ui_pci_devices(void);
+
+/* The input devices found, one per line. */
+void kernel_test_ui_input_devices(void);
+
+/* The mouse position and buttons, and a half-size map of the screen. */
+void kernel_test_ui_mouse(const mouse_event_t* mouse, uint16_t width, uint16_t height);
 
 void kernel_test_ui_status(const char* text);
 

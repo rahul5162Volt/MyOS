@@ -1,11 +1,8 @@
 #include "keyboard.h"
 
 #include "cpu/cpu.h"
-#include "sync/sync.h"
-#include "time/timer.h"
+#include "input.h"
 
-#define KEYBOARD_DATA_PORT       0x60
-#define KEYBOARD_STATUS_PORT     0x64
 #define KEYBOARD_EXTENDED_PREFIX 0xE0
 #define KEYBOARD_RELEASE_BIT     0x80
 
@@ -35,11 +32,9 @@
 
 #define KEYBOARD_QUEUE_SIZE 32
 
-/* Shared with the interrupt: touch only with interrupts off. */
-static key_event_t keyboard_queue[KEYBOARD_QUEUE_SIZE];
-static unsigned int keyboard_queue_head = 0;
-static unsigned int keyboard_queue_tail = 0;
-static wait_queue_t keyboard_readers;
+static key_event_t keyboard_events[KEYBOARD_QUEUE_SIZE];
+static input_queue_t keyboard_queue = INPUT_QUEUE(keyboard_events);
+static const input_device_t keyboard_device = {"PS/2 keyboard", &keyboard_queue};
 
 static uint8_t keyboard_held = 0;
 static int keyboard_extended = 0;
@@ -48,13 +43,6 @@ static int keyboard_caps_lock_held = 0;
 
 /* Flags of the last event read. */
 static uint8_t keyboard_read_flags = 0;
-
-static unsigned char inb(unsigned short port)
-{
-    unsigned char value;
-    __asm__ volatile("inb %1, %0" : "=a"(value) : "Nd"(port));
-    return value;
-}
 
 static char keyboard_character(uint8_t scancode, uint8_t flags)
 {
@@ -188,62 +176,39 @@ void keyboard_handle_scancode(uint8_t byte)
                             (keyboard_caps_lock ? KEY_CAPS_LOCK : 0));
     event.ascii = keyboard_character(code, event.flags);
 
-    unsigned int next_head = (keyboard_queue_head + 1) % KEYBOARD_QUEUE_SIZE;
-
-    /* Full: the new event is lost. Modifiers stay right regardless. */
-    if (next_head != keyboard_queue_tail)
-    {
-        keyboard_queue[keyboard_queue_head] = event;
-        keyboard_queue_head = next_head;
-
-        /* All of them, so a reader killed just now can't eat the wake. */
-        wait_queue_wake_all(&keyboard_readers);
-    }
+    /* A full queue loses the event. Modifiers stay right regardless. */
+    input_queue_push(&keyboard_queue, &event);
 
     cpu_irq_restore(irq_flags);
 }
 
-/* Interrupts must be off. */
-static void keyboard_take(key_event_t* event)
+void keyboard_register(void)
 {
-    *event = keyboard_queue[keyboard_queue_tail];
-    keyboard_queue_tail = (keyboard_queue_tail + 1) % KEYBOARD_QUEUE_SIZE;
+    input_register(&keyboard_device);
+}
+
+/* The modifiers of the last event read describe the keys. */
+static void keyboard_taken(const key_event_t* event)
+{
     keyboard_read_flags = event->flags;
 }
 
 void keyboard_read_event(key_event_t* event)
 {
     uint32_t flags = cpu_irq_save();
-
-    while (keyboard_queue_head == keyboard_queue_tail)
-    {
-        wait_queue_sleep(&keyboard_readers);
-    }
-
-    keyboard_take(event);
+    input_queue_read(&keyboard_queue, event);
+    keyboard_taken(event);
     cpu_irq_restore(flags);
 }
 
 int keyboard_read_event_until(key_event_t* event, uint64_t wake_tick)
 {
     uint32_t flags = cpu_irq_save();
-    int found = 1;
-
-    while (keyboard_queue_head == keyboard_queue_tail && found)
-    {
-        if (timer_ticks() >= wake_tick)
-        {
-            found = 0;
-        }
-        else
-        {
-            wait_queue_sleep_until(&keyboard_readers, wake_tick);
-        }
-    }
+    int found = input_queue_read_until(&keyboard_queue, event, wake_tick);
 
     if (found)
     {
-        keyboard_take(event);
+        keyboard_taken(event);
     }
 
     cpu_irq_restore(flags);
@@ -253,17 +218,13 @@ int keyboard_read_event_until(key_event_t* event, uint64_t wake_tick)
 
 int keyboard_pending(void)
 {
-    uint32_t flags = cpu_irq_save();
-    int pending = keyboard_queue_head != keyboard_queue_tail;
-    cpu_irq_restore(flags);
-
-    return pending;
+    return input_queue_pending(&keyboard_queue);
 }
 
 void keyboard_flush(void)
 {
     uint32_t flags = cpu_irq_save();
-    keyboard_queue_tail = keyboard_queue_head;
+    input_queue_flush(&keyboard_queue);
     keyboard_read_flags = 0;
     cpu_irq_restore(flags);
 }
@@ -322,14 +283,4 @@ int keyboard_is_home(unsigned char scancode)
 int keyboard_is_end(unsigned char scancode)
 {
     return scancode == KEYBOARD_END;
-}
-
-void keyboard_irq_handler(void)
-{
-    if ((inb(KEYBOARD_STATUS_PORT) & 0x01) == 0)
-    {
-        return;
-    }
-
-    keyboard_handle_scancode(inb(KEYBOARD_DATA_PORT));
 }

@@ -413,7 +413,7 @@ These components are important for the OS, but they are **not counted as complet
 ## Milestone 17 — Input Hardware
 
 - [ ] Keyboard driver
-- [ ] Mouse driver
+- [x] Mouse driver
 - [ ] Input device abstraction
 
 ---

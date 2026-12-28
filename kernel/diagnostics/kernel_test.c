@@ -33,6 +33,8 @@
 
 #include "keyboard.h"
 #include "kprintf.h"
+#include "mouse.h"
+#include "time/timer.h"
 #include "pci.h"
 #include "screen_kit.h"
 
@@ -316,6 +318,20 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
+    else if (page == 9)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section("Input Devices");
+
+        kernel_test_ui_test("Mouse packet decoding", kernel_test_results.input_mouse_packets);
+
+        kernel_test_ui_test("Mouse events and bounds", kernel_test_results.input_mouse_events);
+
+        kernel_test_ui_input_devices();
+
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
 }
 
 static void kernel_test_log(const char* name, int passed, uint32_t* passed_count,
@@ -411,6 +427,8 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("input_blocking_read", r->input_blocking_read, &passed, &failed);
     kernel_test_log("input_killed_reader", r->input_killed_reader, &passed, &failed);
     kernel_test_log("input_read_key_call", r->input_read_key_call, &passed, &failed);
+    kernel_test_log("input_mouse_packets", r->input_mouse_packets, &passed, &failed);
+    kernel_test_log("input_mouse_events", r->input_mouse_events, &passed, &failed);
     kernel_test_log("console_lines_apart", r->console_lines_apart, &passed, &failed);
     kernel_test_log("console_log_apart", r->console_log_apart, &passed, &failed);
     kernel_test_log("console_threads", r->console_threads, &passed, &failed);
@@ -528,6 +546,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(input_blocking_read, test_input_blocking_read);
     KERNEL_TEST_RUN(input_killed_reader, test_input_killed_reader);
     KERNEL_TEST_RUN(input_read_key_call, test_syscall_read_key);
+    KERNEL_TEST_RUN(input_mouse_packets, test_input_mouse_packets);
+    KERNEL_TEST_RUN(input_mouse_events, test_input_mouse_events);
     KERNEL_TEST_RUN(clock_decode, test_clock_decode);
     KERNEL_TEST_RUN(clock_ticks, test_clock_ticks);
     KERNEL_TEST_RUN(clock_time_call, test_syscall_time);
@@ -567,6 +587,39 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     return kernel_test_log_results();
 }
 
+/*
+ * kit_wait_key() for the input page: draws the mouse as it moves while
+ * waiting for a key.
+ */
+static unsigned char kernel_test_wait_key_with_mouse(void)
+{
+    mouse_event_t shown = {.x = -1};
+    uint16_t width;
+    uint16_t height;
+
+    mouse_get_bounds(&width, &height);
+
+    for (;;)
+    {
+        mouse_event_t mouse;
+        key_event_t key;
+
+        mouse_get_state(&mouse);
+
+        if (mouse.x != shown.x || mouse.y != shown.y || mouse.buttons != shown.buttons)
+        {
+            kernel_test_ui_mouse(&mouse, width, height);
+            shown = mouse;
+        }
+
+        if (keyboard_read_event_until(&key, timer_ticks() + KERNEL_TEST_MOUSE_POLL_TICKS) &&
+            key.code != 0 && !(key.flags & KEY_RELEASED))
+        {
+            return key.code;
+        }
+    }
+}
+
 void kernel_test_show(void)
 {
     uint16_t current_page = 1;
@@ -576,7 +629,7 @@ void kernel_test_show(void)
 
     for (;;)
     {
-        unsigned char key = kit_wait_key();
+        unsigned char key = current_page == 9 ? kernel_test_wait_key_with_mouse() : kit_wait_key();
 
         if (key == KIT_KEY_ESCAPE)
         {

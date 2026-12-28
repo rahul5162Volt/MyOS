@@ -3,6 +3,8 @@
 #include "kernel_status.h"
 #include "ata.h"
 #include "pci.h"
+#include "ps2.h"
+#include "mouse.h"
 #include "vfs.h"
 #include "kprintf.h"
 #include "serial.h"
@@ -115,7 +117,10 @@ static kernel_status_t kernel_initialize(void)
     pic_initialize();
     irq_initialize();
     pic_unmask_irq(0);
+    ps2_initialize();
+    mouse_set_bounds(video_info->width, video_info->height);
     pic_unmask_irq(1);
+    pic_unmask_irq(12);
     timer_initialize();
 
     scheduler_initialize();
