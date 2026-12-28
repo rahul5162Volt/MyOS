@@ -28,4 +28,11 @@ if [[ $text != "MyOS wrote this" ]]; then
     exit 1
 fi
 
+text=$(mtype -i "$work/volume" "::docs/notes/made by the shell/renamed.txt")
+
+if [[ $text != "moved by the shell" ]]; then
+    echo "FAIL: the file MyOS moved reads as: $text"
+    exit 1
+fi
+
 echo "PASS: $IMAGE"

@@ -39,6 +39,8 @@ static int vfs_fat_error(int error)
             return VFS_ERROR_NOT_WRITABLE;
         case FAT_ERROR_NO_SPACE:
             return VFS_ERROR_NO_SPACE;
+        case FAT_ERROR_EXISTS:
+            return VFS_ERROR_EXISTS;
         default:
             return VFS_ERROR_IO;
     }
@@ -124,14 +126,24 @@ static int vfs_fat_remove(const char* path)
     return vfs_fat_error(fat_delete(&vfs_fat_volume, path));
 }
 
+static int vfs_fat_mkdir(const char* path)
+{
+    return vfs_fat_error(fat_mkdir(&vfs_fat_volume, path));
+}
+
+static int vfs_fat_rename(const char* from, const char* to)
+{
+    return vfs_fat_error(fat_rename(&vfs_fat_volume, from, to));
+}
+
 _Static_assert(FAT_PATH_MAX >= VFS_PATH_MAX, "FAT must take any path");
 _Static_assert(FAT_NAME_MAX <= VFS_NAME_MAX, "FAT names must fit");
 
 const vfs_filesystem_t* vfs_fat_mount(block_device_t* device)
 {
     static const vfs_filesystem_t filesystem = {
-        vfs_fat_find,     vfs_fat_read,   sizeof(fat_dir_t), vfs_fat_dir_open,
-        vfs_fat_dir_next, vfs_fat_create, vfs_fat_append,    vfs_fat_remove,
+        vfs_fat_find,   vfs_fat_read,   sizeof(fat_dir_t), vfs_fat_dir_open, vfs_fat_dir_next,
+        vfs_fat_create, vfs_fat_append, vfs_fat_remove,    vfs_fat_mkdir,    vfs_fat_rename,
     };
     fat_volume_t volume;
 

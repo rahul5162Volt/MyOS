@@ -257,6 +257,51 @@ int vfs_delete(const char* path)
     return result;
 }
 
+int vfs_mkdir(const char* path)
+{
+    vfs_node_t node;
+
+    mutex_lock(&vfs_lock);
+
+    int result = vfs_lookup(path, &node);
+
+    if (result == 0)
+    {
+        result = VFS_ERROR_EXISTS;
+    }
+    else if (result == VFS_ERROR_NOT_FOUND && vfs_root != 0)
+    {
+        result = vfs_root->mkdir(path);
+    }
+
+    mutex_unlock(&vfs_lock);
+
+    return result;
+}
+
+int vfs_rename(const char* from, const char* to)
+{
+    vfs_node_t node;
+    vfs_node_t target;
+
+    mutex_lock(&vfs_lock);
+
+    int result = vfs_lookup(from, &node);
+
+    if (result == 0 && vfs_lookup(to, &target) == VFS_ERROR_BAD_PATH)
+    {
+        result = VFS_ERROR_BAD_PATH;
+    }
+    else if (result == 0)
+    {
+        result = vfs_in_use(&node) ? VFS_ERROR_BUSY : vfs_root->rename(from, to);
+    }
+
+    mutex_unlock(&vfs_lock);
+
+    return result;
+}
+
 /* The open file behind a handle, or 0. */
 static vfs_file_t* vfs_file(const vfs_files_t* files, int handle)
 {

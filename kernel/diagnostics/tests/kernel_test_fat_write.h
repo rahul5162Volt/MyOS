@@ -8,6 +8,7 @@
  * "/docs/notes/Written by MyOS.txt" for tools/check-fat-disk.sh to read.
  */
 int test_fat_write(void);
+int test_fat_folders(void);
 
 /* On a small volume in memory, so it can be filled. */
 int test_fat_full(void);

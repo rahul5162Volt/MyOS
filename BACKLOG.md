@@ -4,7 +4,7 @@
 
 v0.2 (user mode and system calls) is complete with user/kernel isolation (#12).
 
-v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. The shell (#23, `user/sh.c`) is done. The editor and the home menu are programs (#24). The boot flow (#25) puts the programs on `os.bin`, which completes v0.5. Released as v0.5. v0.6 step 1, the PCI scan (#26, `drivers/pci/pci.h`), is done. The PS/2 mouse (#27, `drivers/input/mouse.h`) is done. APIC (#28, `kernel/interrupts/apic.h`) is done. Programs can use floating point (`kernel/cpu/fpu.h`). Booting from USB (#29) works in QEMU; how to try a real PC is in `Docs/RealPC.md`. v0.6 is released as tested in QEMU only; #29 stays open until someone tries a real PC. v0.7 step 1, the screen for a display server (#30, `user/display.c`), is done. The window manager (#31, `user/display/`) moves windows with the mouse; `display` in the shell starts it, Esc leaves. The shell and editor run in windows (#32), which completes v0.7. Released as v0.7. v0.8 step 1, UEFI boot (#65, `boot/uefi.asm`), is done, tested in QEMU with OVMF. v0.8 step 2, the AHCI disk driver (#66, `drivers/disk/ahci.h`), is done, tested in QEMU (`q35`). That completes v0.8. Released as v0.8; next is planning what follows (see "Later" in `ROADMAP.md`).
+v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15), wall clock (#16). Released as v0.3. v0.4 step 1, the ATA disk driver (#17), is done. FAT read only (#18) is done (`fs/fat.h`), and so is the virtual filesystem with its file calls (#19, `fs/vfs.h`). The ELF loader (#20, `kernel/process/program.h`) is done; only tests start programs so far. FAT write (#21) is done, which completes v0.4. Released as v0.4. v0.5 step 1, the programs' C library (#22, `user/lib/`), is done. The shell (#23, `user/sh.c`) is done. The editor and the home menu are programs (#24). The boot flow (#25) puts the programs on `os.bin`, which completes v0.5. Released as v0.5. v0.6 step 1, the PCI scan (#26, `drivers/pci/pci.h`), is done. The PS/2 mouse (#27, `drivers/input/mouse.h`) is done. APIC (#28, `kernel/interrupts/apic.h`) is done. Programs can use floating point (`kernel/cpu/fpu.h`). Booting from USB (#29) works in QEMU; how to try a real PC is in `Docs/RealPC.md`. v0.6 is released as tested in QEMU only; #29 stays open until someone tries a real PC. v0.7 step 1, the screen for a display server (#30, `user/display.c`), is done. The window manager (#31, `user/display/`) moves windows with the mouse; `display` in the shell starts it, Esc leaves. The shell and editor run in windows (#32), which completes v0.7. Released as v0.7. v0.8 step 1, UEFI boot (#65, `boot/uefi.asm`), is done, tested in QEMU with OVMF. v0.8 step 2, the AHCI disk driver (#66, `drivers/disk/ahci.h`), is done, tested in QEMU (`q35`). That completes v0.8. Released as v0.8. v0.9 step 1, folders and renaming (#77, `mkdir` and `mv` in the shell), is done; the disk cache and USB input follow.
 
 ## Bugs and gaps
 
@@ -24,7 +24,7 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - Files saved on `os.bin` are lost when it is rebuilt or replaced by a new release.
 - Booting a real PC from USB (#29) is tested only in QEMU, by BIOS and by UEFI.
 - UEFI PCs with USB-only keyboards get no input: there is no USB driver.
-- Deleting `/efi` from the boot disk stops UEFI boot.
+- Deleting or renaming `/efi` or the files in it stops UEFI boot.
 - Diagnostics run on every boot; there is no way to skip them.
 - `run` loads the program with interrupts off.
 - Disk transfers busy-wait and hold one lock; with interrupts off (in a system call) a large one would delay the clock. File calls are limited to 2 KiB per read, but a long directory search or cluster chain still runs with interrupts off.
@@ -35,7 +35,7 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - AHCI copies every transfer through one 64 KiB buffer and polls; one command at a time.
 - FAT names outside ASCII show as `?` and can only be opened by their short name.
 - FAT reads and writes go one cluster per disk command and every lookup rereads the disk; there is no cache. Each write flushes the drive, and appending walks the cluster chain from the start.
-- Directories can't be created or removed, and files can't be renamed. No seek or append to an existing file: `create` empties it.
+- Directories can't be removed or moved to another directory (only renamed), and the shell can't delete files. No seek or append to an existing file: `create` empties it.
 - A long file write runs with interrupts off (2 KiB per call). A kernel thread killed in the middle of a write can leave a lost cluster.
 - One lock for the whole filesystem, so file calls take turns.
 - PCI devices are only listed: no BARs, interrupts or drivers. Only configuration mechanism #1.

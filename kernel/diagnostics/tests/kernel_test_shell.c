@@ -8,6 +8,7 @@
 #include "kernel_test_vfs.h"
 #include "kprintf.h"
 #include "string.h"
+#include "vfs.h"
 
 #define TEST_SHELL "/bin/sh.elf"
 
@@ -77,6 +78,49 @@ int test_shell_commands(void)
                         "cat /docs\n"
                         "exit\n",
                         expected, sizeof(expected) / sizeof(expected[0]));
+}
+
+/* Keep in sync with tools/check-fat-disk.sh. */
+#define FOLDER  "/docs/notes/made by the shell"
+#define DRAFT   "/docs/notes/draft.txt"
+#define RENAMED FOLDER "/renamed.txt"
+
+int test_shell_folders(void)
+{
+    static const char* const expected[] = {
+        "mkdir: docs/notes: already exists",
+        "mv: nosuch: not found",
+        "moved by the shell",
+        "myos> exit",
+    };
+    static const char text[] = "moved by the shell\n";
+    vfs_files_t files = {0};
+
+    if (!test_vfs_mount_scratch())
+    {
+        return test_scratch_disk() == 0;
+    }
+
+    /* The scratch disk keeps what an earlier boot made. */
+    vfs_delete(RENAMED);
+
+    int made = vfs_mkdir(FOLDER);
+    int file = vfs_create(&files, DRAFT);
+    int ok = (made == 0 || made == VFS_ERROR_EXISTS) && file >= 0 &&
+             vfs_write(&files, file, text, sizeof(text) - 1) == sizeof(text) - 1;
+
+    vfs_close_all(&files);
+    test_vfs_restore();
+
+    return test_session("mkdir docs/notes\n"
+                        "mv nosuch other\n"
+                        "mv docs/notes/draft.txt \"docs/notes/made by the shell\"\n"
+                        "mv \"docs/notes/made by the shell/draft.txt\" "
+                        "\"docs/notes/made by the shell/renamed.txt\"\n"
+                        "cat \"docs/notes/made by the shell/renamed.txt\"\n"
+                        "exit\n",
+                        expected, sizeof(expected) / sizeof(expected[0])) &&
+           ok;
 }
 
 int test_shell_programs(void)

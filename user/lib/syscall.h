@@ -102,6 +102,16 @@ static inline int32_t sys_delete(const char* path)
     return syscall3(SYSCALL_DELETE, (uint32_t)path, 0, 0);
 }
 
+static inline int32_t sys_mkdir(const char* path)
+{
+    return syscall3(SYSCALL_MKDIR, (uint32_t)path, 0, 0);
+}
+
+static inline int32_t sys_rename(const char* from, const char* to)
+{
+    return syscall3(SYSCALL_RENAME, (uint32_t)from, (uint32_t)to, 0);
+}
+
 static inline int32_t sys_sbrk(uint32_t bytes)
 {
     return syscall3(SYSCALL_SBRK, bytes, 0, 0);
