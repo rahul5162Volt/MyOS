@@ -44,6 +44,7 @@
 %define SH_CLUSTER      (LIBTEST_CLUSTER + PROGRAM_CLUSTERS)
 %define MENU_CLUSTER    (SH_CLUSTER + PROGRAM_CLUSTERS)
 %define EDIT_CLUSTER    (MENU_CLUSTER + PROGRAM_CLUSTERS)
+%define DISPLAY_CLUSTER (EDIT_CLUSTER + PROGRAM_CLUSTERS)
 %define PROGRAM_BYTES   (PROGRAM_CLUSTERS * CLUSTER_BYTES)
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
@@ -161,6 +162,12 @@
     %endrep
     fat_pair EOC, EDIT_CLUSTER + 1       ; edit.elf
     %assign %%c EDIT_CLUSTER + 1
+    %rep (PROGRAM_CLUSTERS - 2) / 2
+        fat_pair %%c + 1, %%c + 2
+        %assign %%c %%c + 2
+    %endrep
+    fat_pair EOC, DISPLAY_CLUSTER + 1    ; display.elf
+    %assign %%c DISPLAY_CLUSTER + 1
     %rep (PROGRAM_CLUSTERS - 2) / 2
         fat_pair %%c + 1, %%c + 2
         %assign %%c %%c + 2
@@ -287,6 +294,7 @@ deep_end:
     short_entry "SH      ELF", ATTR_FILE, SH_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "MENU    ELF", ATTR_FILE, MENU_CLUSTER, PROGRAM_BYTES, LOWER_NAME
     short_entry "EDIT    ELF", ATTR_FILE, EDIT_CLUSTER, PROGRAM_BYTES, LOWER_NAME
+    short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, PROGRAM_BYTES, LOWER_NAME
 
     cluster HELLO_CLUSTER
 hello_program:
@@ -312,5 +320,10 @@ menu_program:
 edit_program:
     incbin "edit.elf"
     times PROGRAM_BYTES - ($ - edit_program) db 0
+
+    cluster DISPLAY_CLUSTER
+display_program:
+    incbin "display.elf"
+    times PROGRAM_BYTES - ($ - display_program) db 0
 
     times IMAGE_SECTORS * SECTOR - ($ - disk_start) db 0

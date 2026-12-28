@@ -80,6 +80,18 @@
 #define SYSCALL_WAIT_KEY    24
 #define SYSCALL_SYSTEM_INFO 25 /* (system_info_t*): 0 */
 
+/*
+ * (screen_map_t*): gives the caller the screen, for a display server.
+ * The pixels appear at SYSCALL_SCREEN_BASE, and until the program ends
+ * nothing else draws: not the kernel's screens and not other programs.
+ * Returns 0, SYSCALL_ERROR_BUSY if another program has the screen,
+ * SYSCALL_ERROR_NO_SCREEN or SYSCALL_ERROR_NO_MEMORY. The screen is not
+ * ordinary memory: passing it to a system call is a bad pointer.
+ */
+#define SYSCALL_SCREEN_MAP 26
+
+#define SYSCALL_SCREEN_BASE 0x20000000
+
 #define SCREEN_POINT(x, y) (((uint32_t)(x) & 0xFFFF) | ((uint32_t)(y) << 16))
 
 /* The text of one draw call, the closing 0 included; the rest is cut. */
@@ -117,7 +129,18 @@ typedef struct
     uint32_t threads;
 } system_info_t;
 
+/* 32-bit 0x00RRGGBB pixels; row y starts `y * pitch` bytes after `pixels`. */
+typedef struct
+{
+    uint32_t pixels;
+    uint32_t width;
+    uint32_t height;
+    uint32_t pitch;
+} screen_map_t;
+
 #define SYSCALL_ERROR_NO_MEMORY (-8) /* same value as VFS_ERROR_NO_MEMORY */
+#define SYSCALL_ERROR_NO_SCREEN (-103)
+#define SYSCALL_ERROR_BUSY      (-104)
 
 /* One file write takes at most this much; write the rest with more calls. */
 #define SYSCALL_FILE_WRITE_MAX 2048

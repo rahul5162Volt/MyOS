@@ -148,6 +148,11 @@ static inline int32_t sys_system_info(system_info_t* info)
     return syscall3(SYSCALL_SYSTEM_INFO, (uint32_t)info, 0, 0);
 }
 
+static inline int32_t sys_screen_map(screen_map_t* screen)
+{
+    return syscall3(SYSCALL_SCREEN_MAP, (uint32_t)screen, 0, 0);
+}
+
 static inline void sys_reboot(void)
 {
     syscall3(SYSCALL_REBOOT, 0, 0, 0);

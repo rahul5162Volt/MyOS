@@ -8,8 +8,17 @@
  * stays off it while a program is drawing, and draws itself again after.
  */
 
-/* Program `pid` is about to draw. Returns 0 if it must not (muted). */
+/*
+ * Program `pid` is about to draw. Returns 0 if it must not (muted, or
+ * another program holds the screen).
+ */
 int screen_claim(uint32_t pid);
+
+/*
+ * Program `pid` takes the screen for itself until it ends. Returns 0 if
+ * another program holds it.
+ */
+int screen_hold(uint32_t pid);
 
 /* Program `pid` has ended. */
 void screen_release(uint32_t pid);

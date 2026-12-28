@@ -14,7 +14,7 @@ endforeach()
 
 set(SIZES)
 
-foreach(NAME menu sh edit hello)
+foreach(NAME menu sh edit hello display)
     file(SIZE "${BUILD_DIR}/${NAME}.elf" SIZE)
     string(TOUPPER ${NAME} UPPER)
     list(APPEND SIZES -D ${UPPER}_BYTES=${SIZE})

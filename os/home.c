@@ -6,7 +6,6 @@
 #include "keyboard.h"
 
 #include "calculator/calculator.h"
-#include "console/screen.h"
 #include "menu.h"
 #include "process/program.h"
 #include "string.h"
@@ -121,10 +120,7 @@ static int home_menu(uint32_t selected)
         return -1;
     }
 
-    uint32_t pid = menu->pid;
-
     process_wait(menu, &code);
-    screen_release(pid);
 
     return code >= MENU_EXIT && code < MENU_EXIT + MENU_ITEM_COUNT ? code - MENU_EXIT : -1;
 }

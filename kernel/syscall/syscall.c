@@ -175,6 +175,42 @@ static void syscall_system_info(uint32_t address)
     syscall_copy_out(address, &info, sizeof(info));
 }
 
+static int syscall_screen_map(uint32_t address)
+{
+    const video_info_t* video = (const video_info_t*)VIDEO_INFO_ADDRESS;
+    process_t* process = process_current();
+
+    /* Checked first, so a bad pointer doesn't take the screen. */
+    if (!process_memory_writable(process, address, sizeof(screen_map_t)))
+    {
+        syscall_bad_pointer(address);
+    }
+
+    if (video->bpp != 32)
+    {
+        return SYSCALL_ERROR_NO_SCREEN;
+    }
+
+    if (!screen_hold(process->pid))
+    {
+        return SYSCALL_ERROR_BUSY;
+    }
+
+    if (!process_map_device(process, SYSCALL_SCREEN_BASE, video->framebuffer,
+                            (uint32_t)video->pitch * video->height))
+    {
+        screen_release(process->pid);
+        return SYSCALL_ERROR_NO_MEMORY;
+    }
+
+    screen_map_t screen = {SYSCALL_SCREEN_BASE + video->framebuffer % MEMORY_PAGE_SIZE,
+                           video->width, video->height, video->pitch};
+
+    syscall_copy_out(address, &screen, sizeof(screen));
+
+    return 0;
+}
+
 static int32_t syscall_file_write(int handle, uint32_t address, uint32_t size)
 {
     uint8_t data[SYSCALL_FILE_WRITE_MAX];
@@ -360,10 +396,7 @@ static int syscall_run(uint32_t path_address, uint32_t argv_address, uint32_t co
         return error;
     }
 
-    uint32_t pid = child->pid;
-
     process_wait(child, &code);
-    screen_release(pid);
     syscall_copy_out(code_address, &code, sizeof(code));
 
     return 0;
@@ -505,6 +538,10 @@ void syscall_dispatch(exception_frame_t* frame)
 
         case SYSCALL_SYSTEM_INFO:
             syscall_system_info(frame->ebx);
+            break;
+
+        case SYSCALL_SCREEN_MAP:
+            result = (uint32_t)syscall_screen_map(frame->ebx);
             break;
 
         default:

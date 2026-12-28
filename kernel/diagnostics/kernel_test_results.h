@@ -97,6 +97,10 @@ typedef struct
     int shell_programs;
     int menu_program;
     int boot_programs;
+    int screen_one_holder;
+    int paging_shared_page;
+    int display_program;
+    int display_memory_refused;
     int pci_scan;
     int pci_host_bridge;
     int acpi_madt;

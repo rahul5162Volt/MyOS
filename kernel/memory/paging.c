@@ -417,6 +417,21 @@ int paging_user_writable(uint32_t directory, uint32_t virtual_address)
     return (entry & page & PAGE_WRITABLE) != 0;
 }
 
+int paging_user_shared(uint32_t directory, uint32_t virtual_address)
+{
+    if (!paging_translate_user(directory, virtual_address, 0))
+    {
+        return 0;
+    }
+
+    uint32_t entry =
+        ((const uint32_t*)PHYS_TO_VIRT(directory))[paging_directory_index(virtual_address)];
+
+    return (((const uint32_t*)PHYS_TO_VIRT(
+                entry & PAGING_FRAME_MASK))[paging_table_index(virtual_address)] &
+            PAGE_SHARED) != 0;
+}
+
 static uint32_t paging_read_cr3(void)
 {
     uint32_t cr3;
@@ -446,7 +461,7 @@ void paging_destroy_address_space(uint32_t directory)
 
         for (uint32_t j = 0; j < PAGING_ENTRIES; ++j)
         {
-            if (table[j] & PAGE_PRESENT)
+            if ((table[j] & (PAGE_PRESENT | PAGE_SHARED)) == PAGE_PRESENT)
             {
                 paging_free_physical(table[j] & PAGING_FRAME_MASK);
             }

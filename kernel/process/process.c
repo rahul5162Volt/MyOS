@@ -1,5 +1,6 @@
 #include "process.h"
 
+#include "console/screen.h"
 #include "cpu/cpu.h"
 #include "cpu/usermode.h"
 #include "heap.h"
@@ -98,6 +99,35 @@ int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint
     return 1;
 }
 
+int process_map_device(process_t* process, uint32_t address, uint32_t physical, uint32_t size)
+{
+    uint32_t offset = physical % MEMORY_PAGE_SIZE;
+
+    if (process == 0 || size == 0 || address < MEMORY_PAGE_SIZE ||
+        address % MEMORY_PAGE_SIZE != 0 || (uint64_t)address + offset + size > USER_SPACE_END)
+    {
+        return 0;
+    }
+
+    uint32_t pages = (offset + size - 1) / MEMORY_PAGE_SIZE + 1;
+    int mapped = 1;
+    uint32_t irq_flags = cpu_irq_save();
+
+    for (uint32_t i = 0; mapped && i < pages; ++i)
+    {
+        uint32_t page = address + i * MEMORY_PAGE_SIZE;
+
+        mapped = paging_user_shared(process->page_directory, page) ||
+                 paging_map_user_page(process->page_directory, page,
+                                      physical - offset + i * MEMORY_PAGE_SIZE,
+                                      PAGE_WRITABLE | PAGE_SHARED);
+    }
+
+    cpu_irq_restore(irq_flags);
+
+    return mapped;
+}
+
 uint32_t process_grow_heap(process_t* process, uint32_t bytes)
 {
     uint32_t end = SYSCALL_HEAP_BASE + process->heap_size;
@@ -149,7 +179,9 @@ static int process_range_mapped(const process_t* process, uint32_t address, uint
     for (uint64_t page = address & ~(uint32_t)(MEMORY_PAGE_SIZE - 1); size != 0 && page < end;
          page += MEMORY_PAGE_SIZE)
     {
+        /* Device memory is outside the direct map the kernel copies through. */
         if (!paging_translate_user(process->page_directory, (uint32_t)page, &physical) ||
+            paging_user_shared(process->page_directory, (uint32_t)page) ||
             (writable && !paging_user_writable(process->page_directory, (uint32_t)page)))
         {
             return 0;
@@ -325,6 +357,7 @@ int process_wait(process_t* process, int* exit_code)
     }
 
     vfs_close_all(&process->files);
+    screen_release(process->pid);
     paging_destroy_address_space(process->page_directory);
 
     process_t** link = &process_list;

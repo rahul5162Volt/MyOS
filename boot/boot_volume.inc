@@ -28,6 +28,7 @@
 %define SH_CLUSTER    (MENU_CLUSTER + clusters_of(MENU_BYTES))
 %define EDIT_CLUSTER  (SH_CLUSTER + clusters_of(SH_BYTES))
 %define HELLO_CLUSTER (EDIT_CLUSTER + clusters_of(EDIT_BYTES))
+%define DISPLAY_CLUSTER (HELLO_CLUSTER + clusters_of(HELLO_BYTES))
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
 %macro short_entry 4-5 0
@@ -63,6 +64,7 @@
     chain SH_CLUSTER, SH_BYTES
     chain EDIT_CLUSTER, EDIT_BYTES
     chain HELLO_CLUSTER, HELLO_BYTES
+    chain DISPLAY_CLUSTER, DISPLAY_BYTES
     %if fat_entries % 2
         fat_value 0
     %endif
@@ -119,6 +121,7 @@ boot_data:
     short_entry "SH      ELF", ATTR_FILE, SH_CLUSTER, SH_BYTES, LOWER_NAME
     short_entry "EDIT    ELF", ATTR_FILE, EDIT_CLUSTER, EDIT_BYTES, LOWER_NAME
     short_entry "HELLO   ELF", ATTR_FILE, HELLO_CLUSTER, HELLO_BYTES, LOWER_NAME
+    short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, DISPLAY_BYTES, LOWER_NAME
     times CLUSTER_BYTES - ($ - boot_data) db 0
 
 ; program "file", first_cluster
@@ -131,3 +134,4 @@ boot_data:
     program "sh.elf", SH_CLUSTER
     program "edit.elf", EDIT_CLUSTER
     program "hello.elf", HELLO_CLUSTER
+    program "display.elf", DISPLAY_CLUSTER

@@ -86,7 +86,7 @@ jobs:
         run: |
           dd if=build/os.bin of=build/boot-volume.img bs=512 skip=1024 status=none
           fsck.fat -n build/boot-volume.img
-          for name in menu sh edit hello; do
+          for name in menu sh edit hello display; do
             mtype -i build/boot-volume.img "::bin/$name.elf" | cmp - "build/$name.elf"
           done
 

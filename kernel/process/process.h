@@ -56,6 +56,13 @@ process_t* process_create(const char* name);
 int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint32_t flags);
 
 /*
+ * Maps device memory, writable, at [address, ...): address page-aligned,
+ * physical keeps its offset in the page. Mapping the same again is fine.
+ * Returns 0 on a bad range, an overlap or out of memory.
+ */
+int process_map_device(process_t* process, uint32_t address, uint32_t physical, uint32_t size);
+
+/*
  * Grows the program's heap by at least `bytes`, in whole pages. Returns
  * the address where it ended before, or 0 if that would pass
  * SYSCALL_HEAP_MAX or memory ran out.

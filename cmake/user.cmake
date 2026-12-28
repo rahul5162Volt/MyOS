@@ -90,4 +90,5 @@ target_link_libraries(edit.elf PRIVATE myos_ui)
 
 myos_add_program(hello ${MYOS_ROOT}/user/hello.c)
 myos_add_program(sh ${MYOS_ROOT}/user/sh.c)
+myos_add_program(display ${MYOS_ROOT}/user/display.c)
 myos_add_program(libtest ${MYOS_ROOT}/user/libtest.c)
