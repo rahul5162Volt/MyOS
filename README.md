@@ -393,14 +393,14 @@ These components are important for the OS, but they are **not counted as complet
 
 ## Milestone 15 — Hardware Abstraction
 
-- [ ] Port I/O abstraction
+- [x] Port I/O abstraction
 - [ ] Device interface
-- [ ] Device discovery
+- [x] Device discovery
 - [ ] PIC
 - [ ] APIC
 - [ ] PIT
 - [ ] RTC / CMOS
-- [ ] PCI
+- [x] PCI
 
 ## Milestone 16 — Display & Video
 

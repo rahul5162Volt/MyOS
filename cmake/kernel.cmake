@@ -48,6 +48,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_input.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_interrupts.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_paging.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_pci.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_process.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_program.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_scheduler.c
