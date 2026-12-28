@@ -14,7 +14,7 @@ jobs:
     # This job name is the status check to require in the branch ruleset.
     name: qemu-tests
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
 
     steps:
       - uses: actions/checkout@v4
@@ -49,19 +49,37 @@ jobs:
           cmake -S . -B build64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-elf-toolchain.cmake
           cmake --build build64
 
-      # From BIOS, a USB stick and UEFI; and a 32-bit processor must say why not.
+      # The same boots as the 32-bit kernel below. It runs no programs yet,
+      # so those tests are reported NOT RUN. A 32-bit processor must say
+      # why it can't start it.
       - name: Boot tests, 64-bit kernel
+        env:
+          KERNEL: 64
         run: |
+          mkdir -p build64/{usb,uefi,uefi-usb,sata,usbin,usbin-only,slow,pic,fat12,fat16,fat32}
           for memory in 128M 16M 3G; do
-            KERNEL=64 tools/qemu-test.sh build64/os.bin "$memory"
+            tools/qemu-test.sh build64/os.bin "$memory"
           done
-          mkdir -p build64/usb build64/uefi build64/uefi-usb
-          KERNEL=64 BOOT=usb LOG_DIR=build64/usb tools/qemu-test.sh build64/os.bin 128M
+          tools/check-fat-disk.sh build64/scratch-128M.img
+          BOOT=usb LOG_DIR=build64/usb tools/qemu-test.sh build64/os.bin 128M
           for memory in 128M 3G; do
-            KERNEL=64 FIRMWARE=uefi LOG_DIR=build64/uefi tools/qemu-test.sh build64/os.bin "$memory"
+            FIRMWARE=uefi LOG_DIR=build64/uefi tools/qemu-test.sh build64/os.bin "$memory"
           done
-          KERNEL=64 FIRMWARE=uefi BOOT=usb LOG_DIR=build64/uefi-usb \
+          FIRMWARE=uefi BOOT=usb SCRATCH=none LOG_DIR=build64/uefi-usb \
             tools/qemu-test.sh build64/os.bin 256M
+          BOOT=sata LOG_DIR=build64/sata tools/qemu-test.sh build64/os.bin 128M
+          USB_INPUT=1 LOG_DIR=build64/usbin tools/qemu-test.sh build64/os.bin 128M
+          USB_INPUT=1 NO_PS2=1 BOOT=sata QEMU_ARGS="-machine q35,i8042=off" \
+            LOG_DIR=build64/usbin-only tools/qemu-test.sh build64/os.bin 128M
+          SLOW_DISK=1 LOG_DIR=build64/slow tools/qemu-test.sh build64/os.bin 128M 120
+          QEMU_ARGS="-machine acpi=off" INTERRUPTS=PIC LOG_DIR=build64/pic \
+            tools/qemu-test.sh build64/os.bin 128M
+          for type in 12 16 32; do
+            tools/make-fat-test-disk.sh "$type" "build64/fat$type.img"
+            SCRATCH_SOURCE="build64/fat$type.img" LOG_DIR="build64/fat$type" \
+              tools/qemu-test.sh build64/os.bin 128M
+            tools/check-fat-disk.sh "build64/fat$type/scratch-128M.img"
+          done
           dd if=build64/os.bin of=build64/boot-volume.img bs=512 skip=1024 status=none
           fsck.fat -n build64/boot-volume.img
           tools/check-no-long-mode.sh build64/os.bin

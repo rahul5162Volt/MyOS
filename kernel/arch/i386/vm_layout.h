@@ -19,6 +19,9 @@
  * linker.ld in this folder.
  */
 
+/* The lowest address of the kernel's half. */
+#define KERNEL_SPACE_START 0xC0000000u
+
 #define KERNEL_VIRTUAL_BASE 0xC0000000u
 
 #define KERNEL_DIRECT_MAP_SIZE 0x30000000u /* 768 MiB */
@@ -34,6 +37,9 @@
 #define KERNEL_MMIO_END  0xFFC00000u
 
 #define USER_SPACE_END KERNEL_VIRTUAL_BASE
+
+/* Where a program's memory ends. */
+#define PROGRAM_SPACE_END USER_SPACE_END
 
 /* Physical address -> kernel pointer (only below the direct-map limit). */
 #define PHYS_TO_VIRT(physical) ((void*)((uintptr_t)(physical) + KERNEL_VIRTUAL_BASE))

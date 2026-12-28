@@ -1,6 +1,9 @@
 #ifndef KERNEL_TEST_RESULTS_H
 #define KERNEL_TEST_RESULTS_H
 
+/* A result of a test this kernel can't run yet: neither pass nor fail. */
+#define KERNEL_TEST_NOT_RUN (-1)
+
 typedef struct
 {
     int page_allocation;
@@ -21,6 +24,8 @@ typedef struct
     int timer_irq;
     int arch_frames;
     int arch_context;
+    int arch_interrupts;
+    int thread_float_state;
     int paging_enabled;
     int paging_higher_half;
     int paging_direct_map;

@@ -968,7 +968,8 @@ static volatile uint32_t* map_registers(const pci_device_t* pci, uint32_t* size)
 
     if (registers == 0)
     {
-        kprintf("USB: controller registers at %llx are out of reach\n", address);
+        kprintf("USB: controller registers at %llx are out of reach\n",
+                (unsigned long long)address);
     }
 
     return registers;

@@ -18,14 +18,15 @@ typedef struct heap_block
     uint32_t size;  /* payload bytes after this header    */
     struct heap_block* previous;
     struct heap_block* next;
-} heap_block_t;
+} __attribute__((aligned(HEAP_ALIGNMENT))) heap_block_t;
 
-_Static_assert(sizeof(heap_block_t) == HEAP_ALIGNMENT,
+/* 16 bytes with 4-byte pointers, 32 with 8-byte ones. */
+_Static_assert(sizeof(heap_block_t) % HEAP_ALIGNMENT == 0,
                "heap header must keep payloads 16-byte aligned");
 
-static uint32_t heap_start;
-static uint32_t heap_end;       /* end of mapped memory */
-static uint32_t heap_limit_end; /* heap may not grow past this */
+static uintptr_t heap_start;
+static uintptr_t heap_end;       /* end of mapped memory */
+static uintptr_t heap_limit_end; /* heap may not grow past this */
 
 static heap_block_t* heap_first;
 static heap_block_t* heap_last;
@@ -45,9 +46,9 @@ static heap_block_t* heap_block_from_payload(void* pointer)
     return (heap_block_t*)pointer - 1;
 }
 
-static uint32_t heap_block_end(heap_block_t* block)
+static uintptr_t heap_block_end(heap_block_t* block)
 {
-    return (uint32_t)(uintptr_t)heap_payload(block) + block->size;
+    return (uintptr_t)heap_payload(block) + block->size;
 }
 
 /*
@@ -56,15 +57,15 @@ static uint32_t heap_block_end(heap_block_t* block)
  */
 static int heap_grow(uint32_t bytes)
 {
-    uint32_t new_end =
-        (heap_end + bytes + MEMORY_PAGE_SIZE - 1) & ~(uint32_t)(MEMORY_PAGE_SIZE - 1);
+    uintptr_t new_end =
+        (heap_end + bytes + MEMORY_PAGE_SIZE - 1) & ~(uintptr_t)(MEMORY_PAGE_SIZE - 1);
 
     if (new_end < heap_end || new_end > heap_limit_end)
     {
         return 0;
     }
 
-    for (uint32_t address = heap_end; address < new_end; address += MEMORY_PAGE_SIZE)
+    for (uintptr_t address = heap_end; address < new_end; address += MEMORY_PAGE_SIZE)
     {
         void* page = memory_allocate_page();
 
@@ -76,7 +77,7 @@ static int heap_grow(uint32_t bytes)
                 memory_free_page(page);
             }
 
-            for (uint32_t undo = heap_end; undo < address; undo += MEMORY_PAGE_SIZE)
+            for (uintptr_t undo = heap_end; undo < address; undo += MEMORY_PAGE_SIZE)
             {
                 uintptr_t physical;
 
@@ -91,7 +92,7 @@ static int heap_grow(uint32_t bytes)
         }
     }
 
-    uint32_t old_end = heap_end;
+    uintptr_t old_end = heap_end;
     heap_end = new_end;
 
     /* Extend a trailing free block, or append a new one. */
@@ -131,8 +132,7 @@ static void heap_split(heap_block_t* block, uint32_t size)
         return;
     }
 
-    heap_block_t* rest =
-        (heap_block_t*)(uintptr_t)((uint32_t)(uintptr_t)heap_payload(block) + size);
+    heap_block_t* rest = (heap_block_t*)(heap_payload(block) + size);
 
     rest->magic = HEAP_MAGIC_FREE;
     rest->size = block->size - size - sizeof(heap_block_t);
@@ -172,7 +172,7 @@ static void heap_merge_with_next(heap_block_t* block)
     next->magic = 0;
 }
 
-int heap_initialize(uint32_t start, uint32_t limit)
+int heap_initialize(uintptr_t start, uint32_t limit)
 {
     if ((start % MEMORY_PAGE_SIZE) != 0 || limit < MEMORY_PAGE_SIZE || start + limit < start)
     {
@@ -241,7 +241,7 @@ void* kcalloc(size_t count, size_t size)
 
 static heap_block_t* heap_validate_pointer(void* pointer, const char* caller)
 {
-    uint32_t address = (uint32_t)(uintptr_t)pointer;
+    uintptr_t address = (uintptr_t)pointer;
 
     if (address < heap_start + sizeof(heap_block_t) || address >= heap_end ||
         (address % HEAP_ALIGNMENT) != 0)
@@ -347,11 +347,11 @@ static void* heap_realloc_unlocked(void* pointer, size_t size)
 static int heap_check_unlocked(void)
 {
     heap_block_t* previous = 0;
-    uint32_t expected_address = heap_start;
+    uintptr_t expected_address = heap_start;
 
     for (heap_block_t* block = heap_first; block != 0; block = block->next)
     {
-        if ((uint32_t)(uintptr_t)block != expected_address)
+        if ((uintptr_t)block != expected_address)
         {
             return 0; /* gap or overlap between blocks */
         }

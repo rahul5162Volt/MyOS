@@ -42,7 +42,7 @@ static void processes_draw(void)
             kit_line_number(&line, threads[i].id);
             kit_line_pad(&line, 6);
             kit_line_text(&line, threads[i].name);
-            kit_line_pad(&line, 23);
+            kit_line_pad(&line, 22);
 
             if (threads[i].pid == 0)
             {
@@ -53,9 +53,9 @@ static void processes_draw(void)
                 kit_line_number(&line, threads[i].pid);
             }
 
-            kit_line_pad(&line, 31);
+            kit_line_pad(&line, 30);
             kit_line_text(&line, processes_state_name(threads[i].state));
-            kit_line_pad(&line, 41);
+            kit_line_pad(&line, 39);
             kit_line_number(&line, (int64_t)threads[i].ticks_run);
         }
 
@@ -76,7 +76,7 @@ void processes_run(void)
 {
     kit_frame("Processes", "Esc back");
 
-    kit_text(32, PROCESSES_TOP - 24, 960, "ID    Name             Process Status    CPU ticks",
+    kit_text(32, PROCESSES_TOP - 24, 960, "ID    Name            Process Status   CPU ticks",
              KIT_DIM, KIT_BACKGROUND, 2);
 
     processes_draw();

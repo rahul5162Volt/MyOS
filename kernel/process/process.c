@@ -57,7 +57,7 @@ process_t* process_create(const char* name)
 int process_map_memory(process_t* process, uint32_t address, uint32_t size, uint32_t flags)
 {
     if (process == 0 || size == 0 || address < MEMORY_PAGE_SIZE ||
-        (address & (MEMORY_PAGE_SIZE - 1)) != 0 || (uint64_t)address + size > USER_SPACE_END)
+        (address & (MEMORY_PAGE_SIZE - 1)) != 0 || (uint64_t)address + size > PROGRAM_SPACE_END)
     {
         return 0;
     }
@@ -105,7 +105,7 @@ int process_map_device(process_t* process, uint32_t address, uint32_t physical, 
     uint32_t offset = physical % MEMORY_PAGE_SIZE;
 
     if (process == 0 || size == 0 || address < MEMORY_PAGE_SIZE ||
-        address % MEMORY_PAGE_SIZE != 0 || (uint64_t)address + offset + size > USER_SPACE_END)
+        address % MEMORY_PAGE_SIZE != 0 || (uint64_t)address + offset + size > PROGRAM_SPACE_END)
     {
         return 0;
     }
@@ -169,7 +169,7 @@ thread_t* process_start_thread(process_t* process, const char* name, thread_entr
 static int process_range_mapped(const process_t* process, uint32_t address, uint32_t size,
                                 int writable)
 {
-    if (process == 0 || (uint64_t)address + size > USER_SPACE_END)
+    if (process == 0 || (uint64_t)address + size > PROGRAM_SPACE_END)
     {
         return 0;
     }
@@ -271,7 +271,7 @@ static void process_user_thread(void* argument)
 thread_t* process_start_user_thread(process_t* process, const char* name, uint32_t entry,
                                     uint32_t stack_top)
 {
-    if (process == 0 || entry >= USER_SPACE_END || stack_top > USER_SPACE_END)
+    if (process == 0 || entry >= PROGRAM_SPACE_END || stack_top > PROGRAM_SPACE_END)
     {
         return 0;
     }

@@ -89,8 +89,8 @@ include(${MYOS_ROOT}/cmake/gui.cmake)
 include(${MYOS_ROOT}/cmake/os.cmake)
 include(${MYOS_ROOT}/cmake/kernel.cmake)
 include(${MYOS_ROOT}/cmake/boot.cmake)
-if(NOT MYOS_EARLY_KERNEL)
-    include(${MYOS_ROOT}/cmake/apps.cmake)
+include(${MYOS_ROOT}/cmake/apps.cmake)
+if(MYOS_USER_PROGRAMS)
     include(${MYOS_ROOT}/cmake/user.cmake)
 endif()
 
@@ -101,7 +101,7 @@ endif()
 set(OS_IMAGE ${MYOS_BUILD}/os.bin)
 
 set(OS_PROGRAMS)
-if(NOT MYOS_EARLY_KERNEL)
+if(MYOS_USER_PROGRAMS)
     set(OS_PROGRAMS menu.elf sh.elf edit.elf hello.elf display.elf)
 endif()
 
@@ -130,32 +130,32 @@ add_custom_command(
     COMMENT "Creating OS image..."
 )
 
-set(SCRATCH_IMAGE)
-if(NOT MYOS_EARLY_KERNEL)
-    # Second drive for the disk tests.
-    set(SCRATCH_IMAGE ${MYOS_BUILD}/scratch.img)
-
-    add_custom_command(
-        OUTPUT ${SCRATCH_IMAGE}
-
-        COMMAND nasm
-                -I${MYOS_BUILD}/
-                -f bin
-                ${MYOS_ROOT}/tools/scratch_disk.asm
-                -o ${SCRATCH_IMAGE}
-
-        DEPENDS
-            ${MYOS_ROOT}/tools/scratch_disk.asm
-            hello.elf
-            display.elf
-            libtest.elf
-            sh.elf
-            menu.elf
-            edit.elf
-
-        COMMENT "Creating scratch disk..."
-    )
+# Second drive for the disk tests. Without programs their places on it
+# are left empty.
+set(SCRATCH_IMAGE ${MYOS_BUILD}/scratch.img)
+set(SCRATCH_PROGRAMS)
+set(SCRATCH_DEFINES -DNO_PROGRAMS)
+if(MYOS_USER_PROGRAMS)
+    set(SCRATCH_PROGRAMS hello.elf display.elf libtest.elf sh.elf menu.elf edit.elf)
+    set(SCRATCH_DEFINES)
 endif()
+
+add_custom_command(
+    OUTPUT ${SCRATCH_IMAGE}
+
+    COMMAND nasm
+            ${SCRATCH_DEFINES}
+            -I${MYOS_BUILD}/
+            -f bin
+            ${MYOS_ROOT}/tools/scratch_disk.asm
+            -o ${SCRATCH_IMAGE}
+
+    DEPENDS
+        ${MYOS_ROOT}/tools/scratch_disk.asm
+        ${SCRATCH_PROGRAMS}
+
+    COMMENT "Creating scratch disk..."
+)
 
 add_custom_target(
     os_image

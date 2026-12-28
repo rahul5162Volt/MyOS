@@ -4,6 +4,8 @@
 # sound to the Linux tools, and that they read the file MyOS wrote.
 #
 #   tools/check-fat-disk.sh <scratch.img>
+#
+# KERNEL=64: that kernel runs no shell yet, so its file isn't there.
 # ------------------------------------------------------------------
 set -euo pipefail
 
@@ -28,11 +30,13 @@ if [[ $text != "MyOS wrote this" ]]; then
     exit 1
 fi
 
-text=$(mtype -i "$work/volume" "::docs/notes/made by the shell/renamed.txt")
+if [[ ${KERNEL:-32} != 64 ]]; then
+    text=$(mtype -i "$work/volume" "::docs/notes/made by the shell/renamed.txt")
 
-if [[ $text != "moved by the shell" ]]; then
-    echo "FAIL: the file MyOS moved reads as: $text"
-    exit 1
+    if [[ $text != "moved by the shell" ]]; then
+        echo "FAIL: the file MyOS moved reads as: $text"
+        exit 1
+    fi
 fi
 
 echo "PASS: $IMAGE"

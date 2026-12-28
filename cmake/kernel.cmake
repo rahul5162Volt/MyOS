@@ -99,28 +99,14 @@ ${DRIVER_SOURCES}
 ${MYOS_ARCH_SOURCES}
 )
 
-# The early 64-bit kernel: startup, paging, memory and the serial log.
-if(MYOS_EARLY_KERNEL)
-    set(KERNEL_SOURCES
-        ${MYOS_ROOT}/kernel/boot_log.c
-        ${MYOS_ROOT}/kernel/cpu/io.c
-        ${MYOS_ROOT}/kernel/lib/format.c
-        ${MYOS_ROOT}/kernel/lib/string.c
-        ${MYOS_ROOT}/kernel/log/kprintf.c
-        ${MYOS_ROOT}/kernel/memory/memory.c
-        ${MYOS_ROOT}/kernel/memory/memory_bitmap.c
-        ${MYOS_ROOT}/kernel/memory/memory_boot.c
-        ${MYOS_ROOT}/kernel/memory/memory_pmm.c
-        ${MYOS_ROOT}/kernel/memory/memory_region.c
-        ${MYOS_ROOT}/drivers/serial/serial.c
-        ${MYOS_ARCH_SOURCES}
-    )
-    set(GUI_SOURCES)
-    set(OS_SOURCES)
-    set(APP_OBJECTS)
-else()
-    set(APP_OBJECTS $<TARGET_OBJECTS:app_objects>)
+# Without programs: no system calls, and no tests that run one.
+if(NOT MYOS_USER_PROGRAMS)
+    add_compile_definitions(MYOS_NO_USER_PROGRAMS)
+    list(FILTER KERNEL_SOURCES EXCLUDE REGEX
+         "syscall/syscall\\.c|user_programs|kernel_test_(user|program|session|shell|menu|editor)\\.c")
 endif()
+
+set(APP_OBJECTS $<TARGET_OBJECTS:app_objects>)
 
 # --------------------------------------------------
 # Kernel objects
