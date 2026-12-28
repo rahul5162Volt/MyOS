@@ -9,7 +9,7 @@
 #include <stdint.h>
 
 #define BLOCK_SECTOR_SIZE 512
-#define BLOCK_MAX_DEVICES 4
+#define BLOCK_MAX_DEVICES 8
 
 typedef struct block_device block_device_t;
 

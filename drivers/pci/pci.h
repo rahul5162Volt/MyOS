@@ -31,6 +31,8 @@ typedef struct
 typedef uint32_t (*pci_reader_t)(uint8_t bus, uint8_t device, uint8_t function, uint8_t offset);
 
 uint32_t pci_config_read32(uint8_t bus, uint8_t device, uint8_t function, uint8_t offset);
+void pci_config_write32(uint8_t bus, uint8_t device, uint8_t function, uint8_t offset,
+                        uint32_t value);
 
 /*
  * Looks at every bus, device and function. Stores up to `max` devices

@@ -16,6 +16,8 @@
 # it must run its programs from the copy in RAM. SCRATCH=none leaves out
 # the scratch disk, as on a real PC; the disk tests are then skipped.
 #
+# BOOT=sata puts both disks on an AHCI controller (the q35 machine).
+#
 # FIRMWARE=uefi boots through UEFI (OVMF, 128M or more) instead of BIOS;
 # OVMF_CODE and OVMF_VARS name its two files.
 #
@@ -43,6 +45,10 @@ if [[ $BOOT == usb ]]; then
 else
     DRIVES=(-drive "format=raw,file=$IMAGE,snapshot=on")
     BOOT_DISK="ata0"
+    if [[ $BOOT == sata ]]; then
+        DRIVES+=(-machine q35)
+        BOOT_DISK="sata0"
+    fi
 fi
 
 # The disk tests write here; each boot gets a fresh copy.

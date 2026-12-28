@@ -23,6 +23,12 @@ int test_disk_write(void);
 /* Two threads use the disk at once without mixing their data. */
 int test_disk_threads(void);
 
+/* An AHCI command carries the right registers and memory regions. */
+int test_disk_ahci_command(void);
+
+/* A SATA disk recovers from a refused command. Passes without one. */
+int test_disk_ahci_recovery(void);
+
 /* A disk of zeros, so with no volume on it. Not registered. */
 block_device_t* test_blank_disk(void);
 

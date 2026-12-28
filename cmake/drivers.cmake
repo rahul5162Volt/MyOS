@@ -4,6 +4,7 @@
 
 set(DRIVER_SOURCES
     ${MYOS_ROOT}/drivers/acpi/acpi.c
+    ${MYOS_ROOT}/drivers/disk/ahci.c
     ${MYOS_ROOT}/drivers/disk/ata.c
     ${MYOS_ROOT}/drivers/disk/block.c
     ${MYOS_ROOT}/drivers/disk/boot_disk.c

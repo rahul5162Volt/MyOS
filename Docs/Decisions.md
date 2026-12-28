@@ -70,6 +70,8 @@
 | Floating-point registers are saved and restored on every thread switch | Simple and leaks nothing between programs; lazy switching saves little and has had CPU leaks. |
 | The kernel is built with `-mgeneral-regs-only` | It can't touch a program's registers by accident, so system calls and interrupts need not save them. |
 | `%f` is in the programs' `printf` only, rounding halves up, below 2^64 | The kernel has no floating point; enough to show results without a math library. |
+| AHCI is polled, one command at a time, through one 64 KiB DMA buffer | Callers' memory need not be fit for DMA; interrupts and queuing need threads that wait for disks. |
+| AHCI disks need 48-bit LBA and 512-byte sectors, and are cut at 2 TiB | Every SATA disk in use has the first; the block layer counts 512-byte sectors in 32 bits. |
 | UEFI boot and AHCI come after the v0.7 desktop (v0.8) | Finish the desktop first; a newer target PC could move UEFI earlier. |
 | The UEFI loader is written in NASM, PE headers included | The Windows build needs no second compiler or new tool. |
 | One `os.bin` boots BIOS and UEFI: the loader and kernel are files on the boot volume | One file to write to a stick or release; the loader reads the raw volume, so it needs no FAT code. |

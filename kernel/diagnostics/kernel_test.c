@@ -390,6 +390,10 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_test("Kernel file for UEFI", kernel_test_results.boot_kernel_file);
 
+        kernel_test_ui_test("AHCI command layout", kernel_test_results.disk_ahci_command);
+
+        kernel_test_ui_test("SATA error recovery", kernel_test_results.disk_ahci_recovery);
+
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
     else if (page == 13)
@@ -556,6 +560,8 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("boot_disk_choice", r->boot_disk_choice, &passed, &failed);
     kernel_test_log("boot_info", r->boot_info, &passed, &failed);
     kernel_test_log("boot_kernel_file", r->boot_kernel_file, &passed, &failed);
+    kernel_test_log("disk_ahci_command", r->disk_ahci_command, &passed, &failed);
+    kernel_test_log("disk_ahci_recovery", r->disk_ahci_recovery, &passed, &failed);
 
     kernel_test_log("float_registers", r->float_registers, &passed, &failed);
     kernel_test_log("float_fault", r->float_fault, &passed, &failed);
@@ -691,6 +697,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(boot_disk_choice, test_boot_disk_choice);
     KERNEL_TEST_RUN(boot_info, test_boot_info);
     KERNEL_TEST_RUN(boot_kernel_file, test_boot_kernel_file);
+    KERNEL_TEST_RUN(disk_ahci_command, test_disk_ahci_command);
+    KERNEL_TEST_RUN(disk_ahci_recovery, test_disk_ahci_recovery);
 
 #undef KERNEL_TEST_RUN
 

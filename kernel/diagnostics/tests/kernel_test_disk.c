@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 
+#include "ahci.h"
 #include "block.h"
 #include "boot_disk.h"
 #include "heap.h"
@@ -209,4 +210,34 @@ int test_disk_threads(void)
     }
 
     return ok;
+}
+
+int test_disk_ahci_command(void)
+{
+    static ahci_table_t table;
+    static const uint32_t pages[2] = {0x200000, 0x300000};
+
+    /* Nine sectors: a full page and one sector of the next. */
+    uint32_t regions = ahci_build_command(&table, AHCI_CMD_WRITE_DMA, 0x12345678, 9, pages);
+    static const uint8_t fis[14] = {0x27, 0x80, 0x35, 0, 0x78, 0x56, 0x34,
+                                    0x40, 0x12, 0,    0, 0,    9,    0};
+
+    return regions == 2 && memcmp(table.fis, fis, sizeof(fis)) == 0 &&
+           table.regions[0].address == pages[0] && table.regions[0].size == 4095 &&
+           table.regions[1].address == pages[1] && table.regions[1].size == BLOCK_SECTOR_SIZE - 1;
+}
+
+int test_disk_ahci_recovery(void)
+{
+    block_device_t* disk = ahci_first_disk();
+
+    if (disk == 0)
+    {
+        kprintf("no SATA disk, nothing to recover\n");
+        return 1;
+    }
+
+    /* Past the block layer, which would refuse it: the disk itself must. */
+    return !disk->read(disk, disk->sector_count, 1, test_sector) &&
+           block_read(disk, 0, 1, test_sector);
 }

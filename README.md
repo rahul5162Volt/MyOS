@@ -58,6 +58,7 @@ UI, graphics, and hardware/video functionality remain in the source tree for tes
 - [x] Floating point in programs (x87 and SSE state per thread, `%f` in their `printf`)
 - [x] Booting from a USB stick through BIOS ([how to](Docs/RealPC.md); tested in QEMU, real PC pending)
 - [x] UEFI boot: the same `os.bin` also starts on 64-bit UEFI PCs, Secure Boot off (tested in QEMU)
+- [x] AHCI disk driver: SATA disks with DMA, behind the same block device layer (tested in QEMU)
 
 ---
 
