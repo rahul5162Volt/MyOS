@@ -19,7 +19,7 @@ int test_vfs_mount_scratch(void)
 void test_vfs_restore(void)
 {
     vfs_unmount();
-    vfs_mount_first();
+    vfs_mount_boot();
 }
 
 /* A scratch disk without a volume on it is a failure, not a skip. */

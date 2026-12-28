@@ -165,8 +165,7 @@ vbe_find_mode:
 ; ================================================================
 
 vbe_fail:
-    cli
+    mov si, vbe_fail_message
+    jmp boot_fail
 
-.hang:
-    hlt
-    jmp .hang
+vbe_fail_message: db "MyOS: this PC has no 1024x768x32 video mode", 13, 10, 0

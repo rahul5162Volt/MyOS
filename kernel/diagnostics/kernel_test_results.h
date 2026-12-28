@@ -105,6 +105,8 @@ typedef struct
     int float_registers;
     int float_fault;
     int diagnostics_pages;
+    int boot_memory;
+    int boot_disk_choice;
 } kernel_test_results_t;
 
 #endif

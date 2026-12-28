@@ -21,6 +21,7 @@
 #include "tests/kernel_test_apps.h"
 #include "tests/kernel_test_clock.h"
 #include "tests/kernel_test_disk.h"
+#include "tests/kernel_test_boot.h"
 #include "tests/kernel_test_editor.h"
 #include "tests/kernel_test_fat.h"
 #include "tests/kernel_test_fat_write.h"
@@ -37,6 +38,7 @@
 #include "mouse.h"
 #include "time/timer.h"
 #include "pci.h"
+#include "boot_disk.h"
 #include "screen_kit.h"
 
 static kernel_test_results_t kernel_test_results;
@@ -362,6 +364,20 @@ static void kernel_test_render_page(uint16_t page)
 
         kernel_test_ui_status("Up/Down: pages   Esc: back");
     }
+    else if (page == 12)
+    {
+        kernel_test_ui_title("Kernel Diagnostics");
+
+        kernel_test_ui_section(boot_disk_find() == boot_disk_memory()
+                                   ? "Boot Disk: copy in RAM, saves are not kept"
+                                   : "Boot Disk: read and written directly");
+
+        kernel_test_ui_test("Boot volume copied to RAM", kernel_test_results.boot_memory);
+
+        kernel_test_ui_test("Boot disk recognized", kernel_test_results.boot_disk_choice);
+
+        kernel_test_ui_status("Up/Down: pages   Esc: back");
+    }
 }
 
 static void kernel_test_log(const char* name, int passed, uint32_t* passed_count,
@@ -501,6 +517,8 @@ static uint32_t kernel_test_log_results(void)
     kernel_test_log("interrupt_routing", r->interrupt_routing, &passed, &failed);
     kernel_test_log("timer_rate", r->timer_rate, &passed, &failed);
     kernel_test_log("diagnostics_pages", r->diagnostics_pages, &passed, &failed);
+    kernel_test_log("boot_memory", r->boot_memory, &passed, &failed);
+    kernel_test_log("boot_disk_choice", r->boot_disk_choice, &passed, &failed);
 
     kernel_test_log("float_registers", r->float_registers, &passed, &failed);
     kernel_test_log("float_fault", r->float_fault, &passed, &failed);
@@ -625,6 +643,8 @@ uint32_t kernel_test_run(kernel_test_progress_t progress)
     KERNEL_TEST_RUN(float_registers, test_user_float_registers);
     KERNEL_TEST_RUN(float_fault, test_user_float_fault);
     KERNEL_TEST_RUN(diagnostics_pages, test_diagnostics_pages);
+    KERNEL_TEST_RUN(boot_memory, test_boot_memory);
+    KERNEL_TEST_RUN(boot_disk_choice, test_boot_disk_choice);
 
 #undef KERNEL_TEST_RUN
 

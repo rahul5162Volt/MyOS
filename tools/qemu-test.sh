@@ -12,6 +12,10 @@
 # SCRATCH_SOURCE=<img> boots with another scratch disk, such as one
 # from tools/make-fat-test-disk.sh.
 #
+# BOOT=usb boots from a USB stick, which the kernel has no driver for, so
+# it must run its programs from the copy in RAM. SCRATCH=none leaves out
+# the scratch disk, as on a real PC; the disk tests are then skipped.
+#
 # QEMU_ARGS="..." adds QEMU options. The kernel must report that it uses
 # INTERRUPTS=<APIC|PIC> (default APIC); -machine acpi=off gives PIC.
 # ------------------------------------------------------------------
@@ -28,14 +32,26 @@ QEMU_LOG="$LOG_DIR/qemu-$MEMORY.log"
 
 rm -f "$SERIAL_LOG" "$QEMU_LOG"
 
+BOOT=${BOOT:-ide}
+if [[ $BOOT == usb ]]; then
+    DRIVES=(-drive "if=none,id=stick,format=raw,file=$IMAGE,snapshot=on"
+        -device qemu-xhci -device "usb-storage,drive=stick,bootindex=0")
+    BOOT_DISK="no driver for it, using the copy in RAM"
+else
+    DRIVES=(-drive "format=raw,file=$IMAGE,snapshot=on")
+    BOOT_DISK="ata0"
+fi
+
 # The disk tests write here; each boot gets a fresh copy.
-SCRATCH="$LOG_DIR/scratch-$MEMORY.img"
-cp "${SCRATCH_SOURCE:-$(dirname "$IMAGE")/scratch.img}" "$SCRATCH"
+SCRATCH_DISK="$LOG_DIR/scratch-$MEMORY.img"
+if [[ ${SCRATCH:-} != none ]]; then
+    cp "${SCRATCH_SOURCE:-$(dirname "$IMAGE")/scratch.img}" "$SCRATCH_DISK"
+    DRIVES+=(-drive "format=raw,file=$SCRATCH_DISK")
+fi
 
 qemu-system-i386 \
     -m "$MEMORY" \
-    -drive "format=raw,file=$IMAGE,snapshot=on" \
-    -drive "format=raw,file=$SCRATCH" \
+    "${DRIVES[@]}" \
     -display none \
     -no-reboot \
     -serial "file:$SERIAL_LOG" \
@@ -79,10 +95,18 @@ case "$result" in
     done)
         # The first words of sectors 256 and 512 (the last one written by
         # the long transfer) must be their own numbers.
-        first=$(od -An -tu4 -j $((256 * 512)) -N4 "$SCRATCH" | tr -d ' ')
-        last=$(od -An -tu4 -j $((512 * 512)) -N4 "$SCRATCH" | tr -d ' ')
-        if grep -q 'test skipped' "$SERIAL_LOG" || [[ $first != 256 || $last != 512 ]]; then
+        first=256
+        last=512
+        skipped=0
+        if [[ ${SCRATCH:-} != none ]]; then
+            first=$(od -An -tu4 -j $((256 * 512)) -N4 "$SCRATCH_DISK" | tr -d ' ')
+            last=$(od -An -tu4 -j $((512 * 512)) -N4 "$SCRATCH_DISK" | tr -d ' ')
+            skipped=$(grep -c 'test skipped' "$SERIAL_LOG" || true)
+        fi
+        if [[ $skipped != 0 || $first != 256 || $last != 512 ]]; then
             echo "FAIL ($MEMORY): the disk tests did not reach the scratch disk"
+        elif ! grep -q "Boot disk: $BOOT_DISK" "$SERIAL_LOG"; then
+            echo "FAIL ($MEMORY): the boot disk was not $BOOT_DISK"
         elif ! grep -q 'PS/2 mouse ready' "$SERIAL_LOG"; then
             echo "FAIL ($MEMORY): the PS/2 mouse did not start"
         elif ! grep -q "Interrupts: $INTERRUPTS" "$SERIAL_LOG"; then

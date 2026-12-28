@@ -3,6 +3,7 @@
 #include <stdint.h>
 
 #include "block.h"
+#include "boot_disk.h"
 #include "heap.h"
 #include "kprintf.h"
 #include "lib/string.h"
@@ -90,7 +91,7 @@ int test_disk_block_bounds(void)
 int test_disk_read(void)
 {
     const uint8_t* bytes = (const uint8_t*)test_sector;
-    block_device_t* boot = block_get(0);
+    block_device_t* boot = boot_disk_find();
     int scratch = test_scratch_disk() != 0;
 
     if (boot == 0)
@@ -105,7 +106,8 @@ int test_disk_read(void)
     }
 
     /* Only in the test setup is the first disk known to be ours. */
-    return !scratch ||
+    /* The RAM copy is the volume alone, without the kernel. */
+    return !scratch || boot == boot_disk_memory() ||
            (block_read(boot, TEST_KERNEL_LBA, 1, test_sector) &&
             memcmp(test_sector, PHYS_TO_VIRT(TEST_KERNEL_ADDRESS), BLOCK_SECTOR_SIZE) == 0);
 }

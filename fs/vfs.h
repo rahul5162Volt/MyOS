@@ -70,8 +70,8 @@ typedef struct
  */
 int vfs_mount(block_device_t* device);
 
-/* Mounts the first block device that holds a volume. Returns 1 if one did. */
-int vfs_mount_first(void);
+/* Mounts the boot disk's volume (boot_disk.h). Returns 1 if it could. */
+int vfs_mount_boot(void);
 
 void vfs_unmount(void);
 
