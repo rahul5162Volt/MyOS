@@ -11,6 +11,7 @@ v0.3 is complete: locks (#13), keyboard to processes (#14), shared console (#15)
 - 64-bit programs still take 32-bit sizes in system calls, and have the same 16 MiB limits on heap and segments as 32-bit ones.
 - No guard page or overflow check for kernel stacks in the 64-bit kernel either; only a double fault has its own stack.
 - Windows have a fixed size (no resize, minimize or maximize), at most four run programs, and only the shell and editor have buttons.
+- Closing the editor's window (its X) drops unsaved text without a warning (#112).
 - A program that never makes a system call keeps running after its window is closed.
 - Two editors on one file: the last save wins.
 - Programs have no math library (`sqrt`, `sin`), and `printf` has only `%f` (no `%e`, `%g`).
