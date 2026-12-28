@@ -72,6 +72,11 @@ typedef struct
     int disk_read;
     int disk_write;
     int disk_threads;
+    int fat_mount;
+    int fat_names;
+    int fat_directories;
+    int fat_large_file;
+    int fat_damaged;
 } kernel_test_results_t;
 
 #endif

@@ -36,6 +36,7 @@ ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_clock.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_console.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_disk.c
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_editor.c
+${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_fat.c
 
 ${MYOS_ROOT}/kernel/diagnostics/tests/kernel_test_heap.c
 
@@ -76,6 +77,9 @@ ${MYOS_ROOT}/kernel/memory/memory_region.c
 ${MYOS_ROOT}/kernel/memory/paging.c
 
 ${MYOS_ROOT}/kernel/memory/heap/heap.c
+
+${MYOS_ROOT}/fs/fat.c
+${MYOS_ROOT}/fs/fat_dir.c
 
 ${DRIVER_SOURCES}
 )

@@ -23,7 +23,7 @@
 
 static uint32_t test_sector[TEST_WORDS];
 
-static block_device_t* test_scratch_disk(void)
+block_device_t* test_scratch_disk(void)
 {
     static uint32_t first[TEST_WORDS];
 

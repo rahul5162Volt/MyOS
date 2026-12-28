@@ -33,3 +33,5 @@
 | Filesystems use `block_device_t`, never a disk driver | AHCI or USB can be added without touching them. |
 | The disk tests write only to a disk that starts with `MYOS SCRATCH DISK` | A test must never overwrite a real drive; without the scratch disk they are skipped. |
 | A disk write returns after the drive's cache is flushed | Power off right after a save must not lose it. |
+| The FAT driver reads FAT12, FAT16 and FAT32 with long names, on a whole disk or the first FAT partition | Disks filled by Windows or Linux can be any of these. |
+| The test FAT volume is a partition on the scratch disk, written out in NASM; CI also boots with volumes made by `mkfs.fat` and `mtools` | The Windows build needs no new tools, and the ATA driver sees only two drives. CI still checks what other tools write. |
