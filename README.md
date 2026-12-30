@@ -713,11 +713,12 @@ The kernel now has:
 - A desktop (`display`) with windows moved by the mouse, running the shell and the editor
 - Boot by legacy BIOS or UEFI (Secure Boot off) from the same image, and SATA disks on AHCI controllers
 - `mkdir` and `mv` in the shell, a disk cache, and USB keyboard and mouse on xHCI controllers
+- A 64-bit kernel beside the 32-bit one, both in one `os.bin`; the 64-bit kernel runs 32-bit and 64-bit programs
 - Preemptive kernel threads: create, yield, sleep, exit and join, scheduled round-robin on every timer tick, with an idle thread
 
 The OS, graphics, UI, and editor code are retained as the current testing environment.
 
-**v0.9, folders and file renaming, a disk cache, and USB keyboard and mouse, is complete (see [ROADMAP.md](ROADMAP.md)).**
+**v0.10, one `os.bin` with a 32-bit and a 64-bit kernel, is complete (see [ROADMAP.md](ROADMAP.md)).**
 
 ---
 

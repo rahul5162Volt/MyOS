@@ -5,7 +5,7 @@
 
 /* The look shared by the splash, the home screen and the apps. */
 
-#define KIT_VERSION "MyOS v0.9"
+#define KIT_VERSION "MyOS v0.10"
 
 #define KIT_BACKGROUND 0x00141B26
 #define KIT_BAR        0x001D2736
