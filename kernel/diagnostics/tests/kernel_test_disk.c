@@ -23,7 +23,6 @@
 #define TEST_THREAD_LBA    1024
 #define TEST_THREAD_ROUNDS 16
 /* Where stage 2 loads the kernel from: after the boot sector and stage 2. */
-#define TEST_KERNEL_LBA     5
 #define TEST_KERNEL_ADDRESS 0x10000
 
 static uint32_t test_sector[TEST_WORDS];
@@ -92,6 +91,30 @@ int test_disk_block_bounds(void)
     return accepted && refused && calls == 2;
 }
 
+int test_volume_has_kernel(block_device_t* disk, uint32_t volume_lba)
+{
+    static uint8_t sector[BLOCK_SECTOR_SIZE];
+
+    if (disk == 0 || !block_read(disk, volume_lba, 1, sector))
+    {
+        return 0;
+    }
+
+    /* The boot sector says how many sectors are reserved. */
+    uint32_t reserved = (uint32_t)sector[14] | (uint32_t)sector[15] << 8;
+
+    for (uint32_t i = 1; i < reserved; ++i)
+    {
+        if (block_read(disk, volume_lba + i, 1, sector) &&
+            memcmp(sector, PHYS_TO_VIRT(TEST_KERNEL_ADDRESS), sizeof(sector)) == 0)
+        {
+            return 1;
+        }
+    }
+
+    return 0;
+}
+
 int test_disk_read(void)
 {
     const uint8_t* bytes = (const uint8_t*)test_sector;
@@ -110,10 +133,9 @@ int test_disk_read(void)
     }
 
     /* Only in the test setup is the first disk known to be ours. */
-    /* The RAM copy is the volume alone, without the kernel. */
+    /* The RAM copy starts at the volume. */
     return !scratch || boot == boot_disk_memory() ||
-           (block_read(boot, TEST_KERNEL_LBA, 1, test_sector) &&
-            memcmp(test_sector, PHYS_TO_VIRT(TEST_KERNEL_ADDRESS), BLOCK_SECTOR_SIZE) == 0);
+           test_volume_has_kernel(boot, BOOT_DISK_VOLUME_START);
 }
 
 /* Each word tells which sector and position it belongs to. */

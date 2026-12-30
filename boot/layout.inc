@@ -4,9 +4,9 @@
 ; ================================================================
 ; Layout of the boot disk (os.bin), in 512-byte sectors.
 ;
-; Boot sector, stage 2 and kernel come first. A FAT12 volume with the
-; programs follows, listed in the boot sector's partition table.
-; The kernel is at most 896 sectors, so it always ends before it.
+; Boot sector and stage 2 come first. A FAT12 volume follows, listed in
+; the boot sector's partition table: the kernels are in its reserved
+; sectors, then come the programs.
 ; ================================================================
 
 %define BOOT_IMAGE_SECTORS 2880          ; 1.44 MiB

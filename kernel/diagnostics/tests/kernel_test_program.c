@@ -112,6 +112,8 @@ int test_boot_programs(void)
     int code = 0;
 
     ok = ok && program_start(TEST_PROGRAM, &process) == 0;
+    /* A 64-bit kernel takes the 64-bit build of a program in /bin. */
+    ok = ok && process->wide == ARCH_RUNS_64BIT_PROGRAMS;
     ok = (process == 0 || process_wait(process, &code)) && ok && code == TEST_EXIT_OK;
 
     test_vfs_restore();

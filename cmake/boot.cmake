@@ -30,19 +30,27 @@ add_custom_target(
 # --------------------------------------------------
 # Stage 2
 #
-# Built after the kernel: the number of kernel sectors
-# to load is taken from the size of kernel.bin.
+# Built after the kernels: the number of sectors to
+# load is taken from the size of each kernel.bin.
 # NASM pads Stage 2 to STAGE2_SECTORS and fails if it
 # no longer fits.
 # --------------------------------------------------
 
 set(STAGE2_BIN ${MYOS_BUILD}/stage2.bin)
 
+if(MYOS_ARCH STREQUAL "i386")
+    set(STAGE2_KERNELS -DKERNEL32=${KERNEL_BIN})
+    set(STAGE2_KERNEL_FILES ${KERNEL_BIN})
+else()
+    set(STAGE2_KERNELS -DKERNEL32=${I386_KERNEL} -DKERNEL64=${KERNEL_BIN})
+    set(STAGE2_KERNEL_FILES ${I386_KERNEL} ${KERNEL_BIN})
+endif()
+
 add_custom_command(
     OUTPUT ${STAGE2_BIN}
 
     COMMAND ${CMAKE_COMMAND}
-            -DKERNEL=${KERNEL_BIN}
+            ${STAGE2_KERNELS}
             -DOUTPUT=${STAGE2_BIN}
             -DSOURCE=${MYOS_ROOT}/boot/stage2.asm
             -DINCLUDE_DIR=${MYOS_ROOT}/boot
@@ -51,7 +59,7 @@ add_custom_command(
             -P ${MYOS_ROOT}/cmake/build_stage2.cmake
 
     DEPENDS
-        ${KERNEL_BIN}
+        ${STAGE2_KERNEL_FILES}
         ${MYOS_ROOT}/cmake/build_stage2.cmake
         ${MYOS_ROOT}/boot/stage2.asm
         ${MYOS_ROOT}/boot/disk.asm

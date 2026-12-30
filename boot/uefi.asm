@@ -3,12 +3,13 @@
 ;
 ; The same job as stage 2, for 64-bit UEFI PCs: copy the boot volume
 ; and the kernel to their places, pass on the screen, memory map and
-; ACPI pointer, and enter the kernel: the 32-bit one in protected mode,
-; the 64-bit one (KERNEL64) still in long mode. Secure Boot must be off.
+; ACPI pointer, and enter the kernel. An image with both kernels (KERNEL64)
+; always starts the 64-bit one, still in long mode; an image with only the
+; 32-bit one enters it in protected mode. Secure Boot must be off.
 ;
 ; NASM writes the PE headers itself, so the build needs no new tools.
-; The loader and the kernel are files on the boot volume (see
-; boot_volume.inc); the kernel is its first file, at a fixed sector.
+; The loader is a file on the boot volume; the kernels are in that
+; volume's reserved sectors (see boot_volume.inc).
 ; ================================================================
 
 %include "memory.inc"
@@ -101,8 +102,12 @@ optional_end:
 %define SCREEN_HEIGHT           768
 
 %define VOLUME_BYTES            (BOOT_VOLUME_SECTORS * 512)
-; The volume's first data sector: boot sector, two FATs, root.
-%define KERNEL_VOLUME_OFFSET    (21 * 512)
+; The 32-bit kernel follows the volume's boot sector, the 64-bit one it.
+%ifdef KERNEL64
+%define KERNEL_VOLUME_OFFSET    ((1 + KERNEL32_SECTORS) * 512)
+%else
+%define KERNEL_VOLUME_OFFSET    512
+%endif
 %define KERNEL_BYTES            (KERNEL_MEMORY_LIMIT - KERNEL_LOAD_ADDRESS)
 %define MYOS_SERIAL             0x4D594F53
 

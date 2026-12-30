@@ -39,8 +39,10 @@ disk_load_kernel:
     ; BIOSes cannot DMA across one).
     ; ------------------------------------------------------------
 
-    mov word [sectors_left], KERNEL_SECTORS
-    mov dword [next_lba], KERNEL_START_SECTOR - 1
+    mov ax, [kernel_sectors]
+    mov [sectors_left], ax
+    mov eax, [kernel_lba]
+    mov [next_lba], eax
     mov word [next_segment], KERNEL_LOAD_SEGMENT
 
 .next:

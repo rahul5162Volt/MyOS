@@ -75,15 +75,8 @@ int test_boot_info(void)
            (firmware == BOOT_FIRMWARE_UEFI || (firmware == BOOT_FIRMWARE_BIOS && rsdp == 0));
 }
 
-/*
- * The UEFI loader reads the kernel from the volume's first data sector
- * (see boot/uefi.asm): it must be this kernel.
- */
+/* The loader read this kernel from the volume, and the copy has it. */
 int test_boot_kernel_file(void)
 {
-    static uint8_t sector[BLOCK_SECTOR_SIZE];
-    block_device_t* disk = boot_disk_memory();
-
-    return disk != 0 && block_read(disk, BOOT_DISK_KERNEL_SECTOR, 1, sector) &&
-           memcmp(sector, PHYS_TO_VIRT(0x10000), sizeof(sector)) == 0;
+    return test_volume_has_kernel(boot_disk_memory(), 0);
 }

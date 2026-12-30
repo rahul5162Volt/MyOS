@@ -84,8 +84,8 @@
 | AHCI disks need 48-bit LBA and 512-byte sectors, and are cut at 2 TiB | Every SATA disk in use has the first; the block layer counts 512-byte sectors in 32 bits. |
 | UEFI boot and AHCI come after the v0.7 desktop (v0.8) | Finish the desktop first; a newer target PC could move UEFI earlier. |
 | The UEFI loader is written in NASM, PE headers included | The Windows build needs no second compiler or new tool. |
-| One `os.bin` boots BIOS and UEFI: the loader and kernel are files on the boot volume | One file to write to a stick or release; the loader reads the raw volume, so it needs no FAT code. |
-| The UEFI loader hands the kernel what stage 2 does, at the same addresses, plus the ACPI pointer | The kernel stays one 32-bit image with no UEFI code. |
+| One `os.bin` boots BIOS and UEFI: the loader is a file on the boot volume, the kernels are in its reserved sectors | One file to write to a stick or release; both loaders read fixed sectors, so they need no FAT code, and nothing on MyOS can delete a kernel. One copy serves both, which leaves room for two kernels. |
+| The UEFI loader hands the kernel what stage 2 does, at the same addresses, plus the ACPI pointer | The kernels have no UEFI code. |
 | On a UEFI screen without 1024x768, the picture is centered in a larger mode | Real PCs often offer only their own resolution; the GUI assumes 1024x768. |
 | Stage 2 copies the boot volume to RAM through the BIOS | A USB stick boots and runs programs with no USB driver; saves are lost until there is one. |
 | The window manager is part of the display server and draws into a back buffer, copying only what changed | No protocol between two programs before apps need one, and nothing is seen half drawn. |
@@ -111,4 +111,6 @@
 | A wait lasts up to 10 s, and the block layer tries a failed transfer three times | A busy drive or host can pause for seconds. A whole write is repeated, flush included, as a failed flush may lose data. |
 | 64-bit programs use `int 0x80` with the same numbers, registers and structs; only pointers are wider | One system call table and one C library for both; `syscall`/`sysret` would add a second entry path for speed nothing needs yet. |
 | A 64-bit program's code and heap stay at the 32-bit addresses; its stack is just under the top of the lower half | Nothing else had to move, and every pointer to `argv` or a local is above 4 GiB, so one cut to 32 bits fails at once. |
-| The 64-bit image holds only 64-bit programs; 32-bit ones are tested from the scratch disk | Two sets don't fit comfortably on a 1.44 MiB image; #102 decides what one image holds. |
+| `os.bin` holds 32-bit programs in `/bin` and 64-bit ones in `/bin64`; a 64-bit kernel runs the `/bin64` one when asked for `/bin/...` | Both sets fit, and paths in programs and the shell stay the same on both kernels. |
+| The x86_64 build makes the full image and builds the 32-bit half inside it | One command for the image; the nested build was already there for test programs. |
+| A byte of stage 2 (byte 2559 of `os.bin`) forces the 32-bit kernel | Tests can set it in a copy of the image; no key to press or second image to build. |

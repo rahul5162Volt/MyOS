@@ -17,7 +17,6 @@
 #define BOOT_DISK_VOLUME_SECTORS (2880 - BOOT_DISK_VOLUME_START)
 #define BOOT_DISK_MEMORY         0x100000
 #define BOOT_DISK_INFO_ADDRESS   0x9010 /* sectors the loader copied, or 0 */
-#define BOOT_DISK_KERNEL_SECTOR  21     /* kernel.bin on the volume */
 
 /* Registers the RAM copy as a block device. Call after the disk drivers. */
 void boot_disk_initialize(void);
