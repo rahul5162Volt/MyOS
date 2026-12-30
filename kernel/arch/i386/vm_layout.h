@@ -41,6 +41,10 @@
 /* Where a program's memory ends. */
 #define PROGRAM_SPACE_END USER_SPACE_END
 
+/* No 64-bit programs here. */
+#define ARCH_RUNS_64BIT_PROGRAMS 0
+#define PROGRAM_STACK_TOP_WIDE   0
+
 /* Physical address -> kernel pointer (only below the direct-map limit). */
 #define PHYS_TO_VIRT(physical) ((void*)((uintptr_t)(physical) + KERNEL_VIRTUAL_BASE))
 

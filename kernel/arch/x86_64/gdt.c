@@ -23,13 +23,23 @@ typedef struct
 
 _Static_assert(sizeof(tss_t) == 104, "TSS must be 104 bytes");
 
-#define GDT_ENTRY_COUNT        7
+#define GDT_ENTRY_COUNT        8
 #define DOUBLE_FAULT_STACK     4096
 #define GDT_TSS_AVAILABLE_BITS 0x89ull /* present, 64-bit TSS */
 
-/* Flat descriptors: null, kernel code and data, 32-bit user code and data. */
+/*
+ * Flat descriptors: null, kernel code and data, 32-bit user code and
+ * data, two entries for the TSS, then 64-bit user code.
+ */
 static uint64_t gdt[GDT_ENTRY_COUNT] = {
-    0, 0x00AF9A000000FFFFull, 0x00CF92000000FFFFull, 0x00CFFA000000FFFFull, 0x00CFF2000000FFFFull,
+    0,
+    0x00AF9A000000FFFFull,
+    0x00CF92000000FFFFull,
+    0x00CFFA000000FFFFull,
+    0x00CFF2000000FFFFull,
+    0,
+    0,
+    0x00AFFA000000FFFFull,
 };
 
 static tss_t tss;

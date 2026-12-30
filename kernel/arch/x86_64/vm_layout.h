@@ -33,11 +33,15 @@
 
 #define USER_SPACE_END 0x0000800000000000ull
 
+/* Where a program's memory ends: a 64-bit one has the whole lower half. */
+#define PROGRAM_SPACE_END USER_SPACE_END
+
 /*
- * Where a program's memory ends. The same as in the 32-bit kernel, whose
- * programs this one runs (#100); 64-bit programs may move it (#101).
+ * 64-bit programs run here. Their stack is far above 4 GiB, so that an
+ * address cut to 32 bits anywhere shows at once. An unmapped page is above.
  */
-#define PROGRAM_SPACE_END 0xC0000000u
+#define ARCH_RUNS_64BIT_PROGRAMS 1
+#define PROGRAM_STACK_TOP_WIDE   0x00007FFFFFFFE000ull
 
 /* The lowest address of the kernel's half. */
 #define KERNEL_SPACE_START KERNEL_DIRECT_MAP_BASE

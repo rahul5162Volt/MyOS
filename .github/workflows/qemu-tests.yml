@@ -82,7 +82,7 @@ jobs:
           dd if=build64/os.bin of=build64/boot-volume.img bs=512 skip=1024 status=none
           fsck.fat -n build64/boot-volume.img
           for name in menu sh edit hello display; do
-            mtype -i build64/boot-volume.img "::bin/$name.elf" | cmp - "build/$name.elf"
+            mtype -i build64/boot-volume.img "::bin/$name.elf" | cmp - "build64/$name.elf"
           done
           tools/check-no-long-mode.sh build64/os.bin
 

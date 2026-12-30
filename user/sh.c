@@ -135,6 +135,8 @@ static const char* sh_error_text(int error)
             return "out of memory";
         case PROGRAM_ERROR_NOT_PROGRAM:
             return "not a program";
+        case PROGRAM_ERROR_64BIT:
+            return "a 64-bit program; this 32-bit system can't run it";
         case PROGRAM_ERROR_ARGUMENTS:
             return "arguments too long";
         default:

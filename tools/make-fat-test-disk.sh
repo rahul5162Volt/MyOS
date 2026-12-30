@@ -60,8 +60,10 @@ mcopy -i "$volume" "$work/BIG.BIN" ::
 mmd -i "$volume" ::bin
 for name in hello libtest sh menu edit display; do
     program="$(dirname "$IMAGE")/$name.elf"
-    # The 64-bit build has no programs yet.
-    if [[ -f $program ]]; then
-        mcopy -i "$volume" "$program" ::bin/
-    fi
+    mcopy -i "$volume" "$program" ::bin/
 done
+# The 64-bit build adds two 32-bit programs.
+if [[ -f "$(dirname "$IMAGE")/hello32.elf" ]]; then
+    mcopy -i "$volume" "$(dirname "$IMAGE")/hello32.elf" ::bin/
+    mcopy -i "$volume" "$(dirname "$IMAGE")/libtest32.elf" ::bin/libt32.elf
+fi

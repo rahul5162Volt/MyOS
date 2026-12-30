@@ -14,6 +14,7 @@
 #include "process/elf.h"
 #include "process/program.h"
 #include "vfs.h"
+#include "vm_layout.h"
 
 #define TEST_PROGRAM        "/bin/hello.elf"
 #define TEST_EXIT_OK        42 /* HELLO_OK in user/hello.c */
@@ -21,6 +22,22 @@
 #define TEST_LIBRARY_LINE   "libtest: -42 4294967295 00beef ok  |" /* as user/libtest.c prints it */
 #define TEST_IMAGE_MAX      32768
 #define KERNEL_TEST_ADDRESS 0xC0010000u
+/* The 32-bit build's hello and libtest, which the 64-bit kernel runs too. */
+#define TEST_PROGRAM_32 "/bin/hello32.elf"
+#define TEST_LIBRARY_32 "/bin/libt32.elf"
+
+/* The headers of the programs this kernel's build makes. */
+#if ARCH_RUNS_64BIT_PROGRAMS
+typedef elf64_header_t test_header_t;
+typedef elf64_segment_t test_segment_t;
+#define TEST_OTHER_CLASS   ELF_CLASS_32
+#define TEST_OTHER_MACHINE ELF_MACHINE_386
+#else
+typedef elf_header_t test_header_t;
+typedef elf_segment_t test_segment_t;
+#define TEST_OTHER_CLASS   ELF_CLASS_64
+#define TEST_OTHER_MACHINE ELF_MACHINE_X86_64
+#endif
 
 /* Two copies at once: each must find its own data untouched. */
 static int test_run_pair(void)
@@ -127,7 +144,7 @@ static uint8_t* test_read_program(uint32_t* size)
 static int test_load(const uint8_t* image, uint32_t size)
 {
     process_t* process = process_create("test");
-    uint32_t entry = 0;
+    uintptr_t entry = 0;
 
     if (process == 0)
     {
@@ -151,7 +168,7 @@ int test_program_memory(void)
     uint32_t size = 0;
     uint8_t* image = test_read_program(&size);
     process_t* process = process_create("test");
-    uint32_t entry = 0;
+    uintptr_t entry = 0;
 
     /* Code is read-only for the program; its data page is not. */
     int ok = image != 0 && process != 0 && program_load(process, image, size, &entry) == 0 &&
@@ -170,9 +187,27 @@ int test_program_memory(void)
 }
 
 /* The field of the first program header inside the file. */
-static elf_segment_t* test_first_segment(uint8_t* image)
+static test_segment_t* test_first_segment(uint8_t* image)
 {
-    return (elf_segment_t*)(image + ((elf_header_t*)image)->program_offset);
+    return (test_segment_t*)(image + ((test_header_t*)image)->program_offset);
+}
+
+/*
+ * The header of a 64-bit program, and nothing else: the 32-bit kernel
+ * says it is one, the 64-bit kernel that it has no program in it.
+ */
+static int test_load_64bit_header(void)
+{
+    elf64_header_t header = {.magic = {0x7F, 'E', 'L', 'F'},
+                             .file_class = ELF_CLASS_64,
+                             .data = ELF_DATA_LITTLE,
+                             .ident_version = ELF_VERSION,
+                             .type = ELF_TYPE_EXEC,
+                             .machine = ELF_MACHINE_X86_64,
+                             .version = ELF_VERSION};
+    int expected = ARCH_RUNS_64BIT_PROGRAMS ? PROGRAM_ERROR_NOT_PROGRAM : PROGRAM_ERROR_64BIT;
+
+    return test_load((const uint8_t*)&header, sizeof(header)) == expected;
 }
 
 int test_program_refused(void)
@@ -191,9 +226,9 @@ int test_program_refused(void)
              program_start("/HELLO.TXT", &process) == PROGRAM_ERROR_NOT_PROGRAM &&
              program_start("/bin", &process) == PROGRAM_ERROR_NOT_PROGRAM &&
              program_start("/bin/missing", &process) == VFS_ERROR_NOT_FOUND && process == 0 &&
-             test_load(image, size) == 0;
+             test_load(image, size) == 0 && test_load_64bit_header();
 
-    elf_header_t* header = (elf_header_t*)copy;
+    test_header_t* header = (test_header_t*)copy;
 
 /* Each case damages one thing in a fresh copy of the good file. */
 #define TEST_REFUSES(damage)                                         \
@@ -208,9 +243,9 @@ int test_program_refused(void)
     } while (0)
 
     TEST_REFUSES(header->magic[0] = 0);
-    TEST_REFUSES(header->file_class = 2); /* 64-bit */
-    TEST_REFUSES(header->machine = 62);   /* x86-64 */
-    TEST_REFUSES(header->type = 3);       /* position independent */
+    TEST_REFUSES(header->file_class = TEST_OTHER_CLASS);
+    TEST_REFUSES(header->machine = TEST_OTHER_MACHINE);
+    TEST_REFUSES(header->type = 3); /* position independent */
     TEST_REFUSES(header->entry = KERNEL_TEST_ADDRESS);
     TEST_REFUSES(header->program_offset = size);
     TEST_REFUSES(test_first_segment(copy)->virtual_address = KERNEL_TEST_ADDRESS);
@@ -244,6 +279,49 @@ static int test_console_has(const char* text)
     return 0;
 }
 
+/* Runs a build of user/libtest.c and checks what it did. */
+static int test_library(const char* path)
+{
+    process_t* process = 0;
+    uint32_t pages = memory_get_free_pages();
+    int code = 0;
+
+    /* Its exit code is the number of the first check that failed, or 0. */
+    int ok = program_start(path, &process) == 0 && process_wait(process, &code);
+
+    if (ok && code != 0)
+    {
+        kprintf("libtest: %s: check %d failed\n", path, code);
+    }
+
+    /* The heap it grew went back with the process. */
+    return ok && code == 0 && test_console_has(TEST_LIBRARY_LINE) &&
+           memory_get_free_pages() == pages;
+}
+
+#if ARCH_RUNS_64BIT_PROGRAMS
+/* A pointer above 4 GiB ends the program, though its low half is good. */
+static int test_high_pointer(void)
+{
+    static const char arguments[] = "libtest\0high-pointer";
+    process_t* process = 0;
+    int code = 0;
+
+    return program_start_args(TEST_LIBRARY, arguments, 2, sizeof(arguments), &process) == 0 &&
+           process_wait(process, &code) && PROCESS_FAULTED(code);
+}
+
+/* 32-bit programs, with their data and their library, run as before. */
+static int test_narrow_programs(void)
+{
+    process_t* process = 0;
+    int code = 0;
+
+    return program_start(TEST_PROGRAM_32, &process) == 0 && process_wait(process, &code) &&
+           code == TEST_EXIT_OK && test_library(TEST_LIBRARY_32);
+}
+#endif
+
 int test_program_library(void)
 {
     if (!test_vfs_mount_scratch())
@@ -251,21 +329,13 @@ int test_program_library(void)
         return test_scratch_disk() == 0;
     }
 
-    process_t* process = 0;
-    uint32_t pages = memory_get_free_pages();
-    int code = 0;
+    int ok = test_library(TEST_LIBRARY);
 
-    /* Its exit code is the number of the first check that failed, or 0. */
-    int ok = program_start(TEST_LIBRARY, &process) == 0 && process_wait(process, &code);
-
-    if (ok && code != 0)
-    {
-        kprintf("libtest: check %d failed\n", code);
-    }
+#if ARCH_RUNS_64BIT_PROGRAMS
+    ok = ok && test_high_pointer() && test_narrow_programs();
+#endif
 
     test_vfs_restore();
 
-    /* The heap it grew went back with the process. */
-    return ok && code == 0 && test_console_has(TEST_LIBRARY_LINE) &&
-           memory_get_free_pages() == pages;
+    return ok;
 }

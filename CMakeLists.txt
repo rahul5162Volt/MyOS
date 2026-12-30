@@ -91,11 +91,11 @@ include(${MYOS_ROOT}/cmake/kernel.cmake)
 include(${MYOS_ROOT}/cmake/boot.cmake)
 include(${MYOS_ROOT}/cmake/apps.cmake)
 
-# Programs are 32-bit, and both kernels run them.
+# Each kernel has programs of its own width. The 64-bit one runs 32-bit
+# programs too, so its tests also get two of those.
 set(MYOS_PROGRAMS menu sh edit hello display)
-if(MYOS_ARCH STREQUAL "i386")
-    include(${MYOS_ROOT}/cmake/user.cmake)
-else()
+include(${MYOS_ROOT}/cmake/user.cmake)
+if(NOT MYOS_ARCH STREQUAL "i386")
     include(${MYOS_ROOT}/cmake/user32.cmake)
 endif()
 
@@ -111,8 +111,7 @@ set(SCRATCH_PROGRAMS ${OS_PROGRAMS} libtest.elf)
 
 if(NOT MYOS_ARCH STREQUAL "i386")
     # Built by another target: name the files, not the targets.
-    list(TRANSFORM OS_PROGRAMS PREPEND ${MYOS_BUILD}/)
-    list(TRANSFORM SCRATCH_PROGRAMS PREPEND ${MYOS_BUILD}/)
+    list(APPEND SCRATCH_PROGRAMS ${MYOS_BUILD}/hello32.elf ${MYOS_BUILD}/libtest32.elf)
 endif()
 
 add_custom_command(
@@ -147,6 +146,7 @@ add_custom_command(
     OUTPUT ${SCRATCH_IMAGE}
 
     COMMAND nasm
+            ${MYOS_BOOT_DEFINES}
             -I${MYOS_BUILD}/
             -f bin
             ${MYOS_ROOT}/tools/scratch_disk.asm

@@ -6,7 +6,7 @@ set(USER_LINKER_SCRIPT ${MYOS_ROOT}/user/program.ld)
 
 # Compiler options for code that runs in ring 3.
 set(USER_C_OPTIONS
-    -m32
+    ${MYOS_USER_C_FLAGS}
     -ffreestanding
     -fno-stack-protector
     -fno-pie
@@ -31,7 +31,7 @@ target_compile_options(myos_libc PRIVATE "$<$<COMPILE_LANGUAGE:C>:${USER_C_OPTIO
 # myos_add_program(name sources...) builds <build>/<name>.elf
 function(myos_add_program NAME)
     add_executable(${NAME}.elf
-        ${MYOS_ROOT}/user/crt0.asm
+        ${MYOS_USER_CRT0}
         ${ARGN}
     )
 
@@ -48,7 +48,7 @@ function(myos_add_program NAME)
         -nostdlib
         -nostartfiles
         -static
-        -Wl,-m,elf_i386
+        ${MYOS_USER_LINK_FLAGS}
         -T${USER_LINKER_SCRIPT}
         -Wl,-s
         -Wl,-z,max-page-size=0x1000
@@ -104,6 +104,4 @@ myos_add_program(libtest ${MYOS_ROOT}/user/libtest.c)
 
 # What the 64-bit build asks of the 32-bit one (cmake/user32.cmake).
 add_custom_target(user_programs)
-foreach(NAME ${MYOS_PROGRAMS} libtest)
-    add_dependencies(user_programs ${NAME}.elf)
-endforeach()
+add_dependencies(user_programs hello.elf libtest.elf)

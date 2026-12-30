@@ -34,3 +34,8 @@ set(MYOS_ARCH_SOURCES
     ${MYOS_ARCH_DIR}/switch.asm
     ${MYOS_ARCH_DIR}/usermode.asm
 )
+
+# How its own programs are built (cmake/user.cmake).
+set(MYOS_USER_C_FLAGS -m32)
+set(MYOS_USER_LINK_FLAGS -Wl,-m,elf_i386)
+set(MYOS_USER_CRT0 ${CMAKE_SOURCE_DIR}/user/crt0.asm)
