@@ -2,9 +2,11 @@
 
 Boot: `boot/` stage 1 (`0x7C00`) -> stage 2 (`0x8000`, VBE 1024x768x32, E820) -> protected mode -> `kernel/arch/i386/kernel_entry.asm` (turns on paging) -> `kernel_main`. The 64-bit build enters long mode in `kernel/arch/x86_64/kernel_entry.asm` (from stage 2), or stays in it (from UEFI, second entry at offset 8).
 
-Boot disk (`os.bin`, 1.44 MiB, `boot/layout.inc`): boot sector, stage 2 and kernel, then from sector 1024 a FAT12 volume (`boot/boot_volume.inc`) with `menu`, `sh`, `edit`, `hello` and `display` in `/bin`. Stage 2 copies the volume to RAM at 1 MiB; `drivers/disk/boot_disk.h` mounts the disk itself if ATA or AHCI reaches it, else the copy (USB). No other disk is mounted.
+Boot disk (`os.bin`, 1.44 MiB, `boot/layout.inc`): boot sector and stage 2, then from sector 1024 a FAT12 volume (`boot/boot_volume.inc`). Its reserved sectors hold the 32-bit and then the 64-bit kernel; `/bin` has the 32-bit `menu`, `sh`, `edit`, `hello` and `display`, `/bin64` the 64-bit ones (a 64-bit kernel runs those for `/bin/...`, `program.c`). Stage 2 picks the 64-bit kernel if the processor has long mode, unless byte 2559 of `os.bin` is set. It copies the volume to RAM at 1 MiB; `drivers/disk/boot_disk.h` mounts the disk itself if ATA or AHCI reaches it, else the copy (USB). No other disk is mounted.
 
-UEFI: `boot/uefi.asm` is `/efi/boot/bootx64.efi` on that volume, next to `kernel.bin` (the volume's first file). It leaves the kernel the same low memory as stage 2 (`boot/memory.inc`, `kernel/boot_info.h`) and the ACPI pointer. Real PC notes: `Docs/RealPC.md`.
+Build: the x86_64 toolchain makes the full image; `cmake/i386_build.cmake` builds the 32-bit kernel, programs and scratch disk inside it (`<build>/i386/`). The i686 toolchain alone makes a 32-bit-only image.
+
+UEFI: `boot/uefi.asm` is `/efi/boot/bootx64.efi` on that volume and always starts the 64-bit kernel. It leaves the kernel the same low memory as stage 2 (`boot/memory.inc`, `kernel/boot_info.h`) and the ACPI pointer. Real PC notes: `Docs/RealPC.md`.
 
 After boot: splash with self-tests -> home menu (Shell highlighted). The test pages open by themselves if one fails.
 

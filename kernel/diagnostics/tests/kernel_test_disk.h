@@ -11,6 +11,12 @@
 /* The disk that may be written to, or 0. */
 block_device_t* test_scratch_disk(void);
 
+/*
+ * Whether the volume at `volume_lba` holds this kernel: the kernels are
+ * in its reserved sectors (boot/boot_volume.inc).
+ */
+int test_volume_has_kernel(block_device_t* disk, uint32_t volume_lba);
+
 /* The block layer refuses ranges past the end of a device. */
 int test_disk_block_bounds(void);
 

@@ -1,14 +1,13 @@
-; KERNEL_SECTORS is passed in by the build (cmake/build_stage2.cmake),
-; computed from the size of kernel.bin.
-%ifndef KERNEL_SECTORS
-%error "KERNEL_SECTORS must be defined by the build"
+; The build (cmake/build_stage2.cmake) passes the size of each kernel on
+; the disk: KERNEL32_SECTORS, and with KERNEL64 also KERNEL64_SECTORS.
+; They are in the boot volume's reserved sectors (boot_volume.inc).
+%ifndef KERNEL32_SECTORS
+%error "KERNEL32_SECTORS must be defined by the build"
 %endif
 
 %ifndef STAGE2_SECTORS
 %define STAGE2_SECTORS 4
 %endif
-
-%define KERNEL_START_SECTOR (2 + STAGE2_SECTORS)
 
 [org 0x8000]
 
@@ -18,8 +17,13 @@ bits 16
 %include "vbe.inc"
 %include "layout.inc"
 
-%if KERNEL_SECTORS > KERNEL_MAX_SECTORS
-%error "Kernel is too large to load below KERNEL_MEMORY_LIMIT"
+%if KERNEL32_SECTORS > KERNEL_MAX_SECTORS
+%error "The 32-bit kernel is too large to load below KERNEL_MEMORY_LIMIT"
+%endif
+%ifdef KERNEL64
+%if KERNEL64_SECTORS > KERNEL_MAX_SECTORS
+%error "The 64-bit kernel is too large to load below KERNEL_MEMORY_LIMIT"
+%endif
 %endif
 
 
@@ -37,7 +41,7 @@ start:
     sti                             ; BIOS USB drivers need interrupts
 
 %ifdef KERNEL64
-    call require_long_mode
+    call choose_kernel
 %endif
 
     ; Disks first: a failure can still be reported in text mode.
@@ -83,22 +87,23 @@ start:
 
 
 %ifdef KERNEL64
-; The 64-bit kernel needs long mode: say so while text mode is on.
-require_long_mode:
+; The 64-bit kernel if the processor has long mode, unless the image
+; asks for the 32-bit one (force_32bit below).
+choose_kernel:
+    cmp byte [force_32bit], 0
+    jne .done
     mov eax, 0x80000000
     cpuid
     cmp eax, 0x80000001
-    jb .missing
+    jb .done
     mov eax, 0x80000001
     cpuid
-    bt edx, 29
-    jnc .missing
+    bt edx, 29                      ; long mode
+    jnc .done
+    mov dword [kernel_lba], BOOT_VOLUME_START + 1 + KERNEL32_SECTORS
+    mov word [kernel_sectors], KERNEL64_SECTORS
+.done:
     ret
-.missing:
-    mov si, long_mode_message
-    jmp boot_fail
-
-long_mode_message: db "MyOS: this processor cannot run the 64-bit kernel", 13, 10, 0
 %endif
 
 ; ================================================================
@@ -165,9 +170,18 @@ gdt_descriptor:
 %include "memory_map.asm"
 
 
+; The kernel to load: the 32-bit one unless choose_kernel says else.
+kernel_lba:     dd BOOT_VOLUME_START + 1
+kernel_sectors: dw KERNEL32_SECTORS
+
+
 ; ================================================================
 ; Pad Stage 2 to exactly STAGE2_SECTORS.
 ; NASM fails with "TIMES value is negative" if Stage 2 outgrows it.
 ; ================================================================
 
-times (STAGE2_SECTORS * 512) - ($ - $$) db 0
+times (STAGE2_SECTORS * 512) - ($ - $$) - 1 db 0
+
+; A setting, for tests: any other value makes BIOS startup use the
+; 32-bit kernel. It is byte 2559 of os.bin (tools/qemu-test.sh).
+force_32bit: db 0

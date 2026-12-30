@@ -88,16 +88,18 @@ include(${MYOS_ROOT}/cmake/drivers.cmake)
 include(${MYOS_ROOT}/cmake/gui.cmake)
 include(${MYOS_ROOT}/cmake/os.cmake)
 include(${MYOS_ROOT}/cmake/kernel.cmake)
+
+# Each kernel has programs of its own width. The x86_64 build also builds
+# the 32-bit kernel and programs, and its os.bin holds both.
+set(MYOS_PROGRAMS menu sh edit hello display)
+if(NOT MYOS_ARCH STREQUAL "i386")
+    include(${MYOS_ROOT}/cmake/i386_build.cmake)
+endif()
+
 include(${MYOS_ROOT}/cmake/boot.cmake)
 include(${MYOS_ROOT}/cmake/apps.cmake)
 
-# Each kernel has programs of its own width. The 64-bit one runs 32-bit
-# programs too, so its tests also get two of those.
-set(MYOS_PROGRAMS menu sh edit hello display)
 include(${MYOS_ROOT}/cmake/user.cmake)
-if(NOT MYOS_ARCH STREQUAL "i386")
-    include(${MYOS_ROOT}/cmake/user32.cmake)
-endif()
 
 # --------------------------------------------------
 # OS image
@@ -108,9 +110,11 @@ set(OS_IMAGE ${MYOS_BUILD}/os.bin)
 list(TRANSFORM MYOS_PROGRAMS APPEND .elf OUTPUT_VARIABLE OS_PROGRAMS)
 
 set(SCRATCH_PROGRAMS ${OS_PROGRAMS} libtest.elf)
+set(IMAGE_FILES ${KERNEL_BIN} ${OS_PROGRAMS})
 
 if(NOT MYOS_ARCH STREQUAL "i386")
     # Built by another target: name the files, not the targets.
+    list(APPEND IMAGE_FILES ${I386_KERNEL} ${I386_PROGRAMS})
     list(APPEND SCRATCH_PROGRAMS ${MYOS_BUILD}/hello32.elf ${MYOS_BUILD}/libtest32.elf)
 endif()
 
@@ -127,14 +131,13 @@ add_custom_command(
     DEPENDS
         ${BOOT_BIN}
         ${STAGE2_BIN}
-        ${KERNEL_BIN}
+        ${IMAGE_FILES}
         ${MYOS_ROOT}/boot/image.asm
         ${MYOS_ROOT}/boot/boot_volume.inc
         ${MYOS_ROOT}/boot/layout.inc
         ${MYOS_ROOT}/boot/memory.inc
         ${MYOS_ROOT}/boot/uefi.asm
         ${MYOS_ROOT}/cmake/build_image.cmake
-        ${OS_PROGRAMS}
 
     COMMENT "Creating OS image..."
 )
@@ -159,6 +162,9 @@ add_custom_command(
     COMMENT "Creating scratch disk..."
 )
 
+add_custom_target(scratch_disk DEPENDS ${SCRATCH_IMAGE})
+add_dependencies(scratch_disk user_programs)
+
 add_custom_target(
     os_image
     ALL
@@ -173,5 +179,6 @@ add_dependencies(
 )
 
 if(NOT MYOS_ARCH STREQUAL "i386")
-    add_dependencies(os_image user32)
+    add_dependencies(os_image i386)
+    add_dependencies(stage2 i386)
 endif()

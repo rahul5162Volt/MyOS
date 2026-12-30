@@ -39,53 +39,48 @@ jobs:
           chmod +x "$RUNNER_TEMP/cross/"*
           echo "$RUNNER_TEMP/cross" >> "$GITHUB_PATH"
 
+      # The x86_64 build makes the one os.bin with both kernels; the
+      # 32-bit kernel, programs and scratch disk are in build/i386.
       - name: Build
         run: |
-          cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/i686-elf-toolchain.cmake
+          cmake -S . -B build -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-elf-toolchain.cmake
           cmake --build build
 
-      - name: Build the 64-bit kernel
-        run: |
-          cmake -S . -B build64 -G Ninja -DCMAKE_TOOLCHAIN_FILE=cmake/x86_64-elf-toolchain.cmake
-          cmake --build build64
-
-      # The same boots as the 32-bit kernel below, with the same programs.
-      # A 32-bit processor must say why it can't start it.
+      # A 64-bit processor, so the 64-bit kernel. UEFI is always one.
       - name: Boot tests, 64-bit kernel
         env:
           KERNEL: 64
         run: |
-          mkdir -p build64/{usb,uefi,uefi-usb,sata,usbin,usbin-only,slow,pic,fat12,fat16,fat32}
+          mkdir -p build64/{usb,uefi,uefi-usb,sata,sata-uefi,usbin,usbin-only,usbin-uefi,slow,pic,fat12,fat16,fat32}
           for memory in 128M 16M 3G; do
-            tools/qemu-test.sh build64/os.bin "$memory"
+            LOG_DIR=build64 tools/qemu-test.sh build/os.bin "$memory"
           done
           tools/check-fat-disk.sh build64/scratch-128M.img
-          BOOT=usb LOG_DIR=build64/usb tools/qemu-test.sh build64/os.bin 128M
+          BOOT=usb LOG_DIR=build64/usb tools/qemu-test.sh build/os.bin 128M
           for memory in 128M 3G; do
-            FIRMWARE=uefi LOG_DIR=build64/uefi tools/qemu-test.sh build64/os.bin "$memory"
+            FIRMWARE=uefi LOG_DIR=build64/uefi tools/qemu-test.sh build/os.bin "$memory"
           done
           FIRMWARE=uefi BOOT=usb SCRATCH=none LOG_DIR=build64/uefi-usb \
-            tools/qemu-test.sh build64/os.bin 256M
-          BOOT=sata LOG_DIR=build64/sata tools/qemu-test.sh build64/os.bin 128M
-          USB_INPUT=1 LOG_DIR=build64/usbin tools/qemu-test.sh build64/os.bin 128M
+            tools/qemu-test.sh build/os.bin 256M
+          BOOT=sata LOG_DIR=build64/sata tools/qemu-test.sh build/os.bin 128M
+          BOOT=sata FIRMWARE=uefi LOG_DIR=build64/sata-uefi tools/qemu-test.sh build/os.bin 128M
+          USB_INPUT=1 NO_PS2=1 BOOT=sata FIRMWARE=uefi QEMU_ARGS="-machine q35,i8042=off" \
+            LOG_DIR=build64/usbin-uefi tools/qemu-test.sh build/os.bin 128M
+          USB_INPUT=1 LOG_DIR=build64/usbin tools/qemu-test.sh build/os.bin 128M
           USB_INPUT=1 NO_PS2=1 BOOT=sata QEMU_ARGS="-machine q35,i8042=off" \
-            LOG_DIR=build64/usbin-only tools/qemu-test.sh build64/os.bin 128M
-          SLOW_DISK=1 LOG_DIR=build64/slow tools/qemu-test.sh build64/os.bin 128M 120
+            LOG_DIR=build64/usbin-only tools/qemu-test.sh build/os.bin 128M
+          SLOW_DISK=1 LOG_DIR=build64/slow tools/qemu-test.sh build/os.bin 128M 120
           QEMU_ARGS="-machine acpi=off" INTERRUPTS=PIC LOG_DIR=build64/pic \
-            tools/qemu-test.sh build64/os.bin 128M
+            tools/qemu-test.sh build/os.bin 128M
+          # The programs on these disks come from the folder they are in.
           for type in 12 16 32; do
-            tools/make-fat-test-disk.sh "$type" "build64/fat$type.img"
-            SCRATCH_SOURCE="build64/fat$type.img" LOG_DIR="build64/fat$type" \
-              tools/qemu-test.sh build64/os.bin 128M
+            tools/make-fat-test-disk.sh "$type" "build/fat$type-64.img"
+            SCRATCH_SOURCE="build/fat$type-64.img" LOG_DIR="build64/fat$type" \
+              tools/qemu-test.sh build/os.bin 128M
             tools/check-fat-disk.sh "build64/fat$type/scratch-128M.img"
           done
-          dd if=build64/os.bin of=build64/boot-volume.img bs=512 skip=1024 status=none
-          fsck.fat -n build64/boot-volume.img
-          for name in menu sh edit hello display; do
-            mtype -i build64/boot-volume.img "::bin/$name.elf" | cmp - "build64/$name.elf"
-          done
-          tools/check-no-long-mode.sh build64/os.bin
 
+      # The same os.bin on a 32-bit processor, so the 32-bit kernel.
       - name: Boot test, 128 MB RAM
         run: tools/qemu-test.sh build/os.bin 128M
 
@@ -95,6 +90,11 @@ jobs:
       - name: Boot test, 3 GB RAM
         run: tools/qemu-test.sh build/os.bin 3G
 
+      - name: Boot test, 32-bit kernel forced on a 64-bit processor
+        run: |
+          mkdir -p build/force32
+          FORCE32=1 LOG_DIR=build/force32 tools/qemu-test.sh build/os.bin 128M
+
       # A PC booted from USB: the programs come from the copy in RAM.
       # The second boot has no other disk at all, like a real PC.
       - name: Boot tests from a USB stick
@@ -103,36 +103,21 @@ jobs:
           BOOT=usb LOG_DIR=build/usb tools/qemu-test.sh build/os.bin 128M
           BOOT=usb SCRATCH=none LOG_DIR=build/usb-alone tools/qemu-test.sh build/os.bin 128M
 
-      # The same os.bin on a 64-bit UEFI PC: from a disk, then a stick.
-      - name: Boot tests with UEFI
-        run: |
-          for memory in 128M 3G; do
-            mkdir -p build/uefi
-            FIRMWARE=uefi LOG_DIR=build/uefi tools/qemu-test.sh build/os.bin "$memory"
-          done
-          mkdir -p build/uefi-usb
-          FIRMWARE=uefi BOOT=usb SCRATCH=none LOG_DIR=build/uefi-usb \
-            tools/qemu-test.sh build/os.bin 256M
-
       # A PC with SATA disks and no IDE ports: the AHCI driver.
       - name: Boot tests from a SATA disk
         run: |
-          mkdir -p build/sata build/sata-uefi
+          mkdir -p build/sata
           BOOT=sata LOG_DIR=build/sata tools/qemu-test.sh build/os.bin 128M
           BOOT=sata LOG_DIR=build/sata tools/qemu-test.sh build/os.bin 16M
           tools/check-fat-disk.sh build/sata/scratch-128M.img
-          BOOT=sata FIRMWARE=uefi LOG_DIR=build/sata-uefi tools/qemu-test.sh build/os.bin 128M
 
-      # A USB keyboard and mouse: beside PS/2, on a PC without PS/2,
-      # and the same with UEFI.
+      # A USB keyboard and mouse: beside PS/2, and on a PC without PS/2.
       - name: Boot tests with USB keyboard and mouse
         run: |
-          mkdir -p build/usbin build/usbin-only build/usbin-uefi
+          mkdir -p build/usbin build/usbin-only
           USB_INPUT=1 LOG_DIR=build/usbin tools/qemu-test.sh build/os.bin 128M
           USB_INPUT=1 NO_PS2=1 BOOT=sata QEMU_ARGS="-machine q35,i8042=off" \
             LOG_DIR=build/usbin-only tools/qemu-test.sh build/os.bin 128M
-          USB_INPUT=1 NO_PS2=1 BOOT=sata FIRMWARE=uefi QEMU_ARGS="-machine q35,i8042=off" \
-            LOG_DIR=build/usbin-uefi tools/qemu-test.sh build/os.bin 128M
 
       # A busy host: the disk takes over half a second to store data.
       - name: Boot tests with a slow disk
@@ -152,9 +137,9 @@ jobs:
       - name: Boot tests, FAT12, FAT16 and FAT32 from mkfs.fat
         run: |
           for type in 12 16 32; do
-            tools/make-fat-test-disk.sh "$type" "build/fat$type.img"
+            tools/make-fat-test-disk.sh "$type" "build/i386/fat$type.img"
             mkdir -p "build/fat$type"
-            SCRATCH_SOURCE="build/fat$type.img" LOG_DIR="build/fat$type" \
+            SCRATCH_SOURCE="build/i386/fat$type.img" LOG_DIR="build/fat$type" \
               tools/qemu-test.sh build/os.bin 128M
             tools/check-fat-disk.sh "build/fat$type/scratch-128M.img"
           done
@@ -163,13 +148,15 @@ jobs:
       - name: Check the written volume
         run: tools/check-fat-disk.sh build/scratch-128M.img
 
-      # os.bin alone must carry the programs on a sound volume.
+      # os.bin alone must carry the programs on a sound volume: the
+      # 32-bit ones in /bin, the 64-bit ones in /bin64.
       - name: Check the boot volume
         run: |
           dd if=build/os.bin of=build/boot-volume.img bs=512 skip=1024 status=none
           fsck.fat -n build/boot-volume.img
           for name in menu sh edit hello display; do
-            mtype -i build/boot-volume.img "::bin/$name.elf" | cmp - "build/$name.elf"
+            mtype -i build/boot-volume.img "::bin/$name.elf" | cmp - "build/i386/$name.elf"
+            mtype -i build/boot-volume.img "::bin64/$name.elf" | cmp - "build/$name.elf"
           done
 
       - name: Upload logs
@@ -185,8 +172,8 @@ jobs:
             build/usb*/*.log
             build/uefi*/*.log
             build/sata*/*.log
+            build/force32/*.log
             build/os.bin
             build64/*.log
             build64/*/*.log
-            build64/os.bin
           if-no-files-found: ignore

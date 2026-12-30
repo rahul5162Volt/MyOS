@@ -1,26 +1,32 @@
 # --------------------------------------------------
-# Build Stage 2 with the kernel sector count taken
-# from the actual size of kernel.bin.
+# Build Stage 2 with each kernel's sector count taken
+# from the actual size of its kernel.bin.
 #
 # Run with cmake -P. Required variables:
-#   KERNEL, OUTPUT, SOURCE, INCLUDE_DIR, STAGE2_SECTORS
+#   KERNEL32, OUTPUT, SOURCE, INCLUDE_DIR, STAGE2_SECTORS
+# Optional: KERNEL64
 # --------------------------------------------------
 
-foreach(VAR KERNEL OUTPUT SOURCE INCLUDE_DIR STAGE2_SECTORS)
+foreach(VAR KERNEL32 OUTPUT SOURCE INCLUDE_DIR STAGE2_SECTORS)
     if(NOT DEFINED ${VAR})
         message(FATAL_ERROR "${VAR} is not defined")
     endif()
 endforeach()
 
-file(SIZE "${KERNEL}" KERNEL_SIZE)
+set(COUNTS)
 
-math(EXPR KERNEL_SECTORS "(${KERNEL_SIZE} + 511) / 512")
-
-message(STATUS "Kernel: ${KERNEL_SIZE} bytes (${KERNEL_SECTORS} sectors)")
+foreach(NAME KERNEL32 KERNEL64)
+    if(DEFINED ${NAME})
+        file(SIZE "${${NAME}}" SIZE)
+        math(EXPR SECTORS "(${SIZE} + 511) / 512")
+        message(STATUS "${NAME}: ${SIZE} bytes (${SECTORS} sectors)")
+        list(APPEND COUNTS -D ${NAME}_SECTORS=${SECTORS})
+    endif()
+endforeach()
 
 execute_process(
     COMMAND nasm
-        -D KERNEL_SECTORS=${KERNEL_SECTORS}
+        ${COUNTS}
         -D STAGE2_SECTORS=${STAGE2_SECTORS}
         ${BOOT_DEFINES}
         -I${INCLUDE_DIR}/

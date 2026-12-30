@@ -1,14 +1,30 @@
 ; ================================================================
-; The boot disk's FAT12 volume: /bin with the programs, and /efi with
-; what a UEFI PC starts. The rest is free for the user's files.
+; The boot disk's FAT12 volume: /bin with the 32-bit programs, /bin64
+; with the 64-bit ones, and /efi with what a UEFI PC starts. The rest is
+; free for the user's files.
 ;
-; The build defines <NAME>_BYTES with the size of each program, the
-; kernel and the UEFI loader.
+; The kernels are in the volume's reserved sectors, after its boot
+; sector: they are not files, so nothing can delete or move them. Stage 2
+; and the UEFI loader read them from there.
+;
+; The build defines <NAME>_BYTES with the size of each program and the
+; UEFI loader, and <KERNEL>_SECTORS with the size of each kernel. With
+; KERNEL64 the image holds both kernels, and the 32-bit kernel and
+; programs come from the inner build in i386/ (cmake/i386_build.cmake).
 ; ================================================================
 
 %ifndef MENU_BYTES
 %error "program sizes must be defined by the build"
 %endif
+
+%ifdef KERNEL64
+%define DIR32 "i386/"
+%else
+%define DIR32 ""
+%define KERNEL64_SECTORS 0
+%endif
+
+%define RESERVED_SECTORS (1 + KERNEL32_SECTORS + KERNEL64_SECTORS)
 
 %define CLUSTER_SECTORS 2
 %define CLUSTER_BYTES   (CLUSTER_SECTORS * 512)
@@ -23,20 +39,29 @@
 
 %define clusters_of(bytes) (((bytes) + CLUSTER_BYTES - 1) / CLUSTER_BYTES)
 
-; The kernel is the first file: the UEFI loader (uefi.asm) reads it
-; from the first data sector. /bin and the programs follow it.
-%define KERNEL_CLUSTER 2
-%define BIN_CLUSTER   (KERNEL_CLUSTER + clusters_of(KERNEL_BYTES))
+%define BIN_CLUSTER   2
 %define MENU_CLUSTER  (BIN_CLUSTER + 1)
 %define SH_CLUSTER    (MENU_CLUSTER + clusters_of(MENU_BYTES))
 %define EDIT_CLUSTER  (SH_CLUSTER + clusters_of(SH_BYTES))
 %define HELLO_CLUSTER (EDIT_CLUSTER + clusters_of(EDIT_BYTES))
 %define DISPLAY_CLUSTER (HELLO_CLUSTER + clusters_of(HELLO_BYTES))
+%define BIN_END       (DISPLAY_CLUSTER + clusters_of(DISPLAY_BYTES))
 
-%define EFI_CLUSTER   (DISPLAY_CLUSTER + clusters_of(DISPLAY_BYTES))
+%ifdef KERNEL64
+%define BIN64_CLUSTER   BIN_END
+%define MENU64_CLUSTER  (BIN64_CLUSTER + 1)
+%define SH64_CLUSTER    (MENU64_CLUSTER + clusters_of(MENU64_BYTES))
+%define EDIT64_CLUSTER  (SH64_CLUSTER + clusters_of(SH64_BYTES))
+%define HELLO64_CLUSTER (EDIT64_CLUSTER + clusters_of(EDIT64_BYTES))
+%define DISPLAY64_CLUSTER (HELLO64_CLUSTER + clusters_of(HELLO64_BYTES))
+%define BIN64_END       (DISPLAY64_CLUSTER + clusters_of(DISPLAY64_BYTES))
+%else
+%define BIN64_END       BIN_END
+%endif
+
+%define EFI_CLUSTER   BIN64_END
 %define EFIBOOT_CLUSTER (EFI_CLUSTER + 1)
-%define MYOS_CLUSTER  (EFI_CLUSTER + 2)
-%define LOADER_CLUSTER (EFI_CLUSTER + 3)
+%define LOADER_CLUSTER (EFI_CLUSTER + 2)
 
 ; short_entry "NAME    EXT", attributes, cluster, size [, case flags]
 %macro short_entry 4-5 0
@@ -67,16 +92,22 @@
 
     fat_value 0xFF8                      ; reserved
     fat_value EOC
-    chain KERNEL_CLUSTER, KERNEL_BYTES
     fat_value EOC                        ; /bin
     chain MENU_CLUSTER, MENU_BYTES
     chain SH_CLUSTER, SH_BYTES
     chain EDIT_CLUSTER, EDIT_BYTES
     chain HELLO_CLUSTER, HELLO_BYTES
     chain DISPLAY_CLUSTER, DISPLAY_BYTES
+%ifdef KERNEL64
+    fat_value EOC                        ; /bin64
+    chain MENU64_CLUSTER, MENU64_BYTES
+    chain SH64_CLUSTER, SH64_BYTES
+    chain EDIT64_CLUSTER, EDIT64_BYTES
+    chain HELLO64_CLUSTER, HELLO64_BYTES
+    chain DISPLAY64_CLUSTER, DISPLAY64_BYTES
+%endif
     fat_value EOC                        ; /efi
     fat_value EOC                        ; /efi/boot
-    fat_value EOC                        ; /efi/myos
     chain LOADER_CLUSTER, LOADER_BYTES
     %if fat_entries % 2
         fat_value 0
@@ -102,7 +133,7 @@ boot_volume:
     db "MYOS    "
     dw 512
     db CLUSTER_SECTORS
-    dw 1                                 ; reserved sectors
+    dw RESERVED_SECTORS
     db 2                                 ; FATs
     dw ROOT_ENTRIES
     dw BOOT_VOLUME_SECTORS
@@ -117,6 +148,13 @@ boot_volume:
     times 510 - ($ - boot_volume) db 0
     db 0x55, 0xAA
 
+    incbin %strcat(DIR32, "kernel.bin")
+    times (1 + KERNEL32_SECTORS) * 512 - ($ - boot_volume) db 0
+%ifdef KERNEL64
+    incbin "kernel.bin"
+    times RESERVED_SECTORS * 512 - ($ - boot_volume) db 0
+%endif
+
     fat_table
     fat_table
 
@@ -124,13 +162,20 @@ boot_volume:
 boot_root:
     short_entry "MYOS       ", ATTR_LABEL, 0, 0
     short_entry "BIN        ", ATTR_DIRECTORY, BIN_CLUSTER, 0, LOWER_NAME
+%ifdef KERNEL64
+    short_entry "BIN64      ", ATTR_DIRECTORY, BIN64_CLUSTER, 0, LOWER_NAME
+%endif
     short_entry "EFI        ", ATTR_DIRECTORY, EFI_CLUSTER, 0, LOWER_NAME
     times ROOT_ENTRIES * 32 - ($ - boot_root) db 0
 
 ; ---- clusters, from number 2 ------------------------------------
 boot_data:
-    incbin "kernel.bin"
-    times (BIN_CLUSTER - 2) * CLUSTER_BYTES - ($ - boot_data) db 0
+; program "file", first_cluster
+%macro program 2
+    times (%2 - 2) * CLUSTER_BYTES - ($ - boot_data) db 0
+    incbin %1
+%endmacro
+
 bin_directory:
     short_entry ".          ", ATTR_DIRECTORY, BIN_CLUSTER, 0
     short_entry "..         ", ATTR_DIRECTORY, 0, 0
@@ -141,17 +186,30 @@ bin_directory:
     short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY_CLUSTER, DISPLAY_BYTES, LOWER_NAME
     times CLUSTER_BYTES - ($ - bin_directory) db 0
 
-; program "file", first_cluster
-%macro program 2
-    times (%2 - 2) * CLUSTER_BYTES - ($ - boot_data) db 0
-    incbin %1
-%endmacro
+    program %strcat(DIR32, "menu.elf"), MENU_CLUSTER
+    program %strcat(DIR32, "sh.elf"), SH_CLUSTER
+    program %strcat(DIR32, "edit.elf"), EDIT_CLUSTER
+    program %strcat(DIR32, "hello.elf"), HELLO_CLUSTER
+    program %strcat(DIR32, "display.elf"), DISPLAY_CLUSTER
 
-    program "menu.elf", MENU_CLUSTER
-    program "sh.elf", SH_CLUSTER
-    program "edit.elf", EDIT_CLUSTER
-    program "hello.elf", HELLO_CLUSTER
-    program "display.elf", DISPLAY_CLUSTER
+%ifdef KERNEL64
+    times (BIN64_CLUSTER - 2) * CLUSTER_BYTES - ($ - boot_data) db 0
+bin64_directory:
+    short_entry ".          ", ATTR_DIRECTORY, BIN64_CLUSTER, 0
+    short_entry "..         ", ATTR_DIRECTORY, 0, 0
+    short_entry "MENU    ELF", ATTR_FILE, MENU64_CLUSTER, MENU64_BYTES, LOWER_NAME
+    short_entry "SH      ELF", ATTR_FILE, SH64_CLUSTER, SH64_BYTES, LOWER_NAME
+    short_entry "EDIT    ELF", ATTR_FILE, EDIT64_CLUSTER, EDIT64_BYTES, LOWER_NAME
+    short_entry "HELLO   ELF", ATTR_FILE, HELLO64_CLUSTER, HELLO64_BYTES, LOWER_NAME
+    short_entry "DISPLAY ELF", ATTR_FILE, DISPLAY64_CLUSTER, DISPLAY64_BYTES, LOWER_NAME
+    times CLUSTER_BYTES - ($ - bin64_directory) db 0
+
+    program %strcat("", "menu.elf"), MENU64_CLUSTER
+    program %strcat("", "sh.elf"), SH64_CLUSTER
+    program %strcat("", "edit.elf"), EDIT64_CLUSTER
+    program %strcat("", "hello.elf"), HELLO64_CLUSTER
+    program %strcat("", "display.elf"), DISPLAY64_CLUSTER
+%endif
 
 %macro directory 3                       ; cluster, parent, entry
     times (%1 - 2) * CLUSTER_BYTES - ($ - boot_data) db 0
@@ -161,8 +219,6 @@ bin_directory:
 %endmacro
 
     directory EFI_CLUSTER, 0, {short_entry "BOOT       ", ATTR_DIRECTORY, EFIBOOT_CLUSTER, 0, LOWER_NAME}
-    short_entry "MYOS       ", ATTR_DIRECTORY, MYOS_CLUSTER, 0, LOWER_NAME
     directory EFIBOOT_CLUSTER, EFI_CLUSTER, {short_entry "BOOTX64 EFI", ATTR_FILE, LOADER_CLUSTER, LOADER_BYTES}
-    directory MYOS_CLUSTER, EFI_CLUSTER, {short_entry "KERNEL  BIN", ATTR_FILE, KERNEL_CLUSTER, KERNEL_BYTES, LOWER_NAME}
 
     program "BOOTX64.EFI", LOADER_CLUSTER

@@ -286,6 +286,32 @@ static uintptr_t program_push_arguments(process_t* process, uintptr_t top, const
     return process_write_memory(process, strings, arguments, size) ? stack : 0;
 }
 
+/*
+ * The boot volume has two builds of each program: 32-bit ones in /bin,
+ * 64-bit ones in /bin64. A 64-bit kernel runs the second when it asks for
+ * the first and there is one. `buffer` holds that name.
+ */
+static const char* program_file(const char* path, char* buffer, uint32_t capacity)
+{
+    static const char folder[] = "/bin/";
+    static const char wide[] = "/bin64/";
+    vfs_stat_t stat;
+
+    if (!ARCH_RUNS_64BIT_PROGRAMS || strncmp(path, folder, sizeof(folder) - 1) != 0)
+    {
+        return path;
+    }
+
+    size_t used = strlcpy(buffer, wide, capacity);
+
+    if (strlcpy(&buffer[used], &path[sizeof(folder) - 1], capacity - used) >= capacity - used)
+    {
+        return path;
+    }
+
+    return vfs_stat(buffer, &stat) == 0 ? buffer : path;
+}
+
 int program_start_args(const char* path, const char* arguments, uint32_t count, uint32_t size,
                        process_t** process)
 {
@@ -300,7 +326,9 @@ int program_start_args(const char* path, const char* arguments, uint32_t count, 
         return PROGRAM_ERROR_ARGUMENTS;
     }
 
-    int result = program_read(path, &image, &image_size);
+    char wide_path[64];
+    int result =
+        program_read(program_file(path, wide_path, sizeof(wide_path)), &image, &image_size);
 
     if (result != 0)
     {

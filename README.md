@@ -633,6 +633,7 @@ After the 32-bit architecture is mature:
 - [x] The 64-bit kernel runs the 32-bit programs
 - [x] 64-bit syscall ABI
 - [x] 64-bit applications
+- [x] One `os.bin` with both kernels
 
 ---
 
@@ -732,13 +733,13 @@ The project uses a cross-compilation toolchain:
 - Ninja for builds
 - QEMU for testing
 
-`.\build.bat 64` builds the 64-bit kernel instead (needs `x86_64-elf-gcc`, and `i686-elf-gcc` for two 32-bit test programs). Its programs are 64-bit, and it runs 32-bit ones too; the 32-bit kernel refuses 64-bit programs.
-
 Build the OS with:
 
 ```powershell
 .\build.bat
 ```
+
+This needs both `x86_64-elf-gcc` and `i686-elf-gcc`: `os.bin` holds a 32-bit and a 64-bit kernel, each with its programs. A 64-bit PC starts the 64-bit one, which also runs 32-bit programs; a 32-bit PC, by BIOS, starts the 32-bit one. UEFI always starts the 64-bit kernel. `.\build.bat 32` starts the same image on a 32-bit processor. Setting byte 2559 of `os.bin` to 1 makes BIOS startup use the 32-bit kernel on any PC.
 
 `build.bat` starts QEMU with `-serial stdio`, so the kernel log appears in the terminal. Kernel diagnostics end with a line like:
 
@@ -748,12 +749,13 @@ TESTS DONE: 92 passed, 0 failed
 
 ## Automated tests
 
-Every pull request and every push to `main` runs the **QEMU tests** GitHub Actions workflow (`.github/workflows/qemu-tests.yml`, check name `qemu-tests`). It builds MyOS on Linux, boots it headless in QEMU, with a scratch disk as the second drive, with 128 MB, 16 MB and 3 GB of RAM, then with FAT12, FAT16 and FAT32 volumes made by `mkfs.fat` and `mtools`, and passes only if the serial log reports `TESTS DONE: N passed, 0 failed` with no panic or CPU exception. It also checks the volume with the programs inside `os.bin`.
+Every pull request and every push to `main` runs the **QEMU tests** GitHub Actions workflow (`.github/workflows/qemu-tests.yml`, check name `qemu-tests`). It builds MyOS on Linux, boots it headless in QEMU on a 64-bit and a 32-bit processor, with a scratch disk as the second drive, with 128 MB, 16 MB and 3 GB of RAM, then with FAT12, FAT16 and FAT32 volumes made by `mkfs.fat` and `mtools`, and passes only if the serial log reports `TESTS DONE: N passed, 0 failed` with no panic or CPU exception. It also checks the volume with the programs inside `os.bin`.
 
 Run the same check locally (Linux, macOS or WSL):
 
 ```sh
-tools/qemu-test.sh build-cmake/os.bin 128M
+tools/qemu-test.sh build-cmake/os.bin 128M            # 32-bit kernel
+KERNEL=64 tools/qemu-test.sh build-cmake/os.bin 128M  # 64-bit kernel
 ```
 
-The CMake build itself has no Windows-only steps; on Linux or macOS run the same `cmake` commands as `build.bat` with an `i686-elf` cross toolchain.
+The CMake build itself has no Windows-only steps; on Linux or macOS run the same `cmake` commands as `build.bat` with `i686-elf` and `x86_64-elf` cross toolchains.

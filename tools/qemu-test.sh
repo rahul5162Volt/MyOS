@@ -28,7 +28,12 @@
 # SLOW_DISK=1 (Linux only) makes the host take 600 ms over each of the
 # first 40 disk flushes, as a busy PC can. See tools/slow-flush.c.
 #
-# KERNEL=64 is for the 64-bit image, which needs qemu-system-x86_64.
+# The 64-bit build's os.bin holds both kernels. KERNEL=32 (the default)
+# boots it on a 32-bit processor, KERNEL=64 on a 64-bit one; UEFI always
+# starts the 64-bit kernel. The test fails if the other kernel started.
+#
+# FORCE32=1 boots a 64-bit processor with the image set to start the
+# 32-bit kernel (byte 2559, see boot/stage2.asm).
 #
 # QEMU_ARGS="..." adds QEMU options. The kernel must report that it uses
 # INTERRUPTS=<APIC|PIC> (default APIC); -machine acpi=off gives PIC.
@@ -46,6 +51,19 @@ QEMU_LOG="$LOG_DIR/qemu-$MEMORY.log"
 
 rm -f "$SERIAL_LOG" "$QEMU_LOG"
 
+KERNEL=${KERNEL:-32}
+# The 64-bit build keeps the 32-bit kernel's scratch disk in i386/.
+SCRATCH_DEFAULT="$(dirname "$IMAGE")/scratch.img"
+if [[ $KERNEL == 32 && -f "$(dirname "$IMAGE")/i386/scratch.img" ]]; then
+    SCRATCH_DEFAULT="$(dirname "$IMAGE")/i386/scratch.img"
+fi
+
+if [[ ${FORCE32:-} == 1 ]]; then
+    cp "$IMAGE" "$LOG_DIR/force32.img"
+    printf '\001' | dd of="$LOG_DIR/force32.img" bs=1 seek=2559 conv=notrunc status=none
+    IMAGE="$LOG_DIR/force32.img"
+fi
+
 BOOT=${BOOT:-ide}
 if [[ $BOOT == usb ]]; then
     DRIVES=(-drive "if=none,id=stick,format=raw,file=$IMAGE,snapshot=on"
@@ -60,11 +78,10 @@ else
     fi
 fi
 
-KERNEL=${KERNEL:-32}
 # The disk tests write here; each boot gets a fresh copy.
 SCRATCH_DISK="$LOG_DIR/scratch-$MEMORY.img"
 if [[ ${SCRATCH:-} != none ]]; then
-    cp "${SCRATCH_SOURCE:-$(dirname "$IMAGE")/scratch.img}" "$SCRATCH_DISK"
+    cp "${SCRATCH_SOURCE:-$SCRATCH_DEFAULT}" "$SCRATCH_DISK"
     DRIVES+=(-drive "format=raw,file=$SCRATCH_DISK")
 fi
 
@@ -77,7 +94,7 @@ if [[ ${USB_INPUT:-} == 1 ]]; then
 fi
 
 QEMU=qemu-system-i386
-[[ $KERNEL == 64 ]] && QEMU=qemu-system-x86_64
+[[ $KERNEL == 64 || ${FORCE32:-} == 1 ]] && QEMU=qemu-system-x86_64
 EXPECTED_FIRMWARE=BIOS
 if [[ ${FIRMWARE:-bios} == uefi ]]; then
     QEMU=qemu-system-x86_64
@@ -156,6 +173,10 @@ case "$result" in
     done)
         if [[ $KERNEL == 64 ]] && ! grep -q 'MyOS 64-bit kernel starting' "$SERIAL_LOG"; then
             echo "FAIL ($MEMORY): this was not the 64-bit kernel"
+            exit 1
+        fi
+        if [[ $KERNEL == 32 ]] && grep -q 'MyOS 64-bit kernel starting' "$SERIAL_LOG"; then
+            echo "FAIL ($MEMORY): this was not the 32-bit kernel"
             exit 1
         fi
 
